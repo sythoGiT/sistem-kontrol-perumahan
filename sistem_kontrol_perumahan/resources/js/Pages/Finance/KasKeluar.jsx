@@ -218,7 +218,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [] }) {
                                     Nama Akun
                                 </label>
                                 <select
-                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2"
+                                    className="mt-1 w-full cursor-pointer rounded-xl border border-border px-3 py-2"
                                     value={data.akun_referensi_id}
                                     onChange={(e) =>
                                         setData(
@@ -358,7 +358,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [] }) {
                                     Metode Bayar
                                 </label>
                                 <select
-                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2"
+                                    className="mt-1 w-full cursor-pointer rounded-xl border border-border px-3 py-2"
                                     value={data.metode_bayar}
                                     onChange={(e) =>
                                         setData("metode_bayar", e.target.value)
@@ -390,7 +390,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [] }) {
                                 <input
                                     type="file"
                                     accept=".jpg,.jpeg,.png,.pdf"
-                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2"
+                                    className="mt-1 w-full cursor-pointer rounded-xl border border-border px-3 py-2"
                                     onChange={(e) =>
                                         setData(
                                             "lampiran",
