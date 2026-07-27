@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useForm, router } from "@inertiajs/react";
 import { Pencil, Trash2, Plus, X } from "lucide-react";
 import ConfirmDialog from "@/Components/ConfirmDialog";
@@ -24,19 +24,109 @@ function KategoriBadge({ kategori }) {
     );
 }
 
-function AkunModal({ open, onClose, editingAkun }) {
+function AkunModal({
+    open,
+    onClose,
+    editingAkun,
+    parentOptions = [],
+    akunList = [],
+}) {
     const isEdit = Boolean(editingAkun);
+
+    let initialKode = editingAkun?.kode_akun ?? "";
+    if (editingAkun?.parent_id && editingAkun?.parent_code) {
+        initialKode = initialKode.replace(`${editingAkun.parent_code}-`, "");
+    }
+
+    let initialChildrenIds = [];
+    if (editingAkun && !editingAkun.parent_id) {
+        initialChildrenIds = akunList
+            .filter((a) => a.parent_id === editingAkun.id)
+            .map((a) => a.id.toString());
+    }
 
     const { data, setData, post, put, processing, errors, reset, clearErrors } =
         useForm({
-            kode_akun: editingAkun?.kode_akun ?? "",
+            kode_akun: initialKode,
             nama_akun: editingAkun?.nama_akun ?? "",
             kategori: editingAkun?.kategori ?? "HPP",
+            parent_id: editingAkun?.parent_id ?? "",
+            children_ids: initialChildrenIds,
         });
+
+    useEffect(() => {
+        if (open) {
+            let kode = editingAkun?.kode_akun ?? "";
+            if (editingAkun?.parent_id && editingAkun?.parent_code) {
+                kode = kode.replace(`${editingAkun.parent_code}-`, "");
+            }
+
+            let children = [];
+            if (editingAkun && !editingAkun.parent_id) {
+                children = akunList
+                    .filter((a) => a.parent_id === editingAkun.id)
+                    .map((a) => a.id.toString());
+            }
+
+            setData({
+                kode_akun: kode,
+                nama_akun: editingAkun?.nama_akun ?? "",
+                kategori: editingAkun?.kategori ?? "HPP",
+                parent_id: editingAkun?.parent_id ?? "",
+                children_ids: children,
+            });
+            setAkunType(editingAkun?.parent_id ? "sub" : "induk");
+            clearErrors();
+        }
+    }, [open, editingAkun]);
+
+    const subAccountOptions = akunList.filter((a) => {
+        if (a.id === editingAkun?.id) return false;
+        if (!a.parent_id) return true;
+        if (editingAkun && a.parent_id === editingAkun.id) return true;
+        return false;
+    });
+
+    const selectedParent = parentOptions.find(
+        (p) => p.id.toString() === data.parent_id.toString(),
+    );
+    const parentPrefix = selectedParent ? `${selectedParent.kode_akun}-` : "";
+
+    const [akunType, setAkunType] = useState(
+        editingAkun?.parent_id ? "sub" : "induk",
+    );
+    const [subAkunOpen, setSubAkunOpen] = useState(false);
+    const subAkunRef = useRef(null);
+
+    useEffect(() => {
+        function handleClickOutside(e) {
+            if (subAkunRef.current && !subAkunRef.current.contains(e.target)) {
+                setSubAkunOpen(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () =>
+            document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    function toggleChild(id) {
+        const idStr = id.toString();
+        setData(
+            "children_ids",
+            data.children_ids.includes(idStr)
+                ? data.children_ids.filter((c) => c !== idStr)
+                : [...data.children_ids, idStr],
+        );
+    }
+
+    const selectedChildrenLabels = subAccountOptions
+        .filter((opt) => data.children_ids.includes(opt.id.toString()))
+        .map((opt) => opt.kode_akun);
 
     function handleClose() {
         reset();
         clearErrors();
+        setAkunType("induk");
         onClose();
     }
 
@@ -103,16 +193,25 @@ function AkunModal({ open, onClose, editingAkun }) {
                         >
                             Kode Akun
                         </label>
-                        <input
-                            id="kode_akun"
-                            type="text"
-                            value={data.kode_akun}
-                            onChange={(e) =>
-                                setData("kode_akun", e.target.value)
-                            }
-                            placeholder="Contoh: 6103"
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                        />
+                        <div className="flex">
+                            {parentPrefix && (
+                                <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-200 bg-slate-100 text-slate-500 sm:text-sm">
+                                    {parentPrefix}
+                                </span>
+                            )}
+                            <input
+                                id="kode_akun"
+                                type="text"
+                                value={data.kode_akun}
+                                onChange={(e) =>
+                                    setData("kode_akun", e.target.value)
+                                }
+                                placeholder={
+                                    parentPrefix ? "Contoh: 1" : "Contoh: 6103"
+                                }
+                                className={`w-full border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 ${parentPrefix ? "rounded-r-xl" : "rounded-xl"}`}
+                            />
+                        </div>
                         {errors.kode_akun && (
                             <p className="mt-1 text-xs text-red-600">
                                 {errors.kode_akun}
@@ -172,6 +271,141 @@ function AkunModal({ open, onClose, editingAkun }) {
                         )}
                     </div>
 
+                    {!isEdit && (
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                                Jenis Akun
+                            </label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setAkunType("induk");
+                                        setData("parent_id", "");
+                                    }}
+                                    className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
+                                        akunType === "induk"
+                                            ? "border-teal-500 bg-teal-50 text-teal-700"
+                                            : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                    }`}
+                                >
+                                    Akun Induk
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setAkunType("sub");
+                                        setData("children_ids", []);
+                                    }}
+                                    className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
+                                        akunType === "sub"
+                                            ? "border-teal-500 bg-teal-50 text-teal-700"
+                                            : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                    }`}
+                                >
+                                    Sub Akun
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {akunType === "sub" && (
+                        <div>
+                            <label
+                                htmlFor="parent_id"
+                                className="block text-sm font-medium text-slate-700 mb-1.5"
+                            >
+                                Akun Induk
+                            </label>
+                            <select
+                                id="parent_id"
+                                required
+                                value={data.parent_id}
+                                onChange={(e) =>
+                                    setData("parent_id", e.target.value)
+                                }
+                                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            >
+                                <option value="">Pilih akun induk...</option>
+                                {parentOptions.map((opt) => (
+                                    <option key={opt.id} value={opt.id}>
+                                        {opt.kode_akun} - {opt.nama_akun}
+                                    </option>
+                                ))}
+                            </select>
+                            {errors.parent_id && (
+                                <p className="mt-1 text-xs text-red-600">
+                                    {errors.parent_id}
+                                </p>
+                            )}
+                        </div>
+                    )}
+
+                    {akunType === "induk" && subAccountOptions.length > 0 && (
+                        <div className="relative" ref={subAkunRef}>
+                            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                                Sub Akun (Bisa pilih lebih dari satu)
+                            </label>
+
+                            <button
+                                type="button"
+                                onClick={() => setSubAkunOpen((o) => !o)}
+                                className="w-full flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-left focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            >
+                                <span
+                                    className={
+                                        selectedChildrenLabels.length
+                                            ? "text-slate-900"
+                                            : "text-slate-400"
+                                    }
+                                >
+                                    {selectedChildrenLabels.length
+                                        ? selectedChildrenLabels.join(", ")
+                                        : "Pilih sub akun..."}
+                                </span>
+                                <span className="text-slate-400 text-xs">
+                                    ▼
+                                </span>
+                            </button>
+
+                            {subAkunOpen && (
+                                <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
+                                    {subAccountOptions.map((opt) => {
+                                        const checked =
+                                            data.children_ids.includes(
+                                                opt.id.toString(),
+                                            );
+                                        return (
+                                            <label
+                                                key={opt.id}
+                                                className="flex items-center gap-2 px-3.5 py-2 text-sm hover:bg-slate-50 cursor-pointer"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={checked}
+                                                    onChange={() =>
+                                                        toggleChild(opt.id)
+                                                    }
+                                                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                                                />
+                                                <span>
+                                                    {opt.kode_akun} -{" "}
+                                                    {opt.nama_akun}
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
+                            {errors.children_ids && (
+                                <p className="mt-1 text-xs text-red-600">
+                                    {errors.children_ids}
+                                </p>
+                            )}
+                        </div>
+                    )}
+
                     <div className="flex items-center gap-3 pt-2">
                         <button
                             type="submit"
@@ -194,14 +428,27 @@ function AkunModal({ open, onClose, editingAkun }) {
     );
 }
 
-export default function Index({ akunList = [] }) {
+export default function Index({ akunList = [], parentOptions = [] }) {
     const [modalOpen, setModalOpen] = useState(false);
     const [editingAkun, setEditingAkun] = useState(null);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [akunToDelete, setAkunToDelete] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
-    // Data asli dari backend (controller AkunReferensiController@index)
+    // Build hierarchical list for table
+    const hierarchizedAkunList = [];
+    const parentAkuns = akunList.filter((a) => !a.parent_id);
+    const subAkuns = akunList.filter((a) => a.parent_id);
+
+    parentAkuns.forEach((parent) => {
+        hierarchizedAkunList.push(parent);
+        const children = subAkuns.filter((s) => s.parent_id === parent.id);
+        hierarchizedAkunList.push(...children);
+    });
+    const orphans = subAkuns.filter(
+        (s) => !parentAkuns.some((p) => p.id === s.parent_id),
+    );
+    hierarchizedAkunList.push(...orphans);
 
     function openAdd() {
         setEditingAkun(null);
@@ -271,44 +518,67 @@ export default function Index({ akunList = [] }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {akunList.map((akun) => (
-                                <tr
-                                    key={akun.id}
-                                    className="border-t border-slate-100 hover:bg-slate-50/60"
-                                >
-                                    <td className="px-6 py-4 font-medium text-teal-700">
-                                        {akun.kode_akun}
-                                    </td>
-                                    <td className="px-6 py-4 text-slate-700">
-                                        {akun.nama_akun}
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <KategoriBadge
-                                            kategori={akun.kategori}
-                                        />
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center justify-end gap-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => openEdit(akun)}
-                                                className="text-teal-600 hover:text-teal-800"
-                                                aria-label="Edit akun"
-                                            >
-                                                <Pencil size={16} />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => openDelete(akun)}
-                                                className="text-red-500 hover:text-red-700"
-                                                aria-label="Hapus akun"
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
+                            {hierarchizedAkunList.map((akun) => {
+                                const isSub = Boolean(akun.parent_id);
+                                return (
+                                    <tr
+                                        key={akun.id}
+                                        className={`border-t border-slate-100 hover:bg-slate-50/60 ${isSub ? "bg-slate-50/30" : ""}`}
+                                    >
+                                        <td
+                                            className={`px-6 py-4 font-medium text-teal-700 ${isSub ? "pl-10" : ""}`}
+                                        >
+                                            {isSub && (
+                                                <span className="text-slate-300 mr-2">
+                                                    └
+                                                </span>
+                                            )}
+                                            {akun.kode_akun}
+                                        </td>
+                                        <td className="px-6 py-4 text-slate-700">
+                                            <div className="flex flex-col">
+                                                <span>{akun.nama_akun}</span>
+                                                {akun.parent_name && (
+                                                    <span className="mt-1 text-xs text-slate-500">
+                                                        Induk:{" "}
+                                                        {akun.parent_code} -{" "}
+                                                        {akun.parent_name}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <KategoriBadge
+                                                kategori={akun.kategori}
+                                            />
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center justify-end gap-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        openEdit(akun)
+                                                    }
+                                                    className="text-teal-600 hover:text-teal-800"
+                                                    aria-label="Edit akun"
+                                                >
+                                                    <Pencil size={16} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        openDelete(akun)
+                                                    }
+                                                    className="text-red-500 hover:text-red-700"
+                                                    aria-label="Hapus akun"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -318,6 +588,8 @@ export default function Index({ akunList = [] }) {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 editingAkun={editingAkun}
+                parentOptions={parentOptions}
+                akunList={akunList}
             />
 
             <ConfirmDialog

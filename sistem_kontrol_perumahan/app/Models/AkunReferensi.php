@@ -14,6 +14,7 @@ class AkunReferensi extends Model
         'nama_akun',
         'kategori',
         'jenis',
+        'parent_id',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -41,6 +42,16 @@ class AkunReferensi extends Model
     public function histories()
     {
         return $this->hasMany(AkunReferensiHistory::class)->latest();
+    }
+
+    public function parent()
+    {
+        return $this->belongsTo(AkunReferensi::class, 'parent_id');
+    }
+
+    public function children()
+    {
+        return $this->hasMany(AkunReferensi::class, 'parent_id')->orderBy('kode_akun');
     }
 
     public function scopeMasuk($query)

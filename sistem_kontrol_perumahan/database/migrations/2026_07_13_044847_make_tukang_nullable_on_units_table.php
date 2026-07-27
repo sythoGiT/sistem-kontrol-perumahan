@@ -16,7 +16,8 @@ return new class extends Migration
             $table->string('tukang', 100)->nullable()->change();
         });
 
-        DB::statement($this->createMonitoringViewsSql());
+        DB::statement($this->createVStokGudangSql());
+        DB::statement($this->createVMonitoringProgressSql());
     }
 
     public function down(): void
@@ -28,10 +29,11 @@ return new class extends Migration
             $table->string('tukang', 100)->nullable(false)->change();
         });
 
-        DB::statement($this->createMonitoringViewsSql());
+        DB::statement($this->createVStokGudangSql());
+        DB::statement($this->createVMonitoringProgressSql());
     }
 
-    protected function createMonitoringViewsSql(): string
+    protected function createVStokGudangSql(): string
     {
         return <<<'SQL'
 CREATE VIEW v_stok_gudang AS
@@ -49,7 +51,12 @@ GROUP BY
     m.id,
     m.kode_material,
     m.nama_material;
+SQL;
+    }
 
+    protected function createVMonitoringProgressSql(): string
+    {
+        return <<<'SQL'
 CREATE VIEW v_monitoring_progress AS
 SELECT
     pu.unit_id,

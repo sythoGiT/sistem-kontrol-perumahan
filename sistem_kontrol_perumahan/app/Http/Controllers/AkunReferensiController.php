@@ -6,6 +6,7 @@ use App\Http\Requests\StoreAkunReferensiRequest;
 use App\Models\AkunReferensi;
 use App\Models\AkunReferensiHistory;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
 class AkunReferensiController extends Controller
@@ -21,7 +22,7 @@ class AkunReferensiController extends Controller
         $query = AkunReferensi::query()->whereNull('deleted_at');
 
         $akunList = $query
-            ->with(['creator:id,name', 'updater:id,name', 'deleter:id,name'])
+            ->with(['creator:id,name', 'updater:id,name', 'deleter:id,name', 'parent:id,kode_akun,nama_akun'])
             ->orderBy('kode_akun')
             ->get()
             ->map(function (AkunReferensi $akun) use ($isSuperAdmin, $user) {
@@ -74,6 +75,9 @@ class AkunReferensiController extends Controller
                     'kode_akun' => $akun->kode_akun,
                     'nama_akun' => $akun->nama_akun,
                     'kategori' => $akun->kategori,
+                    'parent_id' => $akun->parent_id,
+                    'parent_name' => $akun->parent?->nama_akun,
+                    'parent_code' => $akun->parent?->kode_akun,
                     'is_deleted' => $akun->trashed(),
                     'indicator' => $indicator,
                 ];
@@ -95,19 +99,41 @@ class AkunReferensiController extends Controller
                 ])
             : [];
 
+        // Some installations may not yet have the `parent_id` column (migration
+        // not applied). Guard the query to avoid SQL errors in that case.
+        if (Schema::hasColumn('akun_referensis', 'parent_id')) {
+            $parentOptions = AkunReferensi::query()
+                ->whereNull('deleted_at')
+                ->whereNull('parent_id')
+                ->orderBy('kode_akun')
+                ->get(['id', 'kode_akun', 'nama_akun'])
+                ->map(fn (AkunReferensi $akun) => [
+                    'id' => $akun->id,
+                    'kode_akun' => $akun->kode_akun,
+                    'nama_akun' => $akun->nama_akun,
+                ]);
+        } else {
+            $parentOptions = [];
+        }
+
         return Inertia::render('AkunReferensi/Index', [
             'akunList' => $akunList,
             'histories' => $histories,
             'isSuperAdmin' => $isSuperAdmin,
+            'parentOptions' => $parentOptions,
         ]);
     }
 
     public function store(StoreAkunReferensiRequest $request)
     {
         $akun = AkunReferensi::create([
-            ...$request->validated(),
+            ...$request->except('children_ids'),
             'created_by' => Auth::id(),
         ]);
+
+        if (!$request->parent_id && $request->has('children_ids')) {
+            $this->syncChildren($akun, $request->children_ids);
+        }
 
         AkunReferensiHistory::create([
             'akun_referensi_id' => $akun->id,
@@ -124,9 +150,22 @@ class AkunReferensiController extends Controller
         $before = $akunReferensi->only(['kode_akun', 'nama_akun', 'kategori']);
 
         $akunReferensi->update([
-            ...$request->validated(),
+            ...$request->except('children_ids'),
             'updated_by' => Auth::id(),
         ]);
+
+        if ($akunReferensi->wasChanged('kode_akun')) {
+            // Cascade update kode_akun ke sub-akun
+            foreach ($akunReferensi->children as $child) {
+                // Hapus awalan kode lama, pasang awalan kode baru
+                $suffix = str_replace($before['kode_akun'] . '-', '', $child->kode_akun);
+                $child->update(['kode_akun' => $akunReferensi->kode_akun . '-' . $suffix]);
+            }
+        }
+
+        if (!$request->parent_id && $request->has('children_ids')) {
+            $this->syncChildren($akunReferensi, $request->children_ids);
+        }
 
         AkunReferensiHistory::create([
             'akun_referensi_id' => $akunReferensi->id,
@@ -141,9 +180,46 @@ class AkunReferensiController extends Controller
         return to_route('finance.akun-referensi')->with('success', 'Akun berhasil diperbarui.');
     }
 
+    private function syncChildren(AkunReferensi $parent, array $newChildrenIds)
+    {
+        $currentChildrenIds = $parent->children()->pluck('id')->toArray();
+        
+        $toRemove = array_diff($currentChildrenIds, $newChildrenIds);
+        $toAdd = array_diff($newChildrenIds, $currentChildrenIds);
+
+        if (!empty($toRemove)) {
+            $childrenToRemove = AkunReferensi::whereIn('id', $toRemove)->get();
+            foreach ($childrenToRemove as $child) {
+                $suffix = str_replace($parent->kode_akun . '-', '', $child->kode_akun);
+                $child->update([
+                    'parent_id' => null,
+                    'kode_akun' => $suffix
+                ]);
+            }
+        }
+
+        if (!empty($toAdd)) {
+            $childrenToAdd = AkunReferensi::whereIn('id', $toAdd)->get();
+            foreach ($childrenToAdd as $child) {
+                $suffix = $child->kode_akun;
+                if ($child->parent) {
+                    $suffix = str_replace($child->parent->kode_akun . '-', '', $child->kode_akun);
+                }
+                $child->update([
+                    'parent_id' => $parent->id,
+                    'kode_akun' => $parent->kode_akun . '-' . $suffix
+                ]);
+            }
+        }
+    }
+
     public function destroy($akunReferensi)
     {
         $akunReferensi = AkunReferensi::withTrashed()->findOrFail($akunReferensi);
+
+        if ($akunReferensi->children()->count() > 0) {
+            return to_route('finance.akun-referensi')->with('error', 'Akun induk tidak bisa dihapus karena masih memiliki sub akun.');
+        }
 
         if ($akunReferensi->trashed()) {
             return to_route('finance.akun-referensi')->with('info', 'Akun ini sudah dihapus sebelumnya.');
