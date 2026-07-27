@@ -40,7 +40,8 @@ class StoreAkunReferensiRequest extends FormRequest
             ],
             'nama_akun' => ['required', 'string', 'max:255'],
             'kategori' => ['required', Rule::in(['HPP', 'Operasional'])],
-            'parent_id' => ['nullable', 'exists:akun_referensis,id'],
+            'tipe_akun' => ['required', Rule::in(['induk', 'sub'])],
+            'parent_id' => ['nullable', 'required_if:tipe_akun,sub', 'exists:akun_referensis,id'],
             'children_ids' => ['nullable', 'array'],
             'children_ids.*' => ['exists:akun_referensis,id'],
         ];
@@ -55,6 +56,8 @@ class StoreAkunReferensiRequest extends FormRequest
             'kategori.required' => 'Kategori wajib dipilih.',
             'kategori.in' => 'Kategori tidak valid.',
             'parent_id.exists' => 'Akun induk yang dipilih tidak valid.',
+            'parent_id.required_if' => 'Akun induk wajib dipilih untuk sub akun.',
+            'tipe_akun.required' => 'Jenis akun wajib dipilih.',
             'children_ids.array' => 'Daftar sub akun tidak valid.',
             'children_ids.*.exists' => 'Salah satu sub akun yang dipilih tidak valid.',
         ];

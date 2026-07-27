@@ -32,6 +32,15 @@ function AkunModal({
     akunList = [],
 }) {
     const isEdit = Boolean(editingAkun);
+    const { data, setData, post, put, processing, errors, reset, clearErrors } =
+        useForm({
+            kode_akun: "",
+            nama_akun: "",
+            kategori: "HPP",
+            tipe_akun: "induk",
+            parent_id: "",
+            children_ids: [],
+        });
 
     let initialKode = editingAkun?.kode_akun ?? "";
     if (editingAkun?.parent_id && editingAkun?.parent_code) {
@@ -44,15 +53,6 @@ function AkunModal({
             .filter((a) => a.parent_id === editingAkun.id)
             .map((a) => a.id.toString());
     }
-
-    const { data, setData, post, put, processing, errors, reset, clearErrors } =
-        useForm({
-            kode_akun: initialKode,
-            nama_akun: editingAkun?.nama_akun ?? "",
-            kategori: editingAkun?.kategori ?? "HPP",
-            parent_id: editingAkun?.parent_id ?? "",
-            children_ids: initialChildrenIds,
-        });
 
     useEffect(() => {
         if (open) {
@@ -72,19 +72,31 @@ function AkunModal({
                 kode_akun: kode,
                 nama_akun: editingAkun?.nama_akun ?? "",
                 kategori: editingAkun?.kategori ?? "HPP",
+                tipe_akun: editingAkun?.tipe_akun ?? "induk",
                 parent_id: editingAkun?.parent_id ?? "",
                 children_ids: children,
             });
-            setAkunType(editingAkun?.parent_id ? "sub" : "induk");
+            setAkunType(editingAkun?.tipe_akun ?? "induk");
             clearErrors();
         }
     }, [open, editingAkun]);
 
+    const parentIdsInUse = new Set(
+        akunList.filter((a) => a.parent_id).map((a) => a.parent_id),
+    );
+
     const subAccountOptions = akunList.filter((a) => {
         if (a.id === editingAkun?.id) return false;
-        if (!a.parent_id) return true;
-        if (editingAkun && a.parent_id === editingAkun.id) return true;
-        return false;
+
+        // Akun yang sudah "berjenis" induk tidak boleh dijadikan sub akun,
+        // walaupun belum punya sub akun sama sekali.
+        if (a.tipe_akun === "induk") return false;
+
+        if (a.parent_id) {
+            return editingAkun && a.parent_id === editingAkun.id;
+        }
+
+        return true;
     });
 
     const selectedParent = parentOptions.find(
@@ -92,9 +104,7 @@ function AkunModal({
     );
     const parentPrefix = selectedParent ? `${selectedParent.kode_akun}-` : "";
 
-    const [akunType, setAkunType] = useState(
-        editingAkun?.parent_id ? "sub" : "induk",
-    );
+    const [akunType, setAkunType] = useState(editingAkun?.tipe_akun ?? "induk");
     const [subAkunOpen, setSubAkunOpen] = useState(false);
     const subAkunRef = useRef(null);
 
@@ -281,6 +291,7 @@ function AkunModal({
                                     type="button"
                                     onClick={() => {
                                         setAkunType("induk");
+                                        setData("tipe_akun", "induk");
                                         setData("parent_id", "");
                                     }}
                                     className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
@@ -295,6 +306,7 @@ function AkunModal({
                                     type="button"
                                     onClick={() => {
                                         setAkunType("sub");
+                                        setData("tipe_akun", "sub");
                                         setData("children_ids", []);
                                     }}
                                     className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium ${

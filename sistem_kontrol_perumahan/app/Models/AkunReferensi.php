@@ -14,6 +14,7 @@ class AkunReferensi extends Model
         'nama_akun',
         'kategori',
         'jenis',
+        'tipe_akun',
         'parent_id',
         'created_by',
         'updated_by',

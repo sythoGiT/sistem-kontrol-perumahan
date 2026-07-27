@@ -75,6 +75,7 @@ class AkunReferensiController extends Controller
                     'kode_akun' => $akun->kode_akun,
                     'nama_akun' => $akun->nama_akun,
                     'kategori' => $akun->kategori,
+                    'tipe_akun' => $akun->tipe_akun,
                     'parent_id' => $akun->parent_id,
                     'parent_name' => $akun->parent?->nama_akun,
                     'parent_code' => $akun->parent?->kode_akun,
@@ -105,6 +106,7 @@ class AkunReferensiController extends Controller
             $parentOptions = AkunReferensi::query()
                 ->whereNull('deleted_at')
                 ->whereNull('parent_id')
+                ->where('tipe_akun', 'induk')
                 ->orderBy('kode_akun')
                 ->get(['id', 'kode_akun', 'nama_akun'])
                 ->map(fn (AkunReferensi $akun) => [
