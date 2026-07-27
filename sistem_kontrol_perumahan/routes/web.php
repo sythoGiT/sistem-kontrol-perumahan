@@ -100,8 +100,8 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->prefix('finance')->name('finance.')->group(function () {
-    Route::get('spj-otomatis', [SpjController::class, 'index'])->name('spj-otomatis');
-    Route::get('spj-otomatis/export', [SpjController::class, 'export'])->name('spj-otomatis.export');
+    Route::get('kas-flow', [SpjController::class, 'index'])->name('kas-flow');
+    Route::get('kas-flow/export', [SpjController::class, 'export'])->name('kas-flow.export');
 
     Route::get('kas-keluar', [KasKeluarController::class, 'index'])->name('kas-keluar');
     Route::post('kas-keluar', [KasKeluarController::class, 'store'])->name('kas-keluar.store');
