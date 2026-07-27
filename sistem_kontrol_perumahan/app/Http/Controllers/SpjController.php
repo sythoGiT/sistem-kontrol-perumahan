@@ -14,7 +14,7 @@ class SpjController extends Controller
         $dokumen = $this->service->getDokumen();
         $summary = $this->service->getSummary($dokumen);
 
-       return Inertia::render('Finance/SpjOtomatis', [
+    return Inertia::render('Finance/Spj/KasFlow', [
             'dokumen' => $dokumen->reverse()->values(),
             'summary' => $summary,
         ]);
