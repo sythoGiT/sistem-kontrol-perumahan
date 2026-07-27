@@ -74,6 +74,8 @@ class AkunReferensiController extends Controller
                     'kode_akun' => $akun->kode_akun,
                     'nama_akun' => $akun->nama_akun,
                     'kategori' => $akun->kategori,
+                    'jenis' => $akun->jenis,
+                    'tipe_neraca' => $akun->tipe_neraca,
                     'is_deleted' => $akun->trashed(),
                     'indicator' => $indicator,
                 ];
@@ -121,7 +123,7 @@ class AkunReferensiController extends Controller
     public function update(StoreAkunReferensiRequest $request, $akunReferensi)
     {
         $akunReferensi = AkunReferensi::withTrashed()->findOrFail($akunReferensi);
-        $before = $akunReferensi->only(['kode_akun', 'nama_akun', 'kategori']);
+        $before = $akunReferensi->only(['kode_akun', 'nama_akun', 'kategori', 'tipe_neraca']);
 
         $akunReferensi->update([
             ...$request->validated(),
@@ -134,7 +136,7 @@ class AkunReferensiController extends Controller
             'aksi' => 'diedit',
             'detail' => [
                 'sebelum' => $before,
-                'sesudah' => $akunReferensi->only(['kode_akun', 'nama_akun', 'kategori']),
+                'sesudah' => $akunReferensi->only(['kode_akun', 'nama_akun', 'kategori', 'tipe_neraca']),
             ],
         ]);
 

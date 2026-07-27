@@ -18,7 +18,7 @@ class StoreAkunReferensiRequest extends FormRequest
         // ID-nya bisa dipakai untuk mengecualikan diri sendiri dari cek unique.
         $akunReferensi = $this->route('akunReferensi');
 
-        return [
+       return [
             'kode_akun' => [
                 'required',
                 'string',
@@ -27,6 +27,7 @@ class StoreAkunReferensiRequest extends FormRequest
             ],
             'nama_akun' => ['required', 'string', 'max:255'],
             'kategori' => ['required', Rule::in(['HPP', 'Operasional'])],
+            'tipe_neraca' => ['required', Rule::in(['modal', 'pendapatan', 'beban', 'pembelian_aset'])],
         ];
     }
 
@@ -38,6 +39,8 @@ class StoreAkunReferensiRequest extends FormRequest
             'nama_akun.required' => 'Nama akun wajib diisi.',
             'kategori.required' => 'Kategori wajib dipilih.',
             'kategori.in' => 'Kategori tidak valid.',
+            'tipe_neraca.required' => 'Tipe neraca wajib dipilih.',
+            'tipe_neraca.in' => 'Tipe neraca tidak valid.',
         ];
     }
 }

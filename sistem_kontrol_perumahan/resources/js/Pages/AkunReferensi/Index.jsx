@@ -9,6 +9,17 @@ const KATEGORI_OPTIONS = [
     { value: "Operasional", label: "Operasional" },
 ];
 
+const TIPE_NERACA_OPTIONS = [
+    { value: "modal", label: "Modal (setoran owner)" },
+    { value: "pendapatan", label: "Pendapatan (termin klien, dll)" },
+    { value: "beban", label: "Beban (upah, sewa, operasional)" },
+    { value: "pembelian_aset", label: "Pembelian Aset (beli material)" },
+];
+
+const TIPE_NERACA_LABELS = Object.fromEntries(
+    TIPE_NERACA_OPTIONS.map((opt) => [opt.value, opt.label])
+);
+
 function KategoriBadge({ kategori }) {
     const isHpp = kategori === "HPP";
     return (
@@ -24,6 +35,24 @@ function KategoriBadge({ kategori }) {
     );
 }
 
+function TipeNeracaBadge({ tipeNeraca }) {
+    const styles = {
+        modal: "bg-violet-50 text-violet-700 border-violet-200",
+        pendapatan: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        beban: "bg-amber-50 text-amber-700 border-amber-200",
+        pembelian_aset: "bg-sky-50 text-sky-700 border-sky-200",
+    };
+    return (
+        <span
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                styles[tipeNeraca] ?? "bg-slate-100 text-slate-600 border-slate-200"
+            }`}
+        >
+            {TIPE_NERACA_LABELS[tipeNeraca] ?? tipeNeraca ?? "-"}
+        </span>
+    );
+}
+
 function AkunModal({ open, onClose, editingAkun }) {
     const isEdit = Boolean(editingAkun);
 
@@ -32,6 +61,7 @@ function AkunModal({ open, onClose, editingAkun }) {
             kode_akun: editingAkun?.kode_akun ?? "",
             nama_akun: editingAkun?.nama_akun ?? "",
             kategori: editingAkun?.kategori ?? "HPP",
+            tipe_neraca: editingAkun?.tipe_neraca ?? "beban",
         });
 
     function handleClose() {
@@ -172,6 +202,37 @@ function AkunModal({ open, onClose, editingAkun }) {
                         )}
                     </div>
 
+                    <div>
+                        <label
+                            htmlFor="tipe_neraca"
+                            className="block text-sm font-medium text-slate-700 mb-1.5"
+                        >
+                            Tipe Neraca
+                        </label>
+                        <select
+                            id="tipe_neraca"
+                            value={data.tipe_neraca}
+                            onChange={(e) =>
+                                setData("tipe_neraca", e.target.value)
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                        >
+                            {TIPE_NERACA_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                </option>
+                            ))}
+                        </select>
+                        <p className="mt-1 text-xs text-slate-400">
+                            Menentukan klasifikasi akun ini di Laba Rugi &amp; Neraca.
+                        </p>
+                        {errors.tipe_neraca && (
+                            <p className="mt-1 text-xs text-red-600">
+                                {errors.tipe_neraca}
+                            </p>
+                        )}
+                    </div>
+
                     <div className="flex items-center gap-3 pt-2">
                         <button
                             type="submit"
@@ -267,6 +328,7 @@ export default function Index({ akunList = [] }) {
                                 <th className="px-6 py-3">Kode Akun</th>
                                 <th className="px-6 py-3">Nama Akun</th>
                                 <th className="px-6 py-3">Kategori</th>
+                                <th className="px-6 py-3">Tipe Neraca</th>
                                 <th className="px-6 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -285,6 +347,11 @@ export default function Index({ akunList = [] }) {
                                     <td className="px-6 py-4">
                                         <KategoriBadge
                                             kategori={akun.kategori}
+                                        />
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        <TipeNeracaBadge
+                                            tipeNeraca={akun.tipe_neraca}
                                         />
                                     </td>
                                     <td className="px-6 py-4">
