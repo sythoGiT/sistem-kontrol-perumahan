@@ -19,6 +19,7 @@ use App\Http\Controllers\KasKeluarController;
 use App\Http\Controllers\SpjController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\FinanceController; 
+use App\Http\Controllers\NeracaController;
 
 Route::middleware('auth')->group(function () {
     Route::post('/notifications/{activityLog}/read', [NotificationController::class, 'read'])->name('notifications.read');
@@ -130,6 +131,8 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
         ->name('kartu-material-unit');
     Route::get('hpp-per-unit', [HppController::class, 'index'])
         ->name('hpp-per-unit');
-});
+        Route::get('neraca', [NeracaController::class, 'index'])
+            ->name('neraca.index');
+    });
 
 require __DIR__.'/auth.php';
