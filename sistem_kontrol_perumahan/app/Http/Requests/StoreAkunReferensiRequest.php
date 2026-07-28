@@ -44,7 +44,7 @@ class StoreAkunReferensiRequest extends FormRequest
             'parent_id' => ['nullable', 'required_if:tipe_akun,sub', 'exists:akun_referensis,id'],
             'children_ids' => ['nullable', 'array'],
             'children_ids.*' => ['exists:akun_referensis,id'],
-            'tipe_neraca' => ['required', Rule::in(['modal', 'pendapatan', 'beban', 'pembelian_aset'])],
+            'tipe_neraca' => ['required', Rule::in(['modal', 'pendapatan', 'beban', 'pembelian_aset', 'liabilitas'])],
         ];
     }
 
