@@ -31,7 +31,7 @@ class StoreAkunReferensiRequest extends FormRequest
         // ID-nya bisa dipakai untuk mengecualikan diri sendiri dari cek unique.
         $akunReferensiId = $this->route('akunReferensi');
 
-        return [
+       return [
             'kode_akun' => [
                 'required',
                 'string',
@@ -44,6 +44,7 @@ class StoreAkunReferensiRequest extends FormRequest
             'parent_id' => ['nullable', 'required_if:tipe_akun,sub', 'exists:akun_referensis,id'],
             'children_ids' => ['nullable', 'array'],
             'children_ids.*' => ['exists:akun_referensis,id'],
+            'tipe_neraca' => ['required', Rule::in(['modal', 'pendapatan', 'beban', 'pembelian_aset'])],
         ];
     }
 
@@ -60,6 +61,8 @@ class StoreAkunReferensiRequest extends FormRequest
             'tipe_akun.required' => 'Jenis akun wajib dipilih.',
             'children_ids.array' => 'Daftar sub akun tidak valid.',
             'children_ids.*.exists' => 'Salah satu sub akun yang dipilih tidak valid.',
+            'tipe_neraca.required' => 'Tipe neraca wajib dipilih.',
+            'tipe_neraca.in' => 'Tipe neraca tidak valid.',
         ];
     }
 }
