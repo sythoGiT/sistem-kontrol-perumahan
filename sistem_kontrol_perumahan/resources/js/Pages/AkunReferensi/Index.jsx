@@ -14,6 +14,7 @@ const TIPE_NERACA_OPTIONS = [
     { value: "pendapatan", label: "Pendapatan (termin klien, dll)" },
     { value: "beban", label: "Beban (upah, sewa, operasional)" },
     { value: "pembelian_aset", label: "Pembelian Aset (beli material)" },
+    { value: "liabilitas", label: "Liabilitas (utang ke pihak ketiga)" },
 ];
 
 const TIPE_NERACA_LABELS = Object.fromEntries(

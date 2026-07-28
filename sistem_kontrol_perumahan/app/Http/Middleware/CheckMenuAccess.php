@@ -25,7 +25,7 @@ class CheckMenuAccess
         'finance.akun-referensi'       => 'finance.akun-referensi',
         'finance.kas-masuk'            => 'finance.kas-masuk',
         'finance.kas-keluar'           => 'finance.kas-keluar',
-        'finance.spj-otomatis'         => 'finance.spj-otomatis',
+        'finance.kas-flow'             => 'finance.kas-flow',
     ];
 
     /**
