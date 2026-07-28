@@ -18,6 +18,7 @@ use App\Http\Controllers\KasMasukController;
 use App\Http\Controllers\KasKeluarController;
 use App\Http\Controllers\SpjController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\FinanceController; 
 
 Route::middleware('auth')->group(function () {
     Route::post('/notifications/{activityLog}/read', [NotificationController::class, 'read'])->name('notifications.read');
@@ -100,6 +101,9 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->prefix('finance')->name('finance.')->group(function () {
+    // Route Laba Rugi sudah dipindahkan ke sini
+    Route::get('laba-rugi', [FinanceController::class, 'labaRugi'])->name('laba-rugi');
+
     Route::get('kas-flow', [SpjController::class, 'index'])->name('kas-flow');
     Route::get('kas-flow/export', [SpjController::class, 'export'])->name('kas-flow.export');
 
@@ -121,12 +125,11 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
         ->name('akun-referensi.update');
     Route::delete('akun-referensi/{akunReferensi}', [AkunReferensiController::class, 'destroy'])
         ->name('akun-referensi.destroy');
+        
     Route::get('kartu-material-unit', [KartuMaterialUnitController::class, 'index'])
         ->name('kartu-material-unit');
     Route::get('hpp-per-unit', [HppController::class, 'index'])
         ->name('hpp-per-unit');
 });
 
-
 require __DIR__.'/auth.php';
-
