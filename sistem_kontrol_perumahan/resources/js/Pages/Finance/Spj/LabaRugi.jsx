@@ -169,7 +169,7 @@ const LabaRugi = () => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto print:shadow-none print:border-gray-300">
           {/* Report Header */}
           <div className="text-center py-6 border-b border-gray-200 min-w-[700px] print:min-w-full">
-            <h2 className="text-lg font-bold text-gray-800">EstateControl ERP — Laporan Laba Rugi</h2>
+            <h2 className="text-lg font-bold text-gray-800">Laporan Laba Rugi</h2>
             {/* Teks Periode Otomatis Mengikuti State Input Tanggal */}
             <p className="text-sm text-gray-500 mt-1">
               Periode: {formatTanggal(startDate)} s/d {formatTanggal(endDate)}
