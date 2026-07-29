@@ -8,6 +8,7 @@ use App\Models\KasKeluar;
 use App\Models\Material;
 use App\Services\KasKeluarService;
 use Inertia\Inertia;
+use App\Models\Unit;
 
 class KasKeluarController extends Controller
 {
@@ -25,11 +26,11 @@ class KasKeluarController extends Controller
             ]);
 
         return Inertia::render('Finance/KasKeluar', [
-            'kasKeluar' => $kasKeluar,
-            'akunOptions' => AkunReferensi::keluar()->get(['id', 'nama_akun']),
-            'materials' => Material::orderBy('nama_material')
-                ->get(['id', 'kode_material as kode', 'nama_material as nama', 'satuan']),
-        ]);
+    'kasKeluar' => $kasKeluar,
+    'akunOptions' => AkunReferensi::keluar()->get(['id', 'nama_akun']),
+    'unitOptions' => Unit::orderBy('nama_unit')
+        ->get(['id', 'nama_unit', 'zona']),
+]);
     }
 
     public function store(StoreKasKeluarRequest $request)
