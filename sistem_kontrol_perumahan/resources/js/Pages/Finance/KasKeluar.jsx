@@ -17,6 +17,12 @@ function formatRibuan(value) {
 function parseRibuan(value) {
     return value.replace(/\D/g, "");
 }
+
+const SATUAN_OPTIONS = [
+    "Ktk", "Pcs", "m", "m3", "Zak", "btg", "Lbr", "Hr",
+    "Ea", "Kg", "Rit", "Ltr", "Bln", "Ikat", "M", "Ls", "Lt",
+];
+
 export default function KasKeluar({ kasKeluar = [], akunOptions = [] }) {
     const [showForm, setShowForm] = useState(false);
 
@@ -282,7 +288,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [] }) {
                                     value={data.qty}
                                     onChange={(e) => {
                                         const v = e.target.value;
-                                        
+
                                         setData(
                                             "qty",
                                             v === ""
@@ -311,15 +317,20 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [] }) {
                                 <label className="text-sm font-medium">
                                     Satuan
                                 </label>
-                                <input
-                                    type="text"
-                                    placeholder="OH, Liter, dll"
-                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2"
+                                <select
+                                    className="cursor-pointer mt-1 w-full rounded-xl border border-border px-3 py-2"
                                     value={data.satuan}
                                     onChange={(e) =>
                                         setData("satuan", e.target.value)
                                     }
-                                />
+                                >
+                                    <option value="">Pilih satuan</option>
+                                    {SATUAN_OPTIONS.map((s) => (
+                                        <option key={s} value={s}>
+                                            {s}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
                             <div>
