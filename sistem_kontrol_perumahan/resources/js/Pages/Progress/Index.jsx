@@ -1,39 +1,64 @@
-import React, { useState, useEffect } from 'react';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, useForm } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-
+import React, { useState, useEffect } from "react";
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Head, useForm } from "@inertiajs/react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const STATUS_COLOR = {
-    AMAN: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-    WARNING: 'bg-amber-50 text-amber-700 ring-amber-200',
-    BOROS: 'bg-red-50 text-red-700 ring-red-200',
+    AMAN: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    WARNING: "bg-amber-50 text-amber-700 ring-amber-200",
+    BOROS: "bg-red-50 text-red-700 ring-red-200",
 };
 
 function StatusBadge({ status }) {
     if (!status) return <span className="text-xs text-slate-400">-</span>;
     return (
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${STATUS_COLOR[status] ?? 'bg-slate-100 text-slate-500 ring-slate-200'}`}>
+        <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${STATUS_COLOR[status] ?? "bg-slate-100 text-slate-500 ring-slate-200"}`}
+        >
             {status}
         </span>
     );
 }
 
 function UnitStatusBadge({ status }) {
-    const isAktif = status === 'Aktif';
+    const isAktif = status === "Aktif";
     return (
         <span
-            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${isAktif
-                ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                : 'bg-slate-100 text-slate-500 ring-slate-200'
-                }`}
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${
+                isAktif
+                    ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                    : "bg-slate-100 text-slate-500 ring-slate-200"
+            }`}
         >
-            {status ?? 'Non-Aktif'}
+            {status ?? "Non-Aktif"}
+        </span>
+    );
+}
+
+function UnitStatusPreviewBadge({ status }) {
+    const map = {
+        "NOT STARTED": "bg-slate-100 text-slate-500 ring-slate-200",
+        "ON PROGRESS": "bg-sky-50 text-sky-700 ring-sky-200",
+        DONE: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    };
+    return (
+        <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${map[status] ?? "bg-slate-100 text-slate-500 ring-slate-200"}`}
+        >
+            {status}
         </span>
     );
 }
 
 const STATUS_PRIORITY = { BOROS: 3, WARNING: 2, AMAN: 1 };
+
+function computeUnitStatus(progressPercent) {
+    const p = Number(progressPercent);
+    if (Number.isNaN(p)) return "NOT STARTED";
+    if (p >= 100) return "DONE";
+    if (p > 0) return "ON PROGRESS";
+    return "NOT STARTED";
+}
 
 function getOverallStatus(unitId, monitoring) {
     const rows = monitoring[unitId];
@@ -41,7 +66,9 @@ function getOverallStatus(unitId, monitoring) {
 
     return rows.reduce((worst, row) => {
         if (!worst) return row.analisa;
-        return STATUS_PRIORITY[row.analisa] > STATUS_PRIORITY[worst] ? row.analisa : worst;
+        return STATUS_PRIORITY[row.analisa] > STATUS_PRIORITY[worst]
+            ? row.analisa
+            : worst;
     }, null);
 }
 
@@ -54,25 +81,30 @@ export default function ProgressIndex({ units, monitoring }) {
     const [selectedStatusFilter, setSelectedStatusFilter] = useState(null);
 
     const { data, setData, post, processing, errors, reset } = useForm({
-        unit_id: '',
-        progress_percent: '',
-        tanggal_update: '',
-        status: 'ON PROGRESS',
+        unit_id: "",
+        progress_percent: "",
+        tanggal_update: "",
+        status: "ON PROGRESS",
     });
+
+    useEffect(() => {
+        setData("status", computeUnitStatus(data.progress_percent));
+    }, [data.progress_percent]);
 
     function openUpdate(unit) {
         setSelectedUnit(unit);
+        const initialProgress = unit.latest_progress?.progress_percent ?? "";
         setData({
             unit_id: unit.id,
-            progress_percent: unit.latest_progress?.progress_percent ?? '',
-            tanggal_update: '',
-            status: 'ON PROGRESS',
+            progress_percent: initialProgress,
+            tanggal_update: "",
+            status: computeUnitStatus(initialProgress),
         });
     }
 
     function submit(e) {
         e.preventDefault();
-        post(route('progress.store'), {
+        post(route("progress.store"), {
             onSuccess: () => setSelectedUnit(null),
         });
     }
@@ -80,14 +112,20 @@ export default function ProgressIndex({ units, monitoring }) {
     // Filter units berdasarkan status material
     const filteredUnits = selectedStatusFilter
         ? units.filter((unit) => {
-            const overallStatus = getOverallStatus(unit.id, monitoring);
-            return overallStatus === selectedStatusFilter;
-        })
+              const overallStatus = getOverallStatus(unit.id, monitoring);
+              return overallStatus === selectedStatusFilter;
+          })
         : units;
 
-    const totalPages = pageSize === 'all' ? 1 : Math.ceil(filteredUnits.length / pageSize);
+    const totalPages =
+        pageSize === "all" ? 1 : Math.ceil(filteredUnits.length / pageSize);
     const paginatedUnits =
-        pageSize === 'all' ? filteredUnits : filteredUnits.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+        pageSize === "all"
+            ? filteredUnits
+            : filteredUnits.slice(
+                  (currentPage - 1) * pageSize,
+                  currentPage * pageSize,
+              );
 
     useEffect(() => {
         setCurrentPage(1);
@@ -100,9 +138,12 @@ export default function ProgressIndex({ units, monitoring }) {
             <div className="py-12">
                 <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
                     <div className="mb-5">
-                        <h1 className="text-xl font-bold text-slate-900">Update Progress Unit</h1>
+                        <h1 className="text-xl font-bold text-slate-900">
+                            Update Progress Unit
+                        </h1>
                         <p className="text-sm text-slate-500">
-                            Input klaim progres lapangan, sistem otomatis membandingkan dengan pemakaian material.
+                            Input klaim progres lapangan, sistem otomatis
+                            membandingkan dengan pemakaian material.
                         </p>
                     </div>
 
@@ -110,45 +151,54 @@ export default function ProgressIndex({ units, monitoring }) {
                         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
                             <div className="flex items-center gap-2">
                                 <h2 className="text-sm font-bold text-slate-900">
-                                    Daftar Unit ({filteredUnits.length}/{units.length})
+                                    Daftar Unit ({filteredUnits.length}/
+                                    {units.length})
                                 </h2>
                                 <div className="flex gap-1.5">
                                     <button
-                                        onClick={() => setSelectedStatusFilter(null)}
+                                        onClick={() =>
+                                            setSelectedStatusFilter(null)
+                                        }
                                         className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                                             selectedStatusFilter === null
-                                                ? 'bg-slate-900 text-white'
-                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                                ? "bg-slate-900 text-white"
+                                                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                         }`}
                                     >
                                         Semua
                                     </button>
                                     <button
-                                        onClick={() => setSelectedStatusFilter('AMAN')}
+                                        onClick={() =>
+                                            setSelectedStatusFilter("AMAN")
+                                        }
                                         className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
-                                            selectedStatusFilter === 'AMAN'
-                                                ? 'bg-emerald-600 text-white'
-                                                : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100'
+                                            selectedStatusFilter === "AMAN"
+                                                ? "bg-emerald-600 text-white"
+                                                : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
                                         }`}
                                     >
                                         Aman
                                     </button>
                                     <button
-                                        onClick={() => setSelectedStatusFilter('WARNING')}
+                                        onClick={() =>
+                                            setSelectedStatusFilter("WARNING")
+                                        }
                                         className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
-                                            selectedStatusFilter === 'WARNING'
-                                                ? 'bg-amber-600 text-white'
-                                                : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 hover:bg-amber-100'
+                                            selectedStatusFilter === "WARNING"
+                                                ? "bg-amber-600 text-white"
+                                                : "bg-amber-50 text-amber-700 ring-1 ring-amber-200 hover:bg-amber-100"
                                         }`}
                                     >
                                         Warning
                                     </button>
                                     <button
-                                        onClick={() => setSelectedStatusFilter('BOROS')}
+                                        onClick={() =>
+                                            setSelectedStatusFilter("BOROS")
+                                        }
                                         className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
-                                            selectedStatusFilter === 'BOROS'
-                                                ? 'bg-red-600 text-white'
-                                                : 'bg-red-50 text-red-700 ring-1 ring-red-200 hover:bg-red-100'
+                                            selectedStatusFilter === "BOROS"
+                                                ? "bg-red-600 text-white"
+                                                : "bg-red-50 text-red-700 ring-1 ring-red-200 hover:bg-red-100"
                                         }`}
                                     >
                                         Boros
@@ -157,7 +207,13 @@ export default function ProgressIndex({ units, monitoring }) {
                             </div>
                             <select
                                 value={pageSize}
-                                onChange={(e) => setPageSize(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+                                onChange={(e) =>
+                                    setPageSize(
+                                        e.target.value === "all"
+                                            ? "all"
+                                            : Number(e.target.value),
+                                    )
+                                }
                                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-600"
                             >
                                 <option value={10}>10 / halaman</option>
@@ -168,49 +224,87 @@ export default function ProgressIndex({ units, monitoring }) {
                         <table className="w-full text-sm">
                             <thead className="bg-slate-100 text-xs uppercase tracking-wider text-slate-500">
                                 <tr>
-                                    <th className="px-4 py-3 text-left font-semibold">Unit</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Progress Terakhir</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Tanggal Update</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Status Unit</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Status Material</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Aksi</th>
+                                    <th className="px-4 py-3 text-left font-semibold">
+                                        Unit
+                                    </th>
+                                    <th className="px-4 py-3 text-left font-semibold">
+                                        Progress Terakhir
+                                    </th>
+                                    <th className="px-4 py-3 text-left font-semibold">
+                                        Tanggal Update
+                                    </th>
+                                    <th className="px-4 py-3 text-left font-semibold">
+                                        Status Unit
+                                    </th>
+                                    <th className="px-4 py-3 text-left font-semibold">
+                                        Status Material
+                                    </th>
+                                    <th className="px-4 py-3 text-left font-semibold">
+                                        Aksi
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {paginatedUnits.map((unit) => (
                                     <React.Fragment key={unit.id}>
                                         <tr className="border-t border-slate-200 hover:bg-slate-50 transition-colors">
-                                            <td className="px-4 py-3 font-mono font-bold text-sky-600">{unit.nama_unit}</td>
+                                            <td className="px-4 py-3 font-mono font-bold text-sky-600">
+                                                {unit.nama_unit}
+                                            </td>
                                             <td className="px-4 py-3">
-                                                {unit.latest_progress ? `${unit.latest_progress.progress_percent}%` : '-'}
+                                                {unit.latest_progress
+                                                    ? `${unit.latest_progress.progress_percent}%`
+                                                    : "-"}
                                             </td>
                                             <td className="px-4 py-3 text-slate-500">
-                                                {unit.latest_progress?.tanggal_update ?? '-'}
+                                                {unit.latest_progress
+                                                    ?.tanggal_update ?? "-"}
                                             </td>
                                             <td className="px-4 py-3">
-                                                <UnitStatusBadge status={unit.status} />
+                                                <UnitStatusBadge
+                                                    status={unit.status}
+                                                />
                                             </td>
                                             <td className="px-4 py-3">
-                                                <StatusBadge status={getOverallStatus(unit.id, monitoring)} />
+                                                <StatusBadge
+                                                    status={getOverallStatus(
+                                                        unit.id,
+                                                        monitoring,
+                                                    )}
+                                                />
                                             </td>
                                             <td className="px-4 py-3">
                                                 <div className="flex gap-2">
                                                     <button
-                                                        onClick={() => openUpdate(unit)}
+                                                        onClick={() =>
+                                                            openUpdate(unit)
+                                                        }
                                                         className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-sky-600 hover:border-sky-600"
                                                     >
                                                         Update Progress
                                                     </button>
                                                     {monitoring[unit.id] && (
                                                         <button
-                                                            onClick={() => setExpandedUnitId(expandedUnitId === unit.id ? null : unit.id)}
+                                                            onClick={() =>
+                                                                setExpandedUnitId(
+                                                                    expandedUnitId ===
+                                                                        unit.id
+                                                                        ? null
+                                                                        : unit.id,
+                                                                )
+                                                            }
                                                             className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-slate-400"
                                                         >
-                                                            {expandedUnitId === unit.id ? 'Tutup Detail' : 'Lihat Detail'}
+                                                            {expandedUnitId ===
+                                                            unit.id
+                                                                ? "Tutup Detail"
+                                                                : "Lihat Detail"}
                                                         </button>
                                                     )}
                                                     <button
-                                                        onClick={() => setHistoryUnit(unit)}
+                                                        onClick={() =>
+                                                            setHistoryUnit(unit)
+                                                        }
                                                         className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-slate-400"
                                                     >
                                                         Riwayat
@@ -220,28 +314,65 @@ export default function ProgressIndex({ units, monitoring }) {
                                         </tr>
                                         {expandedUnitId === unit.id && (
                                             <tr>
-                                                <td colSpan={6} className="bg-slate-50 px-4 py-4">
+                                                <td
+                                                    colSpan={6}
+                                                    className="bg-slate-50 px-4 py-4"
+                                                >
                                                     <table className="w-full text-xs">
                                                         <thead className="text-slate-400">
                                                             <tr>
-                                                                <th className="pb-2 text-left font-semibold">Material</th>
-                                                                <th className="pb-2 text-left font-semibold">Standar</th>
-                                                                <th className="pb-2 text-left font-semibold">Aktual</th>
-                                                                <th className="pb-2 text-left font-semibold">Sisa</th>
-                                                                <th className="pb-2 text-left font-semibold">Status</th>
+                                                                <th className="pb-2 text-left font-semibold">
+                                                                    Material
+                                                                </th>
+                                                                <th className="pb-2 text-left font-semibold">
+                                                                    Standar
+                                                                </th>
+                                                                <th className="pb-2 text-left font-semibold">
+                                                                    Aktual
+                                                                </th>
+                                                                <th className="pb-2 text-left font-semibold">
+                                                                    Sisa
+                                                                </th>
+                                                                <th className="pb-2 text-left font-semibold">
+                                                                    Status
+                                                                </th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
-                                                            {monitoring[unit.id].map((row, i) => (
-                                                                <tr key={i} className="border-t border-slate-200">
-                                                                    <td className="py-2 font-semibold text-slate-700">{row.nama_material}</td>
-                                                                    <td className="py-2 text-slate-500">{row.standar}</td>
-                                                                    <td className="py-2 text-slate-500">{row.aktual}</td>
+                                                            {monitoring[
+                                                                unit.id
+                                                            ].map((row, i) => (
+                                                                <tr
+                                                                    key={i}
+                                                                    className="border-t border-slate-200"
+                                                                >
+                                                                    <td className="py-2 font-semibold text-slate-700">
+                                                                        {
+                                                                            row.nama_material
+                                                                        }
+                                                                    </td>
                                                                     <td className="py-2 text-slate-500">
-                                                                        {Math.max(row.sisa, 0)}
+                                                                        {
+                                                                            row.standar
+                                                                        }
+                                                                    </td>
+                                                                    <td className="py-2 text-slate-500">
+                                                                        {
+                                                                            row.aktual
+                                                                        }
+                                                                    </td>
+                                                                    <td className="py-2 text-slate-500">
+                                                                        {Math.max(
+                                                                            row.sisa,
+                                                                            0,
+                                                                        )}
                                                                     </td>
                                                                     <td className="py-2">
-                                                                        <StatusBadge status={row.analisa} />
+                                                                        <StatusBadge
+                                                                            status={
+                                                                                row.analisa
+                                                                            }
+                                                                        />
                                                                     </td>
                                                                 </tr>
                                                             ))}
@@ -250,16 +381,18 @@ export default function ProgressIndex({ units, monitoring }) {
                                                 </td>
                                             </tr>
                                         )}
-
                                     </React.Fragment>
-
                                 ))}
                             </tbody>
                         </table>
-                        {pageSize !== 'all' && totalPages > 1 && (
+                        {pageSize !== "all" && totalPages > 1 && (
                             <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-4 py-3 text-sm">
                                 <button
-                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                    onClick={() =>
+                                        setCurrentPage((p) =>
+                                            Math.max(1, p - 1),
+                                        )
+                                    }
                                     disabled={currentPage === 1}
                                     title="Sebelumnya"
                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
@@ -270,7 +403,11 @@ export default function ProgressIndex({ units, monitoring }) {
                                     Halaman {currentPage} / {totalPages}
                                 </span>
                                 <button
-                                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                    onClick={() =>
+                                        setCurrentPage((p) =>
+                                            Math.min(totalPages, p + 1),
+                                        )
+                                    }
                                     disabled={currentPage === totalPages}
                                     title="Selanjutnya"
                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
@@ -294,7 +431,10 @@ export default function ProgressIndex({ units, monitoring }) {
                                     Update Progress — {selectedUnit.nama_unit}
                                 </h2>
                                 <p className="mb-5 text-sm text-slate-500">
-                                    Progress terakhir: {selectedUnit.latest_progress?.progress_percent ?? 0}%
+                                    Progress terakhir:{" "}
+                                    {selectedUnit.latest_progress
+                                        ?.progress_percent ?? 0}
+                                    %
                                 </p>
 
                                 <form onSubmit={submit} className="space-y-4">
@@ -309,10 +449,17 @@ export default function ProgressIndex({ units, monitoring }) {
                                             step="0.01"
                                             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-600"
                                             value={data.progress_percent}
-                                            onChange={(e) => setData('progress_percent', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "progress_percent",
+                                                    e.target.value,
+                                                )
+                                            }
                                         />
                                         {errors.progress_percent && (
-                                            <p className="mt-1 text-xs text-red-600">{errors.progress_percent}</p>
+                                            <p className="mt-1 text-xs text-red-600">
+                                                {errors.progress_percent}
+                                            </p>
                                         )}
                                     </div>
 
@@ -324,10 +471,17 @@ export default function ProgressIndex({ units, monitoring }) {
                                             type="date"
                                             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-600"
                                             value={data.tanggal_update}
-                                            onChange={(e) => setData('tanggal_update', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "tanggal_update",
+                                                    e.target.value,
+                                                )
+                                            }
                                         />
                                         {errors.tanggal_update && (
-                                            <p className="mt-1 text-xs text-red-600">{errors.tanggal_update}</p>
+                                            <p className="mt-1 text-xs text-red-600">
+                                                {errors.tanggal_update}
+                                            </p>
                                         )}
                                     </div>
 
@@ -335,15 +489,15 @@ export default function ProgressIndex({ units, monitoring }) {
                                         <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
                                             Status
                                         </label>
-                                        <select
-                                            className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-600"
-                                            value={data.status}
-                                            onChange={(e) => setData('status', e.target.value)}
-                                        >
-                                            <option value="NOT STARTED">NOT STARTED</option>
-                                            <option value="ON PROGRESS">ON PROGRESS</option>
-                                            <option value="DONE">DONE</option>
-                                        </select>
+                                        <div className="flex items-center gap-2">
+                                            <UnitStatusPreviewBadge
+                                                status={data.status}
+                                            />
+                                            <span className="text-xs text-slate-500">
+                                                Otomatis mengikuti progress (%)
+                                            </span>
+                                        </div>
+                                        {/* status tetap dikirim ke backend sebagai info, tapi nilai final ditentukan server */}
                                     </div>
 
                                     <div className="mt-6 flex gap-2">
@@ -356,7 +510,9 @@ export default function ProgressIndex({ units, monitoring }) {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setSelectedUnit(null)}
+                                            onClick={() =>
+                                                setSelectedUnit(null)
+                                            }
                                             className="cursor-pointer rounded-xl border border-slate-200 px-4 py-3 text-sm"
                                         >
                                             Batal
@@ -380,37 +536,73 @@ export default function ProgressIndex({ units, monitoring }) {
                                     Riwayat Progress - {historyUnit.nama_unit}
                                 </h2>
                                 <p className="mb-4 text-sm text-slate-500">
-                                    Seluruh histori update progress unit ini, terbaru di atas.
+                                    Seluruh histori update progress unit ini,
+                                    terbaru di atas.
                                 </p>
 
                                 <div className="max-h-96 overflow-y-auto">
                                     <table className="w-full text-sm">
                                         <thead className="sticky top-0 bg-slate-100 text-xs uppercase tracking-wider text-slate-500">
                                             <tr>
-                                                <th className="px-3 py-2 text-left font-semibold">Tanggal</th>
-                                                <th className="px-3 py-2 text-left font-semibold">Progress</th>
-                                                <th className="px-3 py-2 text-left font-semibold">Status</th>
-                                                <th className="px-3 py-2 text-left font-semibold">Material</th>
-                                                <th className="px-3 py-2 text-left font-semibold">Oleh</th>
+                                                <th className="px-3 py-2 text-left font-semibold">
+                                                    Tanggal
+                                                </th>
+                                                <th className="px-3 py-2 text-left font-semibold">
+                                                    Progress
+                                                </th>
+                                                <th className="px-3 py-2 text-left font-semibold">
+                                                    Status
+                                                </th>
+                                                <th className="px-3 py-2 text-left font-semibold">
+                                                    Material
+                                                </th>
+                                                <th className="px-3 py-2 text-left font-semibold">
+                                                    Oleh
+                                                </th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {(historyUnit.progress ?? []).length === 0 && (
+                                            {(historyUnit.progress ?? [])
+                                                .length === 0 && (
                                                 <tr>
-                                                    <td colSpan={5} className="px-3 py-4 text-center text-slate-400">
+                                                    <td
+                                                        colSpan={5}
+                                                        className="px-3 py-4 text-center text-slate-400"
+                                                    >
                                                         Belum ada histori.
                                                     </td>
                                                 </tr>
                                             )}
-                                            {(historyUnit.progress ?? []).map((h) => (
-                                                <tr key={h.id} className="border-t border-slate-200">
-                                                    <td className="px-3 py-2 text-slate-500">{h.tanggal_update}</td>
-                                                    <td className="px-3 py-2 font-semibold text-slate-700">{h.progress_percent}%</td>
-                                                    <td className="px-3 py-2 text-slate-500">{h.status}</td>
-                                                    <td className="px-3 py-2"><StatusBadge status={h.status_material} /></td>
-                                                    <td className="px-3 py-2 text-slate-500">{h.updated_by?.name ?? '-'}</td>
-                                                </tr>
-                                            ))}
+                                            {(historyUnit.progress ?? []).map(
+                                                (h) => (
+                                                    <tr
+                                                        key={h.id}
+                                                        className="border-t border-slate-200"
+                                                    >
+                                                        <td className="px-3 py-2 text-slate-500">
+                                                            {h.tanggal_update}
+                                                        </td>
+                                                        <td className="px-3 py-2 font-semibold text-slate-700">
+                                                            {h.progress_percent}
+                                                            %
+                                                        </td>
+                                                        <td className="px-3 py-2 text-slate-500">
+                                                            {h.status}
+                                                        </td>
+                                                        <td className="px-3 py-2">
+                                                            <StatusBadge
+                                                                status={
+                                                                    h.status_material
+                                                                }
+                                                            />
+                                                        </td>
+                                                        <td className="px-3 py-2 text-slate-500">
+                                                            {h.updated_by
+                                                                ?.name ?? "-"}
+                                                        </td>
+                                                    </tr>
+                                                ),
+                                            )}
                                         </tbody>
                                     </table>
                                 </div>
@@ -425,9 +617,9 @@ export default function ProgressIndex({ units, monitoring }) {
                             </div>
                         </div>
                     )}
-
                 </div>
             </div>
         </AuthenticatedLayout>
     );
-} 77
+}
+77;
