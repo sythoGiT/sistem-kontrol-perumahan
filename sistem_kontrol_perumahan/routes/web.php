@@ -18,7 +18,7 @@ use App\Http\Controllers\KasMasukController;
 use App\Http\Controllers\KasKeluarController;
 use App\Http\Controllers\SpjController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\FinanceController; 
+use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\NeracaController;
 
 Route::middleware('auth')->group(function () {

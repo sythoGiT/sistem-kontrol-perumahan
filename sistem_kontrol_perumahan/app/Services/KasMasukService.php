@@ -20,7 +20,7 @@ class KasMasukService
                 'keterangan' => $data['keterangan'] ?? null,
                 'nominal' => $data['nominal'],
                 'dari' => $data['dari'] ?? 'Tidak disebutkan',
-                'untuk' => $data['untuk'] ?? 'Kas Proyek EstateControl',
+                'untuk' => $data['untuk'] ?? 'Kas Proyek SiteFlow',
                 'minggu_ke' => (int) $tanggal->format('W'),
                 'created_by' => Auth::id(),
             ]);

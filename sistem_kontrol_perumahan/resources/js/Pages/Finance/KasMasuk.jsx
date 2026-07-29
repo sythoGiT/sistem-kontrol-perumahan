@@ -27,7 +27,7 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
         keterangan: "",
         nominal: "",
         dari: "",
-        untuk: "Kas Proyek EstateControl",
+        untuk: "Kas Proyek SiteFlow",
     });
 
     function submit(e) {

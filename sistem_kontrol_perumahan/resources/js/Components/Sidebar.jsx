@@ -19,7 +19,7 @@ import RoleBadge from "@/Components/RoleBadge";
 import ConfirmDialog from "@/Components/ConfirmDialog";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import logo from "@/assets/tabarok.jpg";
+import logo from "@/assets/logo.png";
 
 function MenuItem({ menu, collapsed, openSubMenus = {}, toggleSubMenu = () => {} }) {
     const Icon = menu.icon;
@@ -266,7 +266,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                     icon: TrendingUp,
                     roles: ["Super Admin", "Admin Keuangan"],
                     children: [
-                        { key: "finance.neraca", title: "Neraca", route: "finance.neraca" },
+                        { key: "finance.neraca", title: "Neraca", route: "finance.neraca.index" },
                         { key: "finance.laba-rugi", title: "Laba Rugi", route: "finance.laba-rugi" },
                         { key: "finance.kas-flow", title: "Kas Flow", route: "finance.kas-flow" },
                     ]

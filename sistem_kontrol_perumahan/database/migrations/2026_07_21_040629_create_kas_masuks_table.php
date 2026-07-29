@@ -19,7 +19,7 @@ return new class extends Migration
             $table->text('keterangan')->nullable();
             $table->decimal('nominal', 15, 2);
             $table->string('dari');
-            $table->string('untuk')->default('Kas Proyek EstateControl');
+            $table->string('untuk')->default('Kas Proyek SiteFlow');
             $table->unsignedTinyInteger('minggu_ke')->nullable();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();

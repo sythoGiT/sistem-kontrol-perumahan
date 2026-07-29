@@ -50,22 +50,22 @@ class NeracaService
         // ===== LIABILITAS =====
         // Sum journal entries for accounts with tipe_neraca that represent liabilities
         // For now, we check journal_entries grouped by akun with matching tipe
-        $liabilitasAccounts = AkunReferensi::where('tipe_neraca', 'beban')
-            ->where(function ($q) {
-                $q->where('kategori', 'like', '%utang%')
-                  ->orWhere('kategori', 'like', '%liabilitas%')
-                  ->orWhere('nama_akun', 'like', '%utang%');
-            })
-            ->get();
+        $liabilitasAccounts = AkunReferensi::where('tipe_neraca', 'liabilitas')->get();
 
         $liabilitasDetails = [];
         $totalLiabilitas = 0;
         foreach ($liabilitasAccounts as $akun) {
+            $dariKas = (float) DB::table('kas_masuks')
+                ->where('akun_referensi_id', $akun->id)
+                ->where('tanggal', '<=', $perTanggal)
+                ->sum('nominal');
+
             $agg = JournalEntry::where('account_id', $akun->id)
                 ->where('tanggal', '<=', $perTanggal)
                 ->selectRaw('COALESCE(SUM(credit),0) - COALESCE(SUM(debit),0) as saldo')
                 ->value('saldo');
-            $saldo = (float) ($agg ?? 0);
+
+            $saldo = $dariKas + (float) ($agg ?? 0);
             if ($saldo != 0) {
                 $liabilitasDetails[] = [
                     'kode_akun' => $akun->kode_akun,
@@ -113,13 +113,7 @@ class NeracaService
         }
 
         // Beban from kas_keluar
-        $bebanAkunIds = AkunReferensi::where('tipe_neraca', 'beban')
-            ->where(function ($q) {
-                $q->where('nama_akun', 'not like', '%utang%')
-                  ->where('kategori', 'not like', '%utang%')
-                  ->where('kategori', 'not like', '%liabilitas%');
-            })
-            ->pluck('id');
+        $bebanAkunIds = AkunReferensi::where('tipe_neraca', 'beban')->pluck('id');
 
         $totalBeban = (float) DB::table('kas_keluars')
             ->whereIn('akun_referensi_id', $bebanAkunIds)

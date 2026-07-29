@@ -236,7 +236,24 @@ class LogGudangController extends Controller
 
     public function storeMasuk(StoreLogMasukRequest $request)
     {
-        LogMasukGudang::create([...$request->validated(), 'created_by' => Auth::id()]);
+        $data = $request->validated();
+
+        DB::transaction(function () use ($data) {
+            $logMasuk = LogMasukGudang::create([...$data, 'created_by' => Auth::id()]);
+
+            $akunPembelianAset = \App\Models\AkunReferensi::where('kode_akun', '201')->value('id');
+
+            \App\Models\KasKeluar::create([
+                'tanggal'           => $data['tanggal'],
+                'akun_referensi_id' => $akunPembelianAset,
+                'keterangan'        => 'Pembelian material: ' . ($data['supplier'] ?? '-'),
+                'qty'               => $data['qty'],
+                'nominal_per_unit'  => $data['harga_satuan'],
+                'total'             => $data['total_harga'],
+                'penerima'          => $data['supplier'] ?? null,
+                'created_by'        => Auth::id(),
+            ]);
+        });
 
         return back()->with('success', 'Log masuk berhasil ditambahkan.');
     }

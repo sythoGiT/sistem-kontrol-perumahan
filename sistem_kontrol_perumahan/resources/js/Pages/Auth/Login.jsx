@@ -2,7 +2,7 @@ import GuestLayout from "@/Layouts/GuestLayout";
 import { Head, useForm } from "@inertiajs/react";
 import { Building2, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
-import logo from "@/assets/tabarok.jpg";
+import logo from "@/assets/logo.png";
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +33,7 @@ export default function Login() {
 </div>
 
                     <h1 className="text-4xl font-bold text-white">
-                        EstateControl ERP
+                        SiteFlow
                     </h1>
 
                     <p className="mt-2 text-lg text-cyan-400">
@@ -127,7 +127,7 @@ export default function Login() {
                 </div>
 
                 <p className="mt-8 text-center text-sm text-slate-500">
-                    © 2026 EstateControl ERP - Housing Construction ERP
+                    © 2026 SiteFlow - Housing Construction ERP
                 </p>
 
             </div>

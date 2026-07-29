@@ -16,7 +16,7 @@ class StoreKasMasukRequest extends FormRequest
         $this->merge([
             'akun_referensi_id' => $this->input('akun_referensi_id', $this->input('akun_id')),
             'dari' => $this->filled('dari') ? $this->input('dari') : 'Tidak disebutkan',
-            'untuk' => $this->filled('untuk') ? $this->input('untuk') : 'Kas Proyek EstateControl',
+            'untuk' => $this->filled('untuk') ? $this->input('untuk') : 'Kas Proyek SiteFlow',
         ]);
     }
 
