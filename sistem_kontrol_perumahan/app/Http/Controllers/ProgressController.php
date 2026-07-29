@@ -47,27 +47,36 @@ class ProgressController extends Controller
     }
 
 public function store(StoreProgressUnitRequest $request)
-    {
-        $unit = Unit::findOrFail($request->validated('unit_id'));
-        $hasil = $this->consumptionService->evaluasiUnit($unit, (float) $request->validated('progress_percent'));
+{
+    $unit = Unit::findOrFail($request->validated('unit_id'));
+    $progressPercent = (float) $request->validated('progress_percent');
+    $hasil = $this->consumptionService->evaluasiUnit($unit, $progressPercent);
 
-        DB::transaction(function () use ($request, $unit, $hasil) {
-            $progress = ProgressUnit::create([
-                ...$request->validated(),
-                'updated_by'       => Auth::id(),
-                'status_material'  => strtoupper($hasil['status']),
-                'detail_material'  => $hasil['detail'],
-            ]);
+    // Status ditentukan otomatis dari progress_percent, bukan dari input user
+    $status = match (true) {
+        $progressPercent >= 100 => 'DONE',
+        $progressPercent > 0    => 'ON PROGRESS',
+        default                 => 'NOT STARTED',
+    };
 
-            if ($unit->status !== 'Aktif') {
-                $unit->update(['status' => 'Aktif']);
-            }
+    DB::transaction(function () use ($request, $unit, $hasil, $status) {
+        $progress = ProgressUnit::create([
+            ...$request->validated(),
+            'status'           => $status,
+            'updated_by'       => Auth::id(),
+            'status_material'  => strtoupper($hasil['status']),
+            'detail_material'  => $hasil['detail'],
+        ]);
 
-            $this->notifikasiJikaBermasalah($unit, $hasil, $progress);
-        });
+        if ($unit->status !== 'Aktif') {
+            $unit->update(['status' => 'Aktif']);
+        }
 
-        return back()->with('success', 'Progress unit berhasil diperbarui.');
-    }
+        $this->notifikasiJikaBermasalah($unit, $hasil, $progress);
+    });
+
+    return back()->with('success', 'Progress unit berhasil diperbarui.');
+}
 
     private function notifikasiJikaBermasalah(Unit $unit, array $hasil, ProgressUnit $progress): void
     {
