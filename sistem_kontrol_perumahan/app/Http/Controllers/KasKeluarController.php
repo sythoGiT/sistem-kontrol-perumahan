@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreKasKeluarRequest;
 use App\Models\AkunReferensi;
 use App\Models\KasKeluar;
+use App\Models\Material;
 use App\Services\KasKeluarService;
 use Inertia\Inertia;
 
@@ -14,7 +15,7 @@ class KasKeluarController extends Controller
 
     public function index()
     {
-        $kasKeluar = KasKeluar::with('akunReferensi')
+        $kasKeluar = KasKeluar::with(['akunReferensi', 'material'])
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->get()
@@ -26,6 +27,8 @@ class KasKeluarController extends Controller
         return Inertia::render('Finance/KasKeluar', [
             'kasKeluar' => $kasKeluar,
             'akunOptions' => AkunReferensi::keluar()->get(['id', 'nama_akun']),
+            'materials' => Material::orderBy('nama_material')
+                ->get(['id', 'kode_material as kode', 'nama_material as nama', 'satuan']),
         ]);
     }
 

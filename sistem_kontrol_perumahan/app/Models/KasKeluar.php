@@ -21,6 +21,8 @@ class KasKeluar extends Model
         'metode_bayar',
         'penerima',
         'lampiran_path',
+        'is_pembelian_material',
+        'material_id',
         'created_by',
     ];
 
@@ -29,11 +31,22 @@ class KasKeluar extends Model
         'qty' => 'decimal:2',
         'nominal_per_unit' => 'decimal:2',
         'total' => 'decimal:2',
+        'is_pembelian_material' => 'boolean',
     ];
 
     public function akunReferensi()
     {
         return $this->belongsTo(AkunReferensi::class);
+    }
+
+    public function material()
+    {
+        return $this->belongsTo(Material::class);
+    }
+
+    public function logMasukGudang()
+    {
+        return $this->hasOne(LogMasukGudang::class, 'kas_keluar_id');
     }
 
     public function creator()
