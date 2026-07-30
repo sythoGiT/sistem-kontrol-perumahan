@@ -18,65 +18,53 @@ use Illuminate\Support\Facades\DB;
 
 class LogGudangController extends Controller
 {
-    public function index()
-    {
-        $stokService = new StokGudangService();
-        $movingAvg = $stokService->hitungMovingAverage();
-        $isSuperAdmin = Auth::user()?->hasRole('Super Admin') ?? false;
-        $canEdit = Auth::user()?->hasAnyRole(['Super Admin', 'Admin']) ?? false;
+    public function index(\Illuminate\Http\Request $request)
+{
+    $stokService = new StokGudangService();
+    $movingAvg = $stokService->hitungMovingAverage();
+    $isSuperAdmin = Auth::user()?->hasRole('Super Admin') ?? false;
+    $canEdit = Auth::user()?->hasAnyRole(['Super Admin', 'Admin']) ?? false;
 
-        $logMasukQuery = LogMasukGudang::with('material');
-        $logKeluarQuery = LogKeluarHarian::with(['material', 'unit']);
+    $logMasukQuery = LogMasukGudang::with('material');
+    $logKeluarQuery = LogKeluarHarian::with(['material', 'unit']);
+
+    if ($isSuperAdmin) {
+        $logMasukQuery = $logMasukQuery
+            ->withTrashed()
+            ->with('latestHistory.user');
+
+        $logKeluarQuery = $logKeluarQuery
+            ->withTrashed()
+            ->with('latestHistory.user');
+    }
+
+    $mapRow = function ($log) use ($isSuperAdmin) {
+        $row = $log->toArray();
 
         if ($isSuperAdmin) {
-            $logMasukQuery = $logMasukQuery
-                ->withTrashed()
-                ->with('latestHistory.user');
-
-            $logKeluarQuery = $logKeluarQuery
-                ->withTrashed()
-                ->with('latestHistory.user');
+            $latestHistory = $log->histories->first();
+            $row['row_status'] = $log->deleted_at
+                ? 'deleted'
+                : ($latestHistory && $latestHistory->action === 'update' ? 'edited' : null);
+            $row['row_status_label'] = $row['row_status'] === 'deleted'
+                ? 'Dihapus'
+                : ($row['row_status'] === 'edited' ? 'Diedit' : null);
+            $row['row_status_by'] = optional($latestHistory->user)->name;
+            $row['row_status_at'] = optional($latestHistory->created_at)
+                ? optional($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
+                : null;
         }
 
-        $logMasuk = $logMasukQuery->orderByDesc('tanggal')->get()->map(function ($log) use ($isSuperAdmin) {
-            $row = $log->toArray();
+        return $row;
+    };
 
-            if ($isSuperAdmin) {
-                $latestHistory = $log->histories->first();
-                $row['row_status'] = $log->deleted_at
-                    ? 'deleted'
-                    : ($latestHistory && $latestHistory->action === 'update' ? 'edited' : null);
-                $row['row_status_label'] = $row['row_status'] === 'deleted'
-                    ? 'Dihapus'
-                    : ($row['row_status'] === 'edited' ? 'Diedit' : null);
-                $row['row_status_by'] = optional($latestHistory->user)->name;
-                $row['row_status_at'] = optional($latestHistory->created_at)
-                    ? optional($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
-                    : null;
-            }
+    $logMasuk = $logMasukQuery->orderByDesc('tanggal')
+        ->paginate(10, ['*'], 'masuk_page', $request->integer('masuk_page', 1))
+        ->through($mapRow);
 
-            return $row;
-        });
-
-        $logKeluar = $logKeluarQuery->orderByDesc('tanggal')->get()->map(function ($log) use ($isSuperAdmin) {
-            $row = $log->toArray();
-
-            if ($isSuperAdmin) {
-                $latestHistory = $log->histories->first();
-                $row['row_status'] = $log->deleted_at
-                    ? 'deleted'
-                    : ($latestHistory && $latestHistory->action === 'update' ? 'edited' : null);
-                $row['row_status_label'] = $row['row_status'] === 'deleted'
-                    ? 'Dihapus'
-                    : ($row['row_status'] === 'edited' ? 'Diedit' : null);
-                $row['row_status_by'] = optional($latestHistory->user)->name;
-                $row['row_status_at'] = optional($latestHistory->created_at)
-                    ? optional($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
-                    : null;
-            }
-
-            return $row;
-        });
+    $logKeluar = $logKeluarQuery->orderByDesc('tanggal')
+        ->paginate(10, ['*'], 'keluar_page', $request->integer('keluar_page', 1))
+        ->through($mapRow);
 
         return Inertia::render('LogGudang/Index', [
             'logMasuk'  => $logMasuk,

@@ -34,11 +34,7 @@ export default function LogGudangIndex({
     const [qtyInputRaw, setQtyInputRaw] = useState("");
     const [unitRows, setUnitRows] = useState([""]); // array of unit_id string, default 1 slot kosong
 
-    const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
-    const [pageSizeMasuk, setPageSizeMasuk] = useState(10);
-    const [pageMasuk, setPageMasuk] = useState(1);
-    const [pageSizeKeluar, setPageSizeKeluar] = useState(10);
-    const [pageKeluar, setPageKeluar] = useState(1);
+
     const [stokQuery, setStokQuery] = useState("");
     const [stokVisible, setStokVisible] = useState(5);
     const [stokSortBy, setStokSortBy] = useState(''); // 'harga' | 'stok' | ''
@@ -133,9 +129,9 @@ export default function LogGudangIndex({
         keluarForm.setData("total", qty * harga);
     }, [keluarForm.data.qty, keluarForm.data.harga]);
 
-    const filteredMasuk = useMemo(
+    const paginatedMasuk = useMemo(
         () =>
-            logMasuk.filter((r) =>
+            (logMasuk.data ?? []).filter((r) =>
                 `${r.supplier} ${r.material?.nama_material}`
                     .toLowerCase()
                     .includes(search.toLowerCase()),
@@ -143,37 +139,30 @@ export default function LogGudangIndex({
         [logMasuk, search],
     );
 
-    const totalPagesMasuk = Math.max(1, Math.ceil(filteredMasuk.length / pageSizeMasuk));
-    const paginatedMasuk = useMemo(() => {
-        const start = (pageMasuk - 1) * pageSizeMasuk;
-        return filteredMasuk.slice(start, start + pageSizeMasuk);
-    }, [filteredMasuk, pageMasuk, pageSizeMasuk]);
-    const rangeStartMasuk = filteredMasuk.length === 0 ? 0 : (pageMasuk - 1) * pageSizeMasuk + 1;
-    const rangeEndMasuk = Math.min(pageMasuk * pageSizeMasuk, filteredMasuk.length);
-
     const materialsTersedia = useMemo(() => {
         if (tab !== "keluar") return materials;
         const stokMap = new Map(stok.map((s) => [s.material_id, s.sisa_stok]));
         return materials.filter((m) => (stokMap.get(m.id) ?? 0) > 0);
     }, [materials, stok, tab]);
 
-    const filteredKeluar = useMemo(
+    const paginatedKeluar = useMemo(
         () =>
-            logKeluar.filter((r) =>
+            (logKeluar.data ?? []).filter((r) =>
                 `${r.unit?.nama_unit ?? ""} ${r.material?.nama_material}`
                     .toLowerCase()
                     .includes(search.toLowerCase()),
             ),
         [logKeluar, search],
     );
+function gotoPage(jenis, page) {
+    const paramName = jenis === "masuk" ? "masuk_page" : "keluar_page";
+    router.get(
+        route("gudang.index"),
+        { [paramName]: page },
+        { preserveState: true, preserveScroll: true, only: ["logMasuk", "logKeluar"] }
+    );
+}
 
-    const totalPagesKeluar = Math.max(1, Math.ceil(filteredKeluar.length / pageSizeKeluar));
-    const paginatedKeluar = useMemo(() => {
-        const start = (pageKeluar - 1) * pageSizeKeluar;
-        return filteredKeluar.slice(start, start + pageSizeKeluar);
-    }, [filteredKeluar, pageKeluar, pageSizeKeluar]);
-    const rangeStartKeluar = filteredKeluar.length === 0 ? 0 : (pageKeluar - 1) * pageSizeKeluar + 1;
-    const rangeEndKeluar = Math.min(pageKeluar * pageSizeKeluar, filteredKeluar.length);
 
     function openAdd() {
         setEditTarget(null);
@@ -184,21 +173,7 @@ export default function LogGudangIndex({
         setModalOpen(true);
     }
 
-    useEffect(() => {
-        setPageMasuk(1);
-    }, [filteredMasuk.length, pageSizeMasuk]);
 
-    useEffect(() => {
-        setPageKeluar(1);
-    }, [filteredKeluar.length, pageSizeKeluar]);
-
-    useEffect(() => {
-        setPageMasuk((p) => Math.min(p, totalPagesMasuk));
-    }, [totalPagesMasuk]);
-
-    useEffect(() => {
-        setPageKeluar((p) => Math.min(p, totalPagesKeluar));
-    }, [totalPagesKeluar]);
 
     function openEdit(row) {
         setEditTarget(row);
@@ -446,24 +421,24 @@ export default function LogGudangIndex({
                             </div>
                             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
                                 <span>
-                                    Menampilkan {rangeStartMasuk}–{rangeEndMasuk} dari {filteredMasuk.length} log
+                                    Menampilkan {logMasuk.from ?? 0}–{logMasuk.to ?? 0} dari {logMasuk.total ?? 0} log
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => setPageMasuk((p) => Math.max(1, p - 1))}
-                                        disabled={pageMasuk <= 1}
+                                        onClick={() => gotoPage("masuk", logMasuk.current_page - 1)}
+                                        disabled={logMasuk.current_page <= 1}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronLeft size={14} />
                                     </button>
                                     <span className="font-semibold text-foreground">
-                                        Halaman {pageMasuk} / {totalPagesMasuk}
+                                        Halaman {logMasuk.current_page} / {logMasuk.last_page}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => setPageMasuk((p) => Math.min(totalPagesMasuk, p + 1))}
-                                        disabled={pageMasuk >= totalPagesMasuk}
+                                        onClick={() => gotoPage("masuk", logMasuk.current_page + 1)}
+                                        disabled={logMasuk.current_page >= logMasuk.last_page}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronRight size={14} />
