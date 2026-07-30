@@ -6,6 +6,9 @@ use App\Models\Unit;
 use App\Models\MatrixProgress;
 use App\Models\LogKeluarHarian;
 use App\Models\LogMasukGudang;
+use App\Models\KasMasuk;
+use App\Models\KasKeluar;
+use App\Models\AkunReferensi;
 use App\Services\StokGudangService;
 use Inertia\Inertia;
 use Carbon\Carbon;
@@ -139,41 +142,66 @@ private function dataOperasional(): array
     ];
 }
 
+/**
+ * Data keuangan untuk dashboard.
+ *
+ * PENTING: sumber data di sini HARUS sinkron dengan NeracaService, supaya
+ * angka "Total Modal Masuk", "Total Pengeluaran", dan "Saldo Kas" di
+ * dashboard selalu sama dengan halaman Neraca. Karena itu di sini kita
+ * baca dari tabel kas_masuks & kas_keluars (bukan log gudang), dan pakai
+ * akun_referensis.tipe_neraca untuk membedakan jenis akun — persis seperti
+ * logika di App\Services\NeracaService::calculate().
+ */
 private function dataKeuangan(): array
 {
+    $today = now();
     $bulanIni = Carbon::now();
 
-    $pengeluaranBulanIni = LogKeluarHarian::whereMonth('tanggal', $bulanIni->month)
+    // ===== Angka level proyek (mengikuti definisi NeracaService per hari ini) =====
+
+    // Total seluruh kas masuk & kas keluar sampai hari ini (untuk Saldo Kas / kas_setara_kas)
+    $totalKasMasukAll = (float) KasMasuk::where('tanggal', '<=', $today)->sum('nominal');
+    $totalKasKeluarAll = (float) KasKeluar::where('tanggal', '<=', $today)->sum('total');
+    $saldoKas = $totalKasMasukAll - $totalKasKeluarAll;
+
+    // Total Modal Masuk = kas masuk yang akunnya bertipe 'modal' (sama seperti modal_disetor di Neraca)
+    $modalAkunIds = AkunReferensi::where('tipe_neraca', 'modal')->pluck('id');
+    $totalModalMasuk = (float) KasMasuk::whereIn('akun_referensi_id', $modalAkunIds)
+        ->where('tanggal', '<=', $today)
+        ->sum('nominal');
+
+    // Total Pengeluaran = seluruh kas keluar proyek (bukan log gudang)
+    $totalPengeluaran = $totalKasKeluarAll;
+
+    // Pengeluaran bulan berjalan (kas keluar riil bulan ini, bukan log gudang)
+    $pengeluaranBulanIni = (float) KasKeluar::whereMonth('tanggal', $bulanIni->month)
         ->whereYear('tanggal', $bulanIni->year)
         ->sum('total');
 
-    $penerimaanBulanIni = LogMasukGudang::whereMonth('tanggal', $bulanIni->month)
+    // ===== Metrik material/gudang (tetap dari modul gudang, bukan kas) =====
+
+    $nilaiMaterialMasuk = (float) LogMasukGudang::whereMonth('tanggal', $bulanIni->month)
         ->whereYear('tanggal', $bulanIni->year)
-        ->sum('total_harga');
+        ->sum(\DB::raw('qty * harga_satuan'));
 
-    $saldoBulanIni = $penerimaanBulanIni - $pengeluaranBulanIni;
+    $totalMaterialKeluar = (float) LogKeluarHarian::sum('total');
+    $sisaMaterialKeluar = collect($this->stokService->getStokGudang())
+        ->sum(fn ($item) => (float) ($item['nilai_rupiah'] ?? 0));
 
-    $currentWeekStart = Carbon::now()->startOfWeek(Carbon::MONDAY);
-    $currentWeekEnd = Carbon::now()->endOfWeek(Carbon::MONDAY);
-    $periodeMinggu = sprintf(
-        '%s - %s %s',
-        $currentWeekStart->translatedFormat('d M'),
-        $currentWeekEnd->translatedFormat('d M'),
-        $currentWeekEnd->year,
-    );
+    // ===== Tren Cashflow Mingguan (dari kas_masuks / kas_keluars, bulan berjalan) =====
 
     $startOfMonth = $bulanIni->copy()->startOfMonth();
     $endOfMonth = $bulanIni->copy()->endOfMonth();
 
-    $masukPerWeek = LogMasukGudang::whereBetween('tanggal', [$startOfMonth, $endOfMonth])
-        ->get(['tanggal', 'total_harga'])
+    $masukPerWeek = KasMasuk::whereBetween('tanggal', [$startOfMonth, $endOfMonth])
+        ->get(['tanggal', 'nominal'])
         ->groupBy(function ($item) {
             return Carbon::parse($item->tanggal)->startOfWeek(Carbon::MONDAY)->format('Y-m-d');
         })
-        ->map(fn ($items) => $items->sum(fn ($item) => (float) $item->total_harga))
+        ->map(fn ($items) => $items->sum(fn ($item) => (float) $item->nominal))
         ->toArray();
 
-    $keluarPerWeek = LogKeluarHarian::whereBetween('tanggal', [$startOfMonth, $endOfMonth])
+    $keluarPerWeek = KasKeluar::whereBetween('tanggal', [$startOfMonth, $endOfMonth])
         ->get(['tanggal', 'total'])
         ->groupBy(function ($item) {
             return Carbon::parse($item->tanggal)->startOfWeek(Carbon::MONDAY)->format('Y-m-d');
@@ -207,35 +235,31 @@ private function dataKeuangan(): array
         ];
     }, $weekKeys);
 
-    $topPengeluaran = LogKeluarHarian::query()
-        ->selectRaw('material_id, SUM(total) as total_pengeluaran')
-        ->with('material')
-        ->groupBy('material_id')
+    // ===== Akun Pengeluaran Terbesar (group by akun referensi, bukan material) =====
+
+    $topPengeluaran = KasKeluar::query()
+        ->selectRaw('akun_referensi_id, SUM(total) as total_pengeluaran')
+        ->with('akunReferensi')
+        ->groupBy('akun_referensi_id')
         ->orderByDesc('total_pengeluaran')
         ->take(5)
         ->get()
         ->map(fn ($item) => [
-            'nama'  => $item->material?->nama ?? 'Tidak diketahui',
+            'nama'  => $item->akunReferensi?->nama_akun ?? 'Tidak diketahui',
             'total' => (float) $item->total_pengeluaran,
         ])
         ->all();
 
-    $totalMaterialKeluar = LogKeluarHarian::query()->sum('total');
-    $sisaMaterialKeluar = collect($this->stokService->getStokGudang())
-        ->sum(fn ($item) => (float) ($item['nilai_rupiah'] ?? 0));
-
     return [
         'kpiKeuangan' => [
-            'pengeluaranBulanIni' => (float) $pengeluaranBulanIni,
-            'penerimaanBulanIni'  => (float) $penerimaanBulanIni,
-            'saldoBulanIni'       => (float) $saldoBulanIni,
-            'totalModalMasuk'     => (float) $penerimaanBulanIni,
-            'totalPengeluaran'    => (float) $pengeluaranBulanIni,
-            'saldoKas'            => (float) $saldoBulanIni,
-            'nilaiMaterialMasuk'  => (float) $penerimaanBulanIni,
-            'totalMaterialKeluar' => (float) $totalMaterialKeluar,
-            'sisaMaterialKeluar'  => (float) $sisaMaterialKeluar,
-            'periodeMinggu'       => $periodeMinggu,
+            'pengeluaranBulanIni' => $pengeluaranBulanIni,
+            'saldoBulanIni'       => $saldoKas,
+            'totalModalMasuk'     => $totalModalMasuk,
+            'totalPengeluaran'    => $totalPengeluaran,
+            'saldoKas'            => $saldoKas,
+            'nilaiMaterialMasuk'  => $nilaiMaterialMasuk,
+            'totalMaterialKeluar' => $totalMaterialKeluar,
+            'sisaMaterialKeluar'  => $sisaMaterialKeluar,
         ],
         'cashflowWeekly' => $cashflowWeekly,
         'topPengeluaran' => $topPengeluaran,
