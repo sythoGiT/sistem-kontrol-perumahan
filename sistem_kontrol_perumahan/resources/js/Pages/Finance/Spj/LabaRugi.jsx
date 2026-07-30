@@ -1,12 +1,9 @@
-import React, { useState } from 'react';
-import { Calendar, Download, TrendingUp, TrendingDown, DollarSign, Minus, Menu } from 'lucide-react';
-import Sidebar from '@/Components/Sidebar';
+import { Head } from '@inertiajs/react';
+import { useState } from 'react';
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Calendar, Download, TrendingUp, TrendingDown, DollarSign, Minus } from 'lucide-react';
 
 const LabaRugi = () => {
-  // State untuk Sidebar
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-
   // State untuk Filter Tanggal (Default: 1 Mei 2026 - 31 Mei 2026)
   const [startDate, setStartDate] = useState('2026-05-01');
   const [endDate, setEndDate] = useState('2026-05-31');
@@ -58,37 +55,17 @@ const LabaRugi = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex print:bg-white">
-      {/* Sidebar - Disembunyikan saat Export PDF (print:hidden) */}
-      <div className="print:hidden">
-        <Sidebar 
-          collapsed={sidebarCollapsed} 
-          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
-          mobileOpen={mobileSidebarOpen}
-          onCloseMobile={() => setMobileSidebarOpen(false)}
-        />
-      </div>
+    <AuthenticatedLayout>
+      <Head title="Laba Rugi - Laporan Keuangan" />
 
-      {/* Konten Utama */}
-      <main className={`flex-1 p-4 md:p-8 transition-all duration-200 ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'} print:ml-0 print:p-0`}>
-        
-        {/* Tombol menu untuk versi mobile */}
-        <div className="lg:hidden mb-4 print:hidden">
-          <button 
-            onClick={() => setMobileSidebarOpen(true)}
-            className="p-2 bg-white rounded-md shadow-sm border border-gray-200 text-gray-600"
-          >
-            <Menu size={20} />
-          </button>
-        </div>
-
+      <div className="print:bg-white">
         {/* Header - Disembunyikan saat dicetak (print:hidden) */}
         <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-6 print:hidden">
           <div>
             <h1 className="text-xl font-bold text-gray-900">Laporan Laba Rugi</h1>
             <p className="text-sm text-gray-500 mt-1">Pendapatan proyek dikurangi beban operasional</p>
           </div>
-          
+
           {/* Action Buttons: Tanggal & Export */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-md px-3 py-1.5 text-sm text-gray-700 shadow-sm focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
@@ -109,7 +86,7 @@ const LabaRugi = () => {
                 title="Tanggal Akhir"
               />
             </div>
-            
+
             <button 
               onClick={handleExportPDF}
               className="flex items-center gap-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
@@ -183,7 +160,7 @@ const LabaRugi = () => {
                 <div className="w-2 h-2 rounded-full bg-green-500 print:border print:border-green-600"></div>
                 <h3 className="text-xs font-bold text-green-600 uppercase tracking-wider">Pendapatan</h3>
               </div>
-              
+
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 print:bg-white print:border-b-2 print:border-gray-300">
@@ -228,7 +205,7 @@ const LabaRugi = () => {
                   Beban Operasional <span className="text-gray-400 normal-case font-normal">(Kas Keluar)</span>
                 </h3>
               </div>
-              
+
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 print:bg-white print:border-b-2 print:border-gray-300">
@@ -276,9 +253,8 @@ const LabaRugi = () => {
             </div>
           </div>
         </div>
-
-      </main>
-    </div>
+      </div>
+    </AuthenticatedLayout>
   );
 };
 
