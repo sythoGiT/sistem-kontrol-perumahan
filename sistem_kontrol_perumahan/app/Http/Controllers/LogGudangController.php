@@ -51,7 +51,8 @@ class LogGudangController extends Controller
                 });
             }
 
-            $paginated = $query->orderByDesc('tanggal')->paginate((int) $perPage)->withQueryString();
+            $pageName  = $isMasuk ? 'page_masuk' : 'page_keluar';
+            $paginated = $query->orderByDesc('tanggal')->paginate((int) $perPage, ['*'], $pageName)->withQueryString();
 
             $items = collect($paginated->items())->map(function ($log) use ($isSuperAdmin) {
                 $row = $log->toArray();
@@ -64,10 +65,10 @@ class LogGudangController extends Controller
                     $row['row_status_label'] = $row['row_status'] === 'deleted'
                         ? 'Dihapus'
                         : ($row['row_status'] === 'edited' ? 'Diedit' : null);
-                    $row['row_status_by'] = optional($latestHistory?->user)->name;
-                    $row['row_status_at'] = optional($latestHistory?->created_at)
-                        ? optional($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
-                        : null;
+                    $row['row_status_by'] = $latestHistory?->user?->name;
+                    $row['row_status_at'] = $latestHistory?->created_at
+                        ?->setTimezone('Asia/Jakarta')
+                        ?->format('Y-m-d H:i:s');
                 }
 
                 return $row;
