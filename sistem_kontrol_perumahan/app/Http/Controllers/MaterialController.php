@@ -19,14 +19,48 @@ class MaterialController extends Controller
         'Zak', 'Sak', 'Rit', 'M3', 'Bh', 'Btg', 'Kg', 'Lbr', 'Ltr', 'Dus', 'Set', 'Kaleng', 'Roll', 'Pail',
     ];
 
-    public function index(): Response
+    public function index(\Illuminate\Http\Request $request): Response
     {
+        $query = Material::query();
+
+        if ($request->filled('q')) {
+            $search = $request->q;
+            $query->where(function ($q) use ($search) {
+                $q->where('kode_material', 'like', "%{$search}%")
+                  ->orWhere('nama_material', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('kategori') && $request->kategori !== 'Semua') {
+            $query->where('kategori', $request->kategori);
+        }
+
+        if ($request->filled('sortBy')) {
+            $sortDir = $request->sortDir === 'desc' ? 'desc' : 'asc';
+            $query->orderBy($request->sortBy, $sortDir);
+        } else {
+            $query->orderBy('kode_material', 'asc');
+        }
+
+        $pageSize = $request->input('pageSize', 10);
+        $materials = $query->paginate($pageSize)->withQueryString();
+
+        // Calculate next material code
+        $latestMaterial = Material::where('kode_material', 'like', 'MT%')
+                            ->get()
+                            ->map(function ($item) {
+                                preg_match('/^MT(\d+)$/', $item->kode_material, $matches);
+                                return $matches ? (int)$matches[1] : 0;
+                            })
+                            ->max();
+        $nextKodeMaterial = 'MT' . str_pad(($latestMaterial ?: 0) + 1, 3, '0', STR_PAD_LEFT);
+
         return Inertia::render('Material/Index', [
-            'materials' => Material::orderBy('kode_material')->get([
-                'id', 'kode_material', 'nama_material', 'satuan', 'kategori', 'harga',
-            ]),
+            'materials' => $materials,
             'kategoriOptions' => self::KATEGORI_OPTIONS,
             'satuanOptions'   => self::SATUAN_OPTIONS,
+            'filters' => $request->only(['q', 'kategori', 'sortBy', 'sortDir', 'pageSize']),
+            'nextKodeMaterial' => $nextKodeMaterial,
         ]);
     }
 

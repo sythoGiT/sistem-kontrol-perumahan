@@ -40,38 +40,6 @@ export default function LogGudangIndex({
     const [qtyInputRaw, setQtyInputRaw] = useState("");
     const [unitRows, setUnitRows] = useState([""]); // array of unit_id string, default 1 slot kosong
 
-    const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
-    const [pageSizeMasuk, setPageSizeMasuk] = useState(masuk?.filters?.per_page ?? 10);
-    const [pageSizeKeluar, setPageSizeKeluar] = useState(keluar?.filters?.per_page ?? 10);
-
-    function goToTab(nextTab) {
-        setTab(nextTab);
-        router.get(route("gudang.index"), { tab: nextTab }, {
-            preserveState: true,
-            preserveScroll: true,
-            only: [nextTab, "tab"],
-        });
-    }
-
-    function reloadMasuk(params = {}) {
-        router.get(route("gudang.index"), {
-            tab: "masuk",
-            search_masuk: search,
-            per_page_masuk: pageSizeMasuk,
-            page_masuk: 1,
-            ...params,
-        }, { preserveState: true, preserveScroll: true, only: ["masuk", "tab"] });
-    }
-
-    function reloadKeluar(params = {}) {
-        router.get(route("gudang.index"), {
-            tab: "keluar",
-            search_keluar: search,
-            per_page_keluar: pageSizeKeluar,
-            page_keluar: 1,
-            ...params,
-        }, { preserveState: true, preserveScroll: true, only: ["keluar", "tab"] });
-    }
 
     const [stokQuery, setStokQuery] = useState("");
     const [stokVisible, setStokVisible] = useState(5);
@@ -175,16 +143,40 @@ export default function LogGudangIndex({
         keluarForm.setData("total", qty * harga);
     }, [keluarForm.data.qty, keluarForm.data.harga]);
 
+    const paginatedMasuk = useMemo(
+        () =>
+            (logMasuk.data ?? []).filter((r) =>
+                `${r.supplier} ${r.material?.nama_material}`
+                    .toLowerCase()
+                    .includes(search.toLowerCase()),
+            ),
+        [logMasuk, search],
+    );
+
     const materialsTersedia = useMemo(() => {
         if (tab !== "keluar") return materials;
         const stokMap = new Map(stok.map((s) => [s.material_id, s.sisa_stok]));
         return materials.filter((m) => (stokMap.get(m.id) ?? 0) > 0);
     }, [materials, stok, tab]);
 
-    const rangeStartMasuk = paginationMasuk.total === 0 ? 0 : (paginationMasuk.current_page - 1) * pageSizeMasuk + 1;
-    const rangeEndMasuk = Math.min(paginationMasuk.current_page * pageSizeMasuk, paginationMasuk.total);
-    const rangeStartKeluar = paginationKeluar.total === 0 ? 0 : (paginationKeluar.current_page - 1) * pageSizeKeluar + 1;
-    const rangeEndKeluar = Math.min(paginationKeluar.current_page * pageSizeKeluar, paginationKeluar.total);
+    const paginatedKeluar = useMemo(
+        () =>
+            (logKeluar.data ?? []).filter((r) =>
+                `${r.unit?.nama_unit ?? ""} ${r.material?.nama_material}`
+                    .toLowerCase()
+                    .includes(search.toLowerCase()),
+            ),
+        [logKeluar, search],
+    );
+function gotoPage(jenis, page) {
+    const paramName = jenis === "masuk" ? "masuk_page" : "keluar_page";
+    router.get(
+        route("gudang.index"),
+        { [paramName]: page },
+        { preserveState: true, preserveScroll: true, only: ["logMasuk", "logKeluar"] }
+    );
+}
+
 
     function openAdd() {
         setEditTarget(null);
@@ -194,6 +186,8 @@ export default function LogGudangIndex({
         setUnitRows([""]);
         setModalOpen(true);
     }
+
+
 
     function openEdit(row) {
         setEditTarget(row);
@@ -280,7 +274,7 @@ export default function LogGudangIndex({
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <SectionHeader
                         title="Log Transaksi Gudang"
-                        sub="Masuk dari supplier · Keluar ke unit — stok otomatis terbarui."
+                        sub="Masuk dari supplier ï¿½ Keluar ke unit ï¿½ stok otomatis terbarui."
                     />
                     <div className="flex flex-wrap gap-2">
                         {userRole === "Super Admin" && (
@@ -442,24 +436,24 @@ export default function LogGudangIndex({
                             </div>
                             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
                                 <span>
-                                    Menampilkan {rangeStartMasuk}-{rangeEndMasuk} dari {paginationMasuk.total} log
+                                    Menampilkan {logMasuk.from ?? 0}â€“{logMasuk.to ?? 0} dari {logMasuk.total ?? 0} log
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => reloadMasuk({ page_masuk: Math.max(1, paginationMasuk.current_page - 1) })}
-                                        disabled={paginationMasuk.current_page <= 1}
+                                        onClick={() => gotoPage("masuk", logMasuk.current_page - 1)}
+                                        disabled={logMasuk.current_page <= 1}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronLeft size={14} />
                                     </button>
                                     <span className="font-semibold text-foreground">
-                                        Halaman {paginationMasuk.current_page} / {paginationMasuk.last_page}
+                                        Halaman {logMasuk.current_page} / {logMasuk.last_page}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => reloadMasuk({ page_masuk: Math.min(paginationMasuk.last_page, paginationMasuk.current_page + 1) })}
-                                        disabled={paginationMasuk.current_page >= paginationMasuk.last_page}
+                                        onClick={() => gotoPage("masuk", logMasuk.current_page + 1)}
+                                        disabled={logMasuk.current_page >= logMasuk.last_page}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronRight size={14} />

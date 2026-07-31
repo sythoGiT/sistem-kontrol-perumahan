@@ -21,6 +21,7 @@ class LogMasukGudang extends Model
         'total_harga',
         'keterangan',
         'created_by',
+        'kas_keluar_id',
     ];
 
     protected $casts = [
@@ -84,4 +85,8 @@ class LogMasukGudang extends Model
 
         return $this->belongsTo(Material::class);
     }
+    public function kasKeluar()
+{
+    return $this->belongsTo(KasKeluar::class);
+}
 }
