@@ -8,14 +8,7 @@ function formatRupiah(n) {
   return "Rp " + Math.round(num).toLocaleString("id-ID");
 }
 
-function nextMaterialCode(materials) {
-  const nums = materials
-    .map((m) => /^MT(\d+)$/.exec(m.kode_material))
-    .filter(Boolean)
-    .map((m) => parseInt(m[1], 10));
-  const next = (nums.length ? Math.max(...nums) : 0) + 1;
-  return "MT" + String(next).padStart(3, "0");
-}
+
 
 function highlightMatch(text, keyword) {
     if (!keyword.trim()) return text;
@@ -48,17 +41,16 @@ const TABLE_COLUMNS = [
 // Pilihan jumlah baris per halaman
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
-export default function MaterialIndex({ materials, kategoriOptions, satuanOptions }) {
-   const { flash, auth } = usePage().props;
+export default function MaterialIndex({ materials, kategoriOptions, satuanOptions, filters, nextKodeMaterial }) {
+  const { flash, auth } = usePage().props;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null); // material row being edited, or null = add mode
   const [deletingMaterial, setDeletingMaterial] = useState(null);
-  const [query, setQuery] = useState("");
-  const [kategoriFilter, setKategoriFilter] = useState("Semua");
-  const [sortBy, setSortBy] = useState(null); // "kode_material" | "nama_material" | "harga" | null
-  const [sortDir, setSortDir] = useState("asc"); // "asc" | "desc"
-  const [pageSize, setPageSize] = useState(10);
-  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState(filters?.q || "");
+  const [kategoriFilter, setKategoriFilter] = useState(filters?.kategori || "Semua");
+  const [sortBy, setSortBy] = useState(filters?.sortBy || null); // "kode_material" | "nama_material" | "harga" | null
+  const [sortDir, setSortDir] = useState(filters?.sortDir || "asc"); // "asc" | "desc"
+  const [pageSize, setPageSize] = useState(filters?.pageSize || 10);
 
   const form = useForm({
     kode_material: "",
@@ -78,59 +70,33 @@ export default function MaterialIndex({ materials, kategoriOptions, satuanOption
     }
   }
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    let result = materials.filter((m) => {
-      const matchQ =
-        !q ||
-        m.kode_material.toLowerCase().includes(q) ||
-        m.nama_material.toLowerCase().includes(q);
-      const matchK = kategoriFilter === "Semua" || m.kategori === kategoriFilter;
-      return matchQ && matchK;
-    });
+  useEffect(() => {
+    const params = {};
+    if (query) params.q = query;
+    if (kategoriFilter && kategoriFilter !== "Semua") params.kategori = kategoriFilter;
     if (sortBy) {
-      result = [...result].sort((a, b) => {
-        let cmp = 0;
-        if (sortBy === "harga") {
-          cmp = Number(a.harga) - Number(b.harga);
-        } else {
-          // "kode_material" & "nama_material": urut abjad + angka (natural sort)
-          cmp = String(a[sortBy]).localeCompare(String(b[sortBy]), "id", {
-            numeric: true,
-            sensitivity: "base",
-          });
-        }
-        return sortDir === "asc" ? cmp : -cmp;
-      });
+        params.sortBy = sortBy;
+        params.sortDir = sortDir;
     }
-    return result;
-  }, [materials, query, kategoriFilter, sortBy, sortDir]);
+    if (pageSize !== 10) params.pageSize = pageSize;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const paginated = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return filtered.slice(start, start + pageSize);
-  }, [filtered, page, pageSize]);
+    const delayDebounceFn = setTimeout(() => {
+        router.get(route("material.index"), params, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    }, 300);
 
-  // Balik ke halaman 1 setiap kali search/filter/sort/pageSize berubah
-  useEffect(() => {
-    setPage(1);
+    return () => clearTimeout(delayDebounceFn);
   }, [query, kategoriFilter, sortBy, sortDir, pageSize]);
-
-  // Kalau data berkurang (misal habis delete) dan halaman aktif jadi kelebihan, tarik mundur
-  useEffect(() => {
-    setPage((p) => Math.min(p, totalPages));
-  }, [totalPages]);
-
-  const rangeStart = filtered.length === 0 ? 0 : (page - 1) * pageSize + 1;
-  const rangeEnd = Math.min(page * pageSize, filtered.length);
 
   function openAdd() {
     setEditTarget(null);
     form.reset();
     form.clearErrors();
     form.setData({
-      kode_material: nextMaterialCode(materials),
+      kode_material: nextKodeMaterial,
       nama_material: "",
       satuan: satuanOptions[0],
       kategori: kategoriOptions[0],
@@ -211,8 +177,7 @@ function confirmDelete() {
         <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-bold">
-              Daftar Material ({filtered.length}
-              {filtered.length !== materials.length ? ` / ${materials.length}` : ""})
+              Daftar Material ({materials.total})
             </h2>
             <div className="flex flex-wrap gap-2">
               <input
@@ -285,7 +250,7 @@ function confirmDelete() {
                 </tr>
               </thead>
               <tbody>
-                {paginated.map((m) => (
+                {materials.data.map((m) => (
                   <tr
                     key={m.id}
                     className={`border-t border-border hover:bg-secondary/50 ${
@@ -323,7 +288,7 @@ function confirmDelete() {
                   </td>
                   </tr>
                 ))}
-                {filtered.length === 0 && (
+                {materials.data.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">
                       Tidak ada material yang cocok.
@@ -334,27 +299,51 @@ function confirmDelete() {
             </table>
           </div>
           {/* ── Pagination footer ──────────────────────────────── */}
-          {filtered.length > 0 && (
+          {materials.total > 0 && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
               <span>
-                Menampilkan {rangeStart}–{rangeEnd} dari {filtered.length} data
+                Menampilkan {materials.from}–{materials.to} dari {materials.total} data
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page <= 1}
+                  onClick={() => {
+                      if (materials.prev_page_url) {
+                          const url = new URL(materials.prev_page_url);
+                          url.searchParams.set("q", query);
+                          if (kategoriFilter !== "Semua") url.searchParams.set("kategori", kategoriFilter);
+                          if (sortBy) {
+                              url.searchParams.set("sortBy", sortBy);
+                              url.searchParams.set("sortDir", sortDir);
+                          }
+                          if (pageSize !== 10) url.searchParams.set("pageSize", pageSize);
+                          router.get(url.href, {}, { preserveState: true, preserveScroll: true });
+                      }
+                  }}
+                  disabled={!materials.prev_page_url}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                 >
                   <ChevronLeft size={14} />
                 </button>
                 <span className="font-semibold text-foreground">
-                  Halaman {page} / {totalPages}
+                  Halaman {materials.current_page} / {materials.last_page}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
+                  onClick={() => {
+                      if (materials.next_page_url) {
+                          const url = new URL(materials.next_page_url);
+                          url.searchParams.set("q", query);
+                          if (kategoriFilter !== "Semua") url.searchParams.set("kategori", kategoriFilter);
+                          if (sortBy) {
+                              url.searchParams.set("sortBy", sortBy);
+                              url.searchParams.set("sortDir", sortDir);
+                          }
+                          if (pageSize !== 10) url.searchParams.set("pageSize", pageSize);
+                          router.get(url.href, {}, { preserveState: true, preserveScroll: true });
+                      }
+                  }}
+                  disabled={!materials.next_page_url}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                 >
                   <ChevronRight size={14} />

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use App\Services\MaterialConsumptionService;
+use Illuminate\Http\Request;
 
 class ProgressController extends Controller
 {
@@ -19,12 +20,33 @@ class ProgressController extends Controller
     {
     }
 
-    public function index()
+   public function index(Request $request)
     {
-        $units = Unit::with([
+        $perPage = $request->input('per_page', 10);
+        $status  = $request->input('status');
+
+        $query = Unit::with([
             'latestProgress',
             'progress' => fn ($q) => $q->with('updatedBy')->orderByDesc('tanggal_update')->orderByDesc('id'),
-        ])->orderBy('nama_unit')->get();
+        ])->orderBy('nama_unit');
+
+        if ($status) {
+            $query->whereHas('latestProgress', fn ($q) => $q->where('status_material', $status));
+        }
+
+        $pagination = null;
+
+        if ($perPage === 'all') {
+            $units = $query->get();
+        } else {
+            $paginated = $query->paginate((int) $perPage)->withQueryString();
+            $units = collect($paginated->items());
+            $pagination = [
+                'current_page' => $paginated->currentPage(),
+                'last_page'    => $paginated->lastPage(),
+                'total'        => $paginated->total(),
+            ];
+        }
 
         $monitoring = $units->mapWithKeys(function (Unit $unit) {
             $detail = $unit->latestProgress?->detail_material ?? [];
@@ -41,8 +63,13 @@ class ProgressController extends Controller
         });
 
         return Inertia::render('Progress/Index', [
-            'units'      => $units,
+            'units'      => $units->values(),
             'monitoring' => $monitoring,
+            'pagination' => $pagination,
+            'filters'    => [
+                'per_page' => $perPage,
+                'status'   => $status,
+            ],
         ]);
     }
 

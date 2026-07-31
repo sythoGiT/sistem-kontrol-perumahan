@@ -13,17 +13,23 @@ function formatRupiah(v) {
 }
 
 export default function LogGudangIndex({
-    logMasuk,
-    logKeluar,
+    masuk,
+    keluar,
     materials,
     units,
     stok,
     canEdit,
+    tab: initialTab,
 }) {
     const { auth } = usePage().props;
     const userRole = auth?.user?.roles?.[0] ?? "";
 
-    const [tab, setTab] = useState("masuk");
+    const itemsMasuk = masuk?.items ?? [];
+    const paginationMasuk = masuk?.pagination ?? { current_page: 1, last_page: 1, total: 0 };
+    const itemsKeluar = keluar?.items ?? [];
+    const paginationKeluar = keluar?.pagination ?? { current_page: 1, last_page: 1, total: 0 };
+
+    const [tab, setTab] = useState(initialTab ?? "masuk");
     const [search, setSearch] = useState("");
     const [modalOpen, setModalOpen] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
@@ -35,10 +41,38 @@ export default function LogGudangIndex({
     const [unitRows, setUnitRows] = useState([""]); // array of unit_id string, default 1 slot kosong
 
     const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
-    const [pageSizeMasuk, setPageSizeMasuk] = useState(10);
-    const [pageMasuk, setPageMasuk] = useState(1);
-    const [pageSizeKeluar, setPageSizeKeluar] = useState(10);
-    const [pageKeluar, setPageKeluar] = useState(1);
+    const [pageSizeMasuk, setPageSizeMasuk] = useState(masuk?.filters?.per_page ?? 10);
+    const [pageSizeKeluar, setPageSizeKeluar] = useState(keluar?.filters?.per_page ?? 10);
+
+    function goToTab(nextTab) {
+        setTab(nextTab);
+        router.get(route("gudang.index"), { tab: nextTab }, {
+            preserveState: true,
+            preserveScroll: true,
+            only: [nextTab, "tab"],
+        });
+    }
+
+    function reloadMasuk(params = {}) {
+        router.get(route("gudang.index"), {
+            tab: "masuk",
+            search_masuk: search,
+            per_page_masuk: pageSizeMasuk,
+            page_masuk: 1,
+            ...params,
+        }, { preserveState: true, preserveScroll: true, only: ["masuk", "tab"] });
+    }
+
+    function reloadKeluar(params = {}) {
+        router.get(route("gudang.index"), {
+            tab: "keluar",
+            search_keluar: search,
+            per_page_keluar: pageSizeKeluar,
+            page_keluar: 1,
+            ...params,
+        }, { preserveState: true, preserveScroll: true, only: ["keluar", "tab"] });
+    }
+
     const [stokQuery, setStokQuery] = useState("");
     const [stokVisible, setStokVisible] = useState(5);
     const [stokSortBy, setStokSortBy] = useState(''); // 'harga' | 'stok' | ''
@@ -47,6 +81,14 @@ export default function LogGudangIndex({
     const [historyModalOpen, setHistoryModalOpen] = useState(false);
     const [historyData, setHistoryData] = useState([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (tab === "masuk") reloadMasuk({ page_masuk: 1 });
+            else reloadKeluar({ page_keluar: 1 });
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [search]);
 
     function openHistory() {
         setHistoryModalOpen(true);
@@ -133,47 +175,16 @@ export default function LogGudangIndex({
         keluarForm.setData("total", qty * harga);
     }, [keluarForm.data.qty, keluarForm.data.harga]);
 
-    const filteredMasuk = useMemo(
-        () =>
-            logMasuk.filter((r) =>
-                `${r.supplier} ${r.material?.nama_material}`
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
-            ),
-        [logMasuk, search],
-    );
-
-    const totalPagesMasuk = Math.max(1, Math.ceil(filteredMasuk.length / pageSizeMasuk));
-    const paginatedMasuk = useMemo(() => {
-        const start = (pageMasuk - 1) * pageSizeMasuk;
-        return filteredMasuk.slice(start, start + pageSizeMasuk);
-    }, [filteredMasuk, pageMasuk, pageSizeMasuk]);
-    const rangeStartMasuk = filteredMasuk.length === 0 ? 0 : (pageMasuk - 1) * pageSizeMasuk + 1;
-    const rangeEndMasuk = Math.min(pageMasuk * pageSizeMasuk, filteredMasuk.length);
-
     const materialsTersedia = useMemo(() => {
         if (tab !== "keluar") return materials;
         const stokMap = new Map(stok.map((s) => [s.material_id, s.sisa_stok]));
         return materials.filter((m) => (stokMap.get(m.id) ?? 0) > 0);
     }, [materials, stok, tab]);
 
-    const filteredKeluar = useMemo(
-        () =>
-            logKeluar.filter((r) =>
-                `${r.unit?.nama_unit ?? ""} ${r.material?.nama_material}`
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
-            ),
-        [logKeluar, search],
-    );
-
-    const totalPagesKeluar = Math.max(1, Math.ceil(filteredKeluar.length / pageSizeKeluar));
-    const paginatedKeluar = useMemo(() => {
-        const start = (pageKeluar - 1) * pageSizeKeluar;
-        return filteredKeluar.slice(start, start + pageSizeKeluar);
-    }, [filteredKeluar, pageKeluar, pageSizeKeluar]);
-    const rangeStartKeluar = filteredKeluar.length === 0 ? 0 : (pageKeluar - 1) * pageSizeKeluar + 1;
-    const rangeEndKeluar = Math.min(pageKeluar * pageSizeKeluar, filteredKeluar.length);
+    const rangeStartMasuk = paginationMasuk.total === 0 ? 0 : (paginationMasuk.current_page - 1) * pageSizeMasuk + 1;
+    const rangeEndMasuk = Math.min(paginationMasuk.current_page * pageSizeMasuk, paginationMasuk.total);
+    const rangeStartKeluar = paginationKeluar.total === 0 ? 0 : (paginationKeluar.current_page - 1) * pageSizeKeluar + 1;
+    const rangeEndKeluar = Math.min(paginationKeluar.current_page * pageSizeKeluar, paginationKeluar.total);
 
     function openAdd() {
         setEditTarget(null);
@@ -183,22 +194,6 @@ export default function LogGudangIndex({
         setUnitRows([""]);
         setModalOpen(true);
     }
-
-    useEffect(() => {
-        setPageMasuk(1);
-    }, [filteredMasuk.length, pageSizeMasuk]);
-
-    useEffect(() => {
-        setPageKeluar(1);
-    }, [filteredKeluar.length, pageSizeKeluar]);
-
-    useEffect(() => {
-        setPageMasuk((p) => Math.min(p, totalPagesMasuk));
-    }, [totalPagesMasuk]);
-
-    useEffect(() => {
-        setPageKeluar((p) => Math.min(p, totalPagesKeluar));
-    }, [totalPagesKeluar]);
 
     function openEdit(row) {
         setEditTarget(row);
@@ -285,7 +280,7 @@ export default function LogGudangIndex({
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <SectionHeader
                         title="Log Transaksi Gudang"
-                        sub="Masuk dari supplier · Keluar ke unit — stok otomatis terbarui."
+                        sub="Masuk dari supplier � Keluar ke unit � stok otomatis terbarui."
                     />
                     <div className="flex flex-wrap gap-2">
                         {userRole === "Super Admin" && (
@@ -301,9 +296,10 @@ export default function LogGudangIndex({
                             <button
                                 key={t}
                                 onClick={() => {
-                                    setTab(t);
+                                    goToTab(t);
                                     setModalOpen(false);
                                     setDeleteTarget(null);
+                                    setSearch("");
                                 }}
                                 className={`cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold transition ${tab === t
                                     ? "bg-primary text-white"
@@ -365,7 +361,7 @@ export default function LogGudangIndex({
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {paginatedMasuk.map((r) => (
+                                        {itemsMasuk.map((r) => (
                                             <tr
                                                 key={r.id}
                                                 className="border-t border-border hover:bg-secondary/50"
@@ -446,24 +442,24 @@ export default function LogGudangIndex({
                             </div>
                             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
                                 <span>
-                                    Menampilkan {rangeStartMasuk}–{rangeEndMasuk} dari {filteredMasuk.length} log
+                                    Menampilkan {rangeStartMasuk}-{rangeEndMasuk} dari {paginationMasuk.total} log
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => setPageMasuk((p) => Math.max(1, p - 1))}
-                                        disabled={pageMasuk <= 1}
+                                        onClick={() => reloadMasuk({ page_masuk: Math.max(1, paginationMasuk.current_page - 1) })}
+                                        disabled={paginationMasuk.current_page <= 1}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronLeft size={14} />
                                     </button>
                                     <span className="font-semibold text-foreground">
-                                        Halaman {pageMasuk} / {totalPagesMasuk}
+                                        Halaman {paginationMasuk.current_page} / {paginationMasuk.last_page}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => setPageMasuk((p) => Math.min(totalPagesMasuk, p + 1))}
-                                        disabled={pageMasuk >= totalPagesMasuk}
+                                        onClick={() => reloadMasuk({ page_masuk: Math.min(paginationMasuk.last_page, paginationMasuk.current_page + 1) })}
+                                        disabled={paginationMasuk.current_page >= paginationMasuk.last_page}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronRight size={14} />
@@ -518,7 +514,7 @@ export default function LogGudangIndex({
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {paginatedKeluar.map((r) => (
+                                        {itemsKeluar.map((r) => (
                                             <tr
                                                 key={r.id}
                                                 className="border-t border-border hover:bg-secondary/50"
@@ -602,24 +598,24 @@ export default function LogGudangIndex({
                             </div>
                             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
                                 <span>
-                                    Menampilkan {rangeStartKeluar}–{rangeEndKeluar} dari {filteredKeluar.length} log
+                                    Menampilkan {rangeStartKeluar}-{rangeEndKeluar} dari {paginationKeluar.total} log
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => setPageKeluar((p) => Math.max(1, p - 1))}
-                                        disabled={pageKeluar <= 1}
+                                        onClick={() => reloadKeluar({ page_keluar: Math.max(1, paginationKeluar.current_page - 1) })}
+                                        disabled={paginationKeluar.current_page <= 1}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronLeft size={14} />
                                     </button>
                                     <span className="font-semibold text-foreground">
-                                        Halaman {pageKeluar} / {totalPagesKeluar}
+                                        Halaman {paginationKeluar.current_page} / {paginationKeluar.last_page}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => setPageKeluar((p) => Math.min(totalPagesKeluar, p + 1))}
-                                        disabled={pageKeluar >= totalPagesKeluar}
+                                        onClick={() => reloadKeluar({ page_keluar: Math.min(paginationKeluar.last_page, paginationKeluar.current_page + 1) })}
+                                        disabled={paginationKeluar.current_page >= paginationKeluar.last_page}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronRight size={14} />
@@ -639,7 +635,7 @@ export default function LogGudangIndex({
                                 />
                                 <input
                                     type="text"
-                                    placeholder="Cari material…"
+                                    placeholder="Cari material..."
                                     value={stokQuery}
                                     onChange={(e) => {
                                         setStokQuery(e.target.value);
@@ -672,13 +668,13 @@ export default function LogGudangIndex({
                             <span className="text-xs text-muted-foreground ml-2">
                                 {stokSortBy === 'harga' && (
                                     stokSortDir === 'desc'
-                                        ? '(besar → kecil)'
-                                        : '(kecil → besar)'
+                                        ? '(besar -> kecil)'
+                                        : '(kecil -> besar)'
                                 )}
                                 {stokSortBy === 'stok' && (
                                     stokSortDir === 'desc'
-                                        ? '(banyak → sedikit)'
-                                        : '(sedikit → banyak)'
+                                        ? '(banyak -> sedikit)'
+                                        : '(sedikit -> banyak)'
                                 )}
                             </span>
                         </div>
@@ -689,7 +685,6 @@ export default function LogGudangIndex({
                                 if (!stokSortBy) return 0;
                                 const dir = stokSortDir === 'asc' ? 1 : -1;
                                 if (stokSortBy === 'harga') {
-                                    // Sort by total value `nilai_rupiah` to match the displayed currency
                                     return (Number(a.nilai_rupiah ?? a.harga_satuan ?? 0) - Number(b.nilai_rupiah ?? b.harga_satuan ?? 0)) * dir;
                                 }
                                 if (stokSortBy === 'stok') {
@@ -834,11 +829,11 @@ export default function LogGudangIndex({
                                             className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
                                         >
                                             <option value="">
-                                                — pilih unit —
+                                                -- pilih unit --
                                             </option>
                                             {units.map((u) => (
                                                 <option key={u.id} value={u.id}>
-                                                    {u.nama_unit} — Zona{" "}
+                                                    {u.nama_unit} - Zona{" "}
                                                     {u.zona}
                                                 </option>
                                             ))}
@@ -886,7 +881,7 @@ export default function LogGudangIndex({
                                                             className="flex-1 rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
                                                         >
                                                             <option value="">
-                                                                — pilih unit —
+                                                                -- pilih unit --
                                                             </option>
                                                             {availableUnits.map(
                                                                 (u) => (
@@ -901,7 +896,7 @@ export default function LogGudangIndex({
                                                                         {
                                                                             u.nama_unit
                                                                         }{" "}
-                                                                        — Zona{" "}
+                                                                        - Zona{" "}
                                                                         {
                                                                             u.zona
                                                                         }
@@ -1035,7 +1030,7 @@ export default function LogGudangIndex({
                                             Number(qtyInputRaw) > 0 && (
                                                 <p className="mt-1 text-[11px] text-muted-foreground">
                                                     {qtyMode === "total"
-                                                        ? `≈ ${(
+                                                        ? `~= ${(
                                                             Number(
                                                                 qtyInputRaw,
                                                             ) /

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreKasKeluarRequest;
 use App\Models\AkunReferensi;
 use App\Models\KasKeluar;
+use App\Models\Material;
 use App\Services\KasKeluarService;
 use Inertia\Inertia;
 use App\Models\Unit;
@@ -15,7 +16,7 @@ class KasKeluarController extends Controller
 
     public function index()
     {
-        $kasKeluar = KasKeluar::with('akunReferensi')
+        $kasKeluar = KasKeluar::with(['akunReferensi', 'material'])
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->get()
