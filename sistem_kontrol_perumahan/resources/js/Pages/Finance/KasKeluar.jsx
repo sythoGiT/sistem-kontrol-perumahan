@@ -293,7 +293,7 @@ export default function KasKeluar({
                                     Unit (opsional)
                                 </label>
 
-                                <div className="relative mt-1">
+                                <div className="relative mt-1" ref={unitRef}>
                                     <input
                                         type="text"
                                         placeholder="Cari unit..."
@@ -457,7 +457,7 @@ export default function KasKeluar({
                                 <label className="text-sm font-medium">
                                     Nominal / unit
                                 </label>
-                                <div className="relative mt-1" ref={unitRef}>
+                                <div className="relative mt-1">
                                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                                         Rp
                                     </span>
