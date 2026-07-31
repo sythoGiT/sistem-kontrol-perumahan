@@ -74,12 +74,8 @@ class LogGudangController extends Controller
             'keluar' => $tab === 'keluar'
                 ? fn () => $buildLog('keluar')
                 : Inertia::lazy(fn () => $buildLog('keluar')),
-            'materials' => fn () => (function () use ($stokService) {
-                // Hitung moving average SEKALI saja untuk semua material,
-                // bukan diulang per baris (sebelumnya dipanggil ulang di
-                // dalam .map(), sangat tidak efisien untuk daftar material
-                // yang panjang).
-                $movingAvg = $stokService->hitungMovingAverage();
+           'materials' => fn () => (function () use ($stokService) {
+                $movingAvg = $stokService->hitungMovingAverage(); // panggil SEKALI di luar loop
 
                 return Material::orderBy('nama_material')
                     ->get(['id', 'kode_material as kode', 'nama_material as nama', 'satuan'])
