@@ -84,7 +84,7 @@ Route::middleware(['auth', 'check.menu'])->group(function () {
     Route::delete('/standar-detail/{detail}', [StandarProgressController::class, 'destroyDetail'])->name('standar.detail.destroy');
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'role:Super Admin'])->group(function () {
     Route::get('/user-role', [UserRoleController::class, 'index'])->name('users.index');
     Route::get('/user-role/create', [UserRoleController::class, 'create'])->name('users.create');
     Route::post('/user-role', [UserRoleController::class, 'store'])->name('users.store');
@@ -92,8 +92,6 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/user-role/{user}', [UserRoleController::class, 'update'])->name('users.update');
     Route::patch('/users/{user}/toggle', [UserRoleController::class, 'toggleStatus'])->name('users.toggle');
     Route::delete('/user-role/{user}', [UserRoleController::class, 'destroy'])->name('users.destroy');
-    // Route untuk Super Admin mengatur menu override per user
-    Route::post('/user-role/{user}/menu-override', [UserRoleController::class, 'updateMenuOverride'])->name('users.menu-override.update');
 });
 
 Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->prefix('finance')->name('finance.')->group(function () {
