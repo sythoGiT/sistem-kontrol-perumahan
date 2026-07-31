@@ -24,68 +24,47 @@ class LogGudangController extends Controller
         $stokService = new StokGudangService();
         $isSuperAdmin = Auth::user()?->hasRole('Super Admin') ?? false;
         $canEdit = Auth::user()?->hasAnyRole(['Super Admin', 'Admin']) ?? false;
-        $tab = $request->input('tab', 'masuk');
+        $tab = $request->get('tab', 'masuk');
 
-        $buildLog = function (string $jenis) use ($request, $isSuperAdmin) {
-            $isMasuk = $jenis === 'masuk';
-            $perPage = $request->input($isMasuk ? 'per_page_masuk' : 'per_page_keluar', 10);
-            $search  = $request->input($isMasuk ? 'search_masuk' : 'search_keluar');
+        $mapRow = function ($log) use ($isSuperAdmin) {
+            $row = $log->toArray();
 
-            $query = $isMasuk
-                ? LogMasukGudang::with('material')
-                : LogKeluarHarian::with(['material', 'unit']);
+            if ($isSuperAdmin) {
+                $latestHistory = $log->histories->first();
+                $row['row_status'] = $log->deleted_at
+                    ? 'deleted'
+                    : ($latestHistory && $latestHistory->action === 'update' ? 'edited' : null);
+                $row['row_status_label'] = $row['row_status'] === 'deleted'
+                    ? 'Dihapus'
+                    : ($row['row_status'] === 'edited' ? 'Diedit' : null);
+                $row['row_status_by'] = optional($latestHistory->user)->name;
+                $row['row_status_at'] = optional($latestHistory->created_at)
+                    ? optional($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
+                    : null;
+            }
+
+            return $row;
+        };
+
+        // Bangun query log masuk/keluar berdasarkan tipe, dipakai lewat
+        // Inertia::lazy() supaya tab yang tidak sedang aktif tidak ikut
+        // di-query saat request pertama (lazy props).
+        $buildLog = function (string $type) use ($request, $isSuperAdmin, $mapRow) {
+            if ($type === 'masuk') {
+                $query = LogMasukGudang::with('material');
+                $pageParam = 'masuk_page';
+            } else {
+                $query = LogKeluarHarian::with(['material', 'unit']);
+                $pageParam = 'keluar_page';
+            }
 
             if ($isSuperAdmin) {
                 $query = $query->withTrashed()->with('latestHistory.user');
             }
 
-            if ($search) {
-                $query->where(function ($q) use ($search, $isMasuk) {
-                    if ($isMasuk) {
-                        $q->where('supplier', 'like', "%{$search}%");
-                    } else {
-                        $q->whereHas('unit', fn ($q2) => $q2->where('nama_unit', 'like', "%{$search}%"));
-                    }
-
-                    $q->orWhereHas('material', fn ($q2) => $q2->where('nama_material', 'like', "%{$search}%"));
-                });
-            }
-
-            $pageName  = $isMasuk ? 'page_masuk' : 'page_keluar';
-            $paginated = $query->orderByDesc('tanggal')->paginate((int) $perPage, ['*'], $pageName)->withQueryString();
-
-            $items = collect($paginated->items())->map(function ($log) use ($isSuperAdmin) {
-                $row = $log->toArray();
-
-                if ($isSuperAdmin) {
-                    $latestHistory = $log->latestHistory;
-                    $row['row_status'] = $log->deleted_at
-                        ? 'deleted'
-                        : ($latestHistory && $latestHistory->action === 'update' ? 'edited' : null);
-                    $row['row_status_label'] = $row['row_status'] === 'deleted'
-                        ? 'Dihapus'
-                        : ($row['row_status'] === 'edited' ? 'Diedit' : null);
-                    $row['row_status_by'] = $latestHistory?->user?->name;
-                    $row['row_status_at'] = $latestHistory?->created_at
-                        ?->setTimezone('Asia/Jakarta')
-                        ?->format('Y-m-d H:i:s');
-                }
-
-                return $row;
-            });
-
-            return [
-                'items'      => $items,
-                'pagination' => [
-                    'current_page' => $paginated->currentPage(),
-                    'last_page'    => $paginated->lastPage(),
-                    'total'        => $paginated->total(),
-                ],
-                'filters' => [
-                    'per_page' => $perPage,
-                    'search'   => $search,
-                ],
-            ];
+            return $query->orderByDesc('tanggal')
+                ->paginate(10, ['*'], $pageParam, $request->integer($pageParam, 1))
+                ->through($mapRow);
         };
 
         return Inertia::render('LogGudang/Index', [
@@ -95,20 +74,27 @@ class LogGudangController extends Controller
             'keluar' => $tab === 'keluar'
                 ? fn () => $buildLog('keluar')
                 : Inertia::lazy(fn () => $buildLog('keluar')),
-            'materials' => fn () => Material::orderBy('nama_material')
-                ->get(['id', 'kode_material as kode', 'nama_material as nama', 'satuan'])
-                ->map(function ($m) use ($stokService) {
-                    $movingAvg = $stokService->hitungMovingAverage();
-                    $data = $movingAvg->get($m->id, ['sisa_stok' => 0, 'harga_rata_rata' => 0]);
+            'materials' => fn () => (function () use ($stokService) {
+                // Hitung moving average SEKALI saja untuk semua material,
+                // bukan diulang per baris (sebelumnya dipanggil ulang di
+                // dalam .map(), sangat tidak efisien untuk daftar material
+                // yang panjang).
+                $movingAvg = $stokService->hitungMovingAverage();
 
-                    return [
-                        'id'             => $m->id,
-                        'kode'           => $m->kode,
-                        'nama'           => $m->nama,
-                        'satuan'         => $m->satuan,
-                        'harga_terakhir' => $data['harga_rata_rata'],
-                    ];
-                }),
+                return Material::orderBy('nama_material')
+                    ->get(['id', 'kode_material as kode', 'nama_material as nama', 'satuan'])
+                    ->map(function ($m) use ($movingAvg) {
+                        $data = $movingAvg->get($m->id, ['sisa_stok' => 0, 'harga_rata_rata' => 0]);
+
+                        return [
+                            'id'             => $m->id,
+                            'kode'           => $m->kode,
+                            'nama'           => $m->nama,
+                            'satuan'         => $m->satuan,
+                            'harga_terakhir' => $data['harga_rata_rata'],
+                        ];
+                    });
+            })(),
             'units'   => fn () => Unit::orderBy('nama_unit')->get(['id', 'nama_unit', 'zona']),
             'stok'    => fn () => $stokService->stokSemuaMaterial(),
             'canEdit' => $canEdit,
@@ -129,7 +115,7 @@ class LogGudangController extends Controller
         $formatted = $histories->map(function ($h) use ($materials, $units) {
             $details = [];
             $actionWord = '';
-            
+
             switch ($h->action) {
                 case 'create':
                     $actionWord = 'Menambahkan';
@@ -143,10 +129,10 @@ class LogGudangController extends Controller
             }
 
             $logTypeWord = $h->tipe_log === 'masuk' ? 'Log Masuk' : 'Log Keluar';
-            
+
             $data = $h->action === 'delete' ? $h->data_lama : $h->data_baru;
             $materialName = $materials[$data['material_id'] ?? null] ?? 'Material Tidak Diketahui';
-            
+
             $summary = "{$actionWord} {$logTypeWord} - {$materialName}";
 
             if ($h->action === 'update') {
@@ -219,16 +205,16 @@ class LogGudangController extends Controller
                     $info[] = "Unit: " . $unitName;
                 }
                 $info[] = "Qty: " . ($data['qty'] ?? 0);
-                
+
                 $hargaKey = $h->tipe_log === 'masuk' ? 'harga_satuan' : 'harga';
                 $totalKey = $h->tipe_log === 'masuk' ? 'total_harga' : 'total';
-                
+
                 $hargaVal = 'Rp ' . number_format(floatval($data[$hargaKey] ?? 0), 0, ',', '.');
                 $totalVal = 'Rp ' . number_format(floatval($data[$totalKey] ?? 0), 0, ',', '.');
-                
+
                 $info[] = "Harga: " . $hargaVal;
                 $info[] = "Total: " . $totalVal;
-                
+
                 if (!empty($data['keterangan'])) {
                     $info[] = "Keterangan: " . $data['keterangan'];
                 }
@@ -358,9 +344,9 @@ class LogGudangController extends Controller
             );
 
             $progressTerakhir->update([
-    'status_material' => $hasil['status'],
-    'detail_material' => $hasil['detail'],
-]);
+                'status_material' => $hasil['status'],
+                'detail_material' => $hasil['detail'],
+            ]);
         }
     }
 }
