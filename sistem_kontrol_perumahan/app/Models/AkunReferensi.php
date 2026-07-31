@@ -26,6 +26,25 @@ class AkunReferensi extends Model
         'deleted_at' => 'datetime',
     ];
 
+    /**
+     * Tipe neraca yang mewakili aliran dana MASUK (kas_masuks).
+     * Selain yang ada di daftar ini, dianggap KELUAR (kas_keluars).
+     *
+     * Ini menentukan otomatis field `jenis`, supaya user tidak perlu
+     * memilihnya manual dan tidak mungkin salah/tidak konsisten dengan
+     * tipe_neraca-nya sendiri.
+     */
+    public const TIPE_NERACA_MASUK = ['modal', 'pendapatan', 'liabilitas'];
+
+    protected static function booted()
+    {
+        static::saving(function (AkunReferensi $akun) {
+            $akun->jenis = in_array($akun->tipe_neraca, self::TIPE_NERACA_MASUK, true)
+                ? 'masuk'
+                : 'keluar';
+        });
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
