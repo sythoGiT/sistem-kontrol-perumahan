@@ -38,22 +38,6 @@ export default function Neraca({ neraca, perTanggal }) {
                     </p>
                 </div>
 
-                {/* Tab Navigation */}
-                <div className="flex items-center gap-1 border-b border-border">
-                    <a
-                        href={route("finance.kas-flow")}
-                        className="px-4 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                        Cashflow
-                    </a>
-                    <span className="px-4 py-2.5 text-sm font-medium text-muted-foreground cursor-default">
-                        Laba Rugi
-                    </span>
-                    <span className="px-4 py-2.5 text-sm font-medium text-foreground border-b-2 border-primary cursor-default">
-                        Neraca
-                    </span>
-                </div>
-
                 {/* Description + Controls */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <p className="text-sm text-muted-foreground">

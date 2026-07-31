@@ -15,88 +15,104 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use App\Http\Requests\UpdateLogKeluarRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
 
 class LogGudangController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $stokService = new StokGudangService();
-        $movingAvg = $stokService->hitungMovingAverage();
         $isSuperAdmin = Auth::user()?->hasRole('Super Admin') ?? false;
         $canEdit = Auth::user()?->hasAnyRole(['Super Admin', 'Admin']) ?? false;
+        $tab = $request->input('tab', 'masuk');
 
-        $logMasukQuery = LogMasukGudang::with('material');
-        $logKeluarQuery = LogKeluarHarian::with(['material', 'unit']);
+        $buildLog = function (string $jenis) use ($request, $isSuperAdmin) {
+            $isMasuk = $jenis === 'masuk';
+            $perPage = $request->input($isMasuk ? 'per_page_masuk' : 'per_page_keluar', 10);
+            $search  = $request->input($isMasuk ? 'search_masuk' : 'search_keluar');
 
-        if ($isSuperAdmin) {
-            $logMasukQuery = $logMasukQuery
-                ->withTrashed()
-                ->with('latestHistory.user');
-
-            $logKeluarQuery = $logKeluarQuery
-                ->withTrashed()
-                ->with('latestHistory.user');
-        }
-
-        $logMasuk = $logMasukQuery->orderByDesc('tanggal')->get()->map(function ($log) use ($isSuperAdmin) {
-            $row = $log->toArray();
+            $query = $isMasuk
+                ? LogMasukGudang::with('material')
+                : LogKeluarHarian::with(['material', 'unit']);
 
             if ($isSuperAdmin) {
-                $latestHistory = $log->histories->first();
-                $row['row_status'] = $log->deleted_at
-                    ? 'deleted'
-                    : ($latestHistory && $latestHistory->action === 'update' ? 'edited' : null);
-                $row['row_status_label'] = $row['row_status'] === 'deleted'
-                    ? 'Dihapus'
-                    : ($row['row_status'] === 'edited' ? 'Diedit' : null);
-                $row['row_status_by'] = optional($latestHistory->user)->name;
-                $row['row_status_at'] = optional($latestHistory->created_at)
-                    ? optional($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
-                    : null;
+                $query = $query->withTrashed()->with('latestHistory.user');
             }
 
-            return $row;
-        });
+            if ($search) {
+                $query->where(function ($q) use ($search, $isMasuk) {
+                    if ($isMasuk) {
+                        $q->where('supplier', 'like', "%{$search}%");
+                    } else {
+                        $q->whereHas('unit', fn ($q2) => $q2->where('nama_unit', 'like', "%{$search}%"));
+                    }
 
-        $logKeluar = $logKeluarQuery->orderByDesc('tanggal')->get()->map(function ($log) use ($isSuperAdmin) {
-            $row = $log->toArray();
-
-            if ($isSuperAdmin) {
-                $latestHistory = $log->histories->first();
-                $row['row_status'] = $log->deleted_at
-                    ? 'deleted'
-                    : ($latestHistory && $latestHistory->action === 'update' ? 'edited' : null);
-                $row['row_status_label'] = $row['row_status'] === 'deleted'
-                    ? 'Dihapus'
-                    : ($row['row_status'] === 'edited' ? 'Diedit' : null);
-                $row['row_status_by'] = optional($latestHistory->user)->name;
-                $row['row_status_at'] = optional($latestHistory->created_at)
-                    ? optional($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
-                    : null;
+                    $q->orWhereHas('material', fn ($q2) => $q2->where('nama_material', 'like', "%{$search}%"));
+                });
             }
 
-            return $row;
-        });
+            $pageName  = $isMasuk ? 'page_masuk' : 'page_keluar';
+            $paginated = $query->orderByDesc('tanggal')->paginate((int) $perPage, ['*'], $pageName)->withQueryString();
+
+            $items = collect($paginated->items())->map(function ($log) use ($isSuperAdmin) {
+                $row = $log->toArray();
+
+                if ($isSuperAdmin) {
+                    $latestHistory = $log->latestHistory;
+                    $row['row_status'] = $log->deleted_at
+                        ? 'deleted'
+                        : ($latestHistory && $latestHistory->action === 'update' ? 'edited' : null);
+                    $row['row_status_label'] = $row['row_status'] === 'deleted'
+                        ? 'Dihapus'
+                        : ($row['row_status'] === 'edited' ? 'Diedit' : null);
+                    $row['row_status_by'] = $latestHistory?->user?->name;
+                    $row['row_status_at'] = $latestHistory?->created_at
+                        ?->setTimezone('Asia/Jakarta')
+                        ?->format('Y-m-d H:i:s');
+                }
+
+                return $row;
+            });
+
+            return [
+                'items'      => $items,
+                'pagination' => [
+                    'current_page' => $paginated->currentPage(),
+                    'last_page'    => $paginated->lastPage(),
+                    'total'        => $paginated->total(),
+                ],
+                'filters' => [
+                    'per_page' => $perPage,
+                    'search'   => $search,
+                ],
+            ];
+        };
 
         return Inertia::render('LogGudang/Index', [
-            'logMasuk'  => $logMasuk,
-            'logKeluar' => $logKeluar,
-            'materials' => Material::orderBy('nama_material')
-                            ->get(['id', 'kode_material as kode', 'nama_material as nama', 'satuan'])
-                            ->map(function ($m) use ($movingAvg) {
-                                $data = $movingAvg->get($m->id, ['sisa_stok' => 0, 'harga_rata_rata' => 0]);
+            'masuk' => $tab === 'masuk'
+                ? fn () => $buildLog('masuk')
+                : Inertia::lazy(fn () => $buildLog('masuk')),
+            'keluar' => $tab === 'keluar'
+                ? fn () => $buildLog('keluar')
+                : Inertia::lazy(fn () => $buildLog('keluar')),
+            'materials' => fn () => Material::orderBy('nama_material')
+                ->get(['id', 'kode_material as kode', 'nama_material as nama', 'satuan'])
+                ->map(function ($m) use ($stokService) {
+                    $movingAvg = $stokService->hitungMovingAverage();
+                    $data = $movingAvg->get($m->id, ['sisa_stok' => 0, 'harga_rata_rata' => 0]);
 
-                                return [
-                                    'id'             => $m->id,
-                                    'kode'           => $m->kode,
-                                    'nama'           => $m->nama,
-                                    'satuan'         => $m->satuan,
-                                    'harga_terakhir' => $data['harga_rata_rata'],
-                                ];
-                            }),
-            'units'     => Unit::orderBy('nama_unit')->get(['id', 'nama_unit', 'zona']),
-            'stok'      => $stokService->stokSemuaMaterial(),
-            'canEdit'   => $canEdit,  
+                    return [
+                        'id'             => $m->id,
+                        'kode'           => $m->kode,
+                        'nama'           => $m->nama,
+                        'satuan'         => $m->satuan,
+                        'harga_terakhir' => $data['harga_rata_rata'],
+                    ];
+                }),
+            'units'   => fn () => Unit::orderBy('nama_unit')->get(['id', 'nama_unit', 'zona']),
+            'stok'    => fn () => $stokService->stokSemuaMaterial(),
+            'canEdit' => $canEdit,
+            'tab'     => $tab,
         ]);
     }
 
