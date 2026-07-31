@@ -95,20 +95,23 @@ class LogGudangController extends Controller
             'keluar' => $tab === 'keluar'
                 ? fn () => $buildLog('keluar')
                 : Inertia::lazy(fn () => $buildLog('keluar')),
-            'materials' => fn () => Material::orderBy('nama_material')
-                ->get(['id', 'kode_material as kode', 'nama_material as nama', 'satuan'])
-                ->map(function ($m) use ($stokService) {
-                    $movingAvg = $stokService->hitungMovingAverage();
-                    $data = $movingAvg->get($m->id, ['sisa_stok' => 0, 'harga_rata_rata' => 0]);
+           'materials' => fn () => (function () use ($stokService) {
+                $movingAvg = $stokService->hitungMovingAverage(); // panggil SEKALI di luar loop
 
-                    return [
-                        'id'             => $m->id,
-                        'kode'           => $m->kode,
-                        'nama'           => $m->nama,
-                        'satuan'         => $m->satuan,
-                        'harga_terakhir' => $data['harga_rata_rata'],
-                    ];
-                }),
+                return Material::orderBy('nama_material')
+                    ->get(['id', 'kode_material as kode', 'nama_material as nama', 'satuan'])
+                    ->map(function ($m) use ($movingAvg) {
+                        $data = $movingAvg->get($m->id, ['sisa_stok' => 0, 'harga_rata_rata' => 0]);
+
+                        return [
+                            'id'             => $m->id,
+                            'kode'           => $m->kode,
+                            'nama'           => $m->nama,
+                            'satuan'         => $m->satuan,
+                            'harga_terakhir' => $data['harga_rata_rata'],
+                        ];
+                    });
+            })(),
             'units'   => fn () => Unit::orderBy('nama_unit')->get(['id', 'nama_unit', 'zona']),
             'stok'    => fn () => $stokService->stokSemuaMaterial(),
             'canEdit' => $canEdit,
