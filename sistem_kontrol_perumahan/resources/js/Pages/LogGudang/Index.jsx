@@ -24,10 +24,6 @@ export default function LogGudangIndex({
     const { auth } = usePage().props;
     const userRole = auth?.user?.roles?.[0] ?? "";
 
-    const itemsMasuk = masuk?.items ?? [];
-    const paginationMasuk = masuk?.pagination ?? { current_page: 1, last_page: 1, total: 0 };
-    const itemsKeluar = keluar?.items ?? [];
-    const paginationKeluar = keluar?.pagination ?? { current_page: 1, last_page: 1, total: 0 };
 
     const [tab, setTab] = useState(initialTab ?? "masuk");
     const [search, setSearch] = useState("");
@@ -52,8 +48,7 @@ export default function LogGudangIndex({
 
     useEffect(() => {
         const timer = setTimeout(() => {
-            if (tab === "masuk") reloadMasuk({ page_masuk: 1 });
-            else reloadKeluar({ page_keluar: 1 });
+            // search difilter di client-side, tidak perlu reload server
         }, 400);
         return () => clearTimeout(timer);
     }, [search]);
@@ -145,12 +140,12 @@ export default function LogGudangIndex({
 
     const paginatedMasuk = useMemo(
         () =>
-            (logMasuk.data ?? []).filter((r) =>
+            (masuk?.data ?? []).filter((r) =>
                 `${r.supplier} ${r.material?.nama_material}`
                     .toLowerCase()
                     .includes(search.toLowerCase()),
             ),
-        [logMasuk, search],
+        [masuk, search],
     );
 
     const materialsTersedia = useMemo(() => {
@@ -161,19 +156,28 @@ export default function LogGudangIndex({
 
     const paginatedKeluar = useMemo(
         () =>
-            (logKeluar.data ?? []).filter((r) =>
+            (keluar?.data ?? []).filter((r) =>
                 `${r.unit?.nama_unit ?? ""} ${r.material?.nama_material}`
                     .toLowerCase()
                     .includes(search.toLowerCase()),
             ),
-        [logKeluar, search],
+        [keluar, search],
     );
 function gotoPage(jenis, page) {
     const paramName = jenis === "masuk" ? "masuk_page" : "keluar_page";
     router.get(
         route("gudang.index"),
         { [paramName]: page },
-        { preserveState: true, preserveScroll: true, only: ["logMasuk", "logKeluar"] }
+        { preserveState: true, preserveScroll: true, only: ["masuk", "keluar"] }
+    );
+}
+
+function goToTab(t) {
+    setTab(t);
+    router.get(
+        route("gudang.index"),
+        { tab: t },
+        { preserveState: true, preserveScroll: true, only: ["masuk", "keluar"] }
     );
 }
 
@@ -355,7 +359,7 @@ function gotoPage(jenis, page) {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {itemsMasuk.map((r) => (
+                                        {paginatedMasuk.map((r) => (
                                             <tr
                                                 key={r.id}
                                                 className="border-t border-border hover:bg-secondary/50"
@@ -436,24 +440,24 @@ function gotoPage(jenis, page) {
                             </div>
                             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
                                 <span>
-                                    Menampilkan {logMasuk.from ?? 0}–{logMasuk.to ?? 0} dari {logMasuk.total ?? 0} log
+                                    Menampilkan {masuk?.from ?? 0}–{masuk?.to ?? 0} dari {masuk?.total ?? 0} log
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => gotoPage("masuk", logMasuk.current_page - 1)}
-                                        disabled={logMasuk.current_page <= 1}
+                                        onClick={() => gotoPage("masuk", masuk?.current_page - 1)}
+                                        disabled={masuk?.current_page <= 1}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronLeft size={14} />
                                     </button>
                                     <span className="font-semibold text-foreground">
-                                        Halaman {logMasuk.current_page} / {logMasuk.last_page}
+                                        Halaman {masuk?.current_page} / {masuk?.last_page}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => gotoPage("masuk", logMasuk.current_page + 1)}
-                                        disabled={logMasuk.current_page >= logMasuk.last_page}
+                                        onClick={() => gotoPage("masuk", masuk?.current_page + 1)}
+                                        disabled={masuk?.current_page >= masuk?.last_page}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronRight size={14} />
@@ -508,7 +512,7 @@ function gotoPage(jenis, page) {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {itemsKeluar.map((r) => (
+                                        {paginatedKeluar.map((r) => (
                                             <tr
                                                 key={r.id}
                                                 className="border-t border-border hover:bg-secondary/50"
@@ -592,24 +596,24 @@ function gotoPage(jenis, page) {
                             </div>
                             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
                                 <span>
-                                    Menampilkan {rangeStartKeluar}-{rangeEndKeluar} dari {paginationKeluar.total} log
+                                    Menampilkan {keluar?.from ?? 0}-{keluar?.to ?? 0} dari {keluar?.total ?? 0} log
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => reloadKeluar({ page_keluar: Math.max(1, paginationKeluar.current_page - 1) })}
-                                        disabled={paginationKeluar.current_page <= 1}
+                                        onClick={() => gotoPage("keluar", keluar?.current_page - 1)}
+                                        disabled={keluar?.current_page <= 1}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronLeft size={14} />
                                     </button>
                                     <span className="font-semibold text-foreground">
-                                        Halaman {paginationKeluar.current_page} / {paginationKeluar.last_page}
+                                        Halaman {keluar?.current_page} / {keluar?.last_page}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => reloadKeluar({ page_keluar: Math.min(paginationKeluar.last_page, paginationKeluar.current_page + 1) })}
-                                        disabled={paginationKeluar.current_page >= paginationKeluar.last_page}
+                                        onClick={() => gotoPage("keluar", keluar?.current_page + 1)}
+                                        disabled={keluar?.current_page >= keluar?.last_page}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronRight size={14} />
