@@ -17,6 +17,10 @@ const TIPE_NERACA_OPTIONS = [
     { value: "liabilitas", label: "Liabilitas (utang ke pihak ketiga)" },
 ];
 
+// Tipe neraca yang otomatis dianggap "jenis = masuk" (harus sama persis
+// dengan App\Models\AkunReferensi::TIPE_NERACA_MASUK di backend).
+const TIPE_NERACA_MASUK = ["modal", "pendapatan", "liabilitas"];
+
 const TIPE_NERACA_LABELS = Object.fromEntries(
     TIPE_NERACA_OPTIONS.map((opt) => [opt.value, opt.label])
 );
@@ -42,6 +46,7 @@ function TipeNeracaBadge({ tipeNeraca }) {
         pendapatan: "bg-emerald-50 text-emerald-700 border-emerald-200",
         beban: "bg-amber-50 text-amber-700 border-amber-200",
         pembelian_aset: "bg-sky-50 text-sky-700 border-sky-200",
+        liabilitas: "bg-rose-50 text-rose-700 border-rose-200",
     };
     return (
         <span
@@ -50,6 +55,21 @@ function TipeNeracaBadge({ tipeNeraca }) {
             }`}
         >
             {TIPE_NERACA_LABELS[tipeNeraca] ?? tipeNeraca ?? "-"}
+        </span>
+    );
+}
+
+function JenisBadge({ tipeNeraca }) {
+    const jenis = TIPE_NERACA_MASUK.includes(tipeNeraca) ? "masuk" : "keluar";
+    return (
+        <span
+            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                jenis === "masuk"
+                    ? "bg-emerald-50 text-emerald-600 border-emerald-200"
+                    : "bg-red-50 text-red-600 border-red-200"
+            }`}
+        >
+            {jenis === "masuk" ? "Kas Masuk" : "Kas Keluar"}
         </span>
     );
 }
@@ -193,6 +213,10 @@ function AkunModal({
 
     if (!open) return null;
 
+    const previewJenis = TIPE_NERACA_MASUK.includes(data.tipe_neraca)
+        ? "masuk"
+        : "keluar";
+
     return (
         <div
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -211,7 +235,8 @@ function AkunModal({
                             {isEdit ? "Edit Akun" : "Tambah Akun"}
                         </h2>
                         <p className="mt-1 text-sm text-slate-500">
-                            Simpan akun agar tersedia pada jurnal kas keluar.
+                            Akun ini otomatis tersedia di jurnal Kas Masuk atau
+                            Kas Keluar sesuai Tipe Neraca yang dipilih.
                         </p>
                     </div>
                     <button
@@ -334,9 +359,21 @@ function AkunModal({
                                 </option>
                             ))}
                         </select>
-                        <p className="mt-1 text-xs text-slate-400">
-                            Menentukan klasifikasi akun ini di Laba Rugi &amp; Neraca.
-                        </p>
+                        <div className="mt-1.5 flex items-center gap-2">
+                            <p className="text-xs text-slate-400">
+                                Menentukan klasifikasi akun ini di Laba Rugi &amp; Neraca —
+                                akun akan otomatis muncul di jurnal:
+                            </p>
+                            <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                    previewJenis === "masuk"
+                                        ? "bg-emerald-50 text-emerald-600"
+                                        : "bg-red-50 text-red-600"
+                                }`}
+                            >
+                                {previewJenis === "masuk" ? "Kas Masuk" : "Kas Keluar"}
+                            </span>
+                        </div>
                         {errors.tipe_neraca && (
                             <p className="mt-1 text-xs text-red-600">
                                 {errors.tipe_neraca}
@@ -590,6 +627,7 @@ export default function Index({ akunList = [], parentOptions = [] }) {
                                 <th className="px-6 py-3">Nama Akun</th>
                                 <th className="px-6 py-3">Kategori</th>
                                 <th className="px-6 py-3">Tipe Neraca</th>
+                                <th className="px-6 py-3">Jenis</th>
                                 <th className="px-6 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -632,6 +670,9 @@ export default function Index({ akunList = [], parentOptions = [] }) {
                                         <TipeNeracaBadge
                                             tipeNeraca={akun.tipe_neraca}
                                         />
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        <JenisBadge tipeNeraca={akun.tipe_neraca} />
                                     </td>
                                     <td className="px-6 py-4">
                                             <div className="flex items-center justify-end gap-3">
