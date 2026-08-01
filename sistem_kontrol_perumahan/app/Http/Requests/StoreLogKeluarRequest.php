@@ -23,6 +23,7 @@ class StoreLogKeluarRequest extends FormRequest
             'qty'          => ['required', 'numeric', 'min:0.01'], // total barang (semua unit)
             'harga'        => ['required', 'numeric', 'min:0'],
             'keterangan'   => ['nullable', 'string'],
+            'satuan'       => ['nullable', 'string', 'max:20'],
         ];
     }
 

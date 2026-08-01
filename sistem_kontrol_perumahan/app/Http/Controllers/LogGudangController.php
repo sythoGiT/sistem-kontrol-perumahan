@@ -287,6 +287,7 @@ class LogGudangController extends Controller
                     'material_id' => $data['material_id'],
                     'qty'         => $qtyPerUnit,
                     'harga'       => $harga,
+                    'satuan'      => $data['satuan'] ?? null,
                     'total'       => round($qtyPerUnit * $harga, 2),
                     'keterangan'  => $data['keterangan'] ?? null,
                     'created_by'  => Auth::id(),

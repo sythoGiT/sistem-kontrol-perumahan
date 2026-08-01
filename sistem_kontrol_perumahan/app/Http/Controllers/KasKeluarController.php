@@ -15,23 +15,21 @@ class KasKeluarController extends Controller
     public function __construct(protected KasKeluarService $service) {}
 
     public function index()
-    {
-        $kasKeluar = KasKeluar::with(['akunReferensi', 'material'])
-            ->orderByDesc('tanggal')
-            ->orderByDesc('id')
-            ->get()
-            ->map(fn ($item) => [
-                ...$item->toArray(),
-                'lampiran_url' => $item->lampiran_path ? asset('storage/' . $item->lampiran_path) : null,
-            ]);
+{
+    $kasKeluar = KasKeluar::with('akunReferensi')
+        ->orderByDesc('tanggal')
+        ->orderByDesc('id')
+        ->get()
+        ->map(fn ($item) => [
+            ...$item->toArray(),
+            'lampiran_url' => $item->lampiran_path ? asset('storage/' . $item->lampiran_path) : null,
+        ]);
 
-        return Inertia::render('Finance/KasKeluar', [
-    'kasKeluar' => $kasKeluar,
-    'akunOptions' => AkunReferensi::keluar()->get(['id', 'nama_akun']),
-    'unitOptions' => Unit::orderBy('nama_unit')
-        ->get(['id', 'nama_unit', 'zona']),
-]);
-    }
+    return Inertia::render('Finance/KasKeluar', [
+        'kasKeluar' => $kasKeluar,
+        'akunOptions' => AkunReferensi::orderBy('kode_akun')->get(['id', 'kode_akun', 'nama_akun']),
+    ]);
+}
 
     public function store(StoreKasKeluarRequest $request)
     {

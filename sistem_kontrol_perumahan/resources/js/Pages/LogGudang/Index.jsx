@@ -12,6 +12,11 @@ function formatRupiah(v) {
     return "Rp " + Number(v ?? 0).toLocaleString("id-ID");
 }
 
+const SATUAN_OPTIONS = [
+    "Zak", "Sak", "Rit", "M3", "Bh", "Btg", "Kg",
+    "Lbr", "Ltr", "Dus", "Set", "Kaleng", "Roll", "Pail",
+];
+
 export default function LogGudangIndex({
     masuk,
     keluar,
@@ -95,6 +100,7 @@ export default function LogGudangIndex({
         unit_id: "",
         material_id: "",
         qty: "",
+        satuan: "",
         harga: "",
         total: "",
         keterangan: "",
@@ -122,6 +128,7 @@ export default function LogGudangIndex({
         if (!selectedMaterial) return;
 
         keluarForm.setData("harga", selectedMaterial.harga_terakhir ?? 0);
+        keluarForm.setData("satuan", selectedMaterial.satuan ?? "");
     }, [tab, selectedMaterial?.id]);
 
     // Total Harga (masuk) otomatis = qty x harga_satuan.
@@ -204,6 +211,7 @@ function goToTab(t) {
                 supplier: row.supplier,
                 material_id: row.material_id,
                 qty: row.qty,
+                satuan: row.satuan ?? row.material?.satuan ?? "",
                 harga_satuan: row.harga_satuan,
                 total_harga: row.total_harga,
                 keterangan: row.keterangan ?? "",
@@ -299,10 +307,11 @@ function goToTab(t) {
                                     setDeleteTarget(null);
                                     setSearch("");
                                 }}
-                                className={`cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold transition ${tab === t
-                                    ? "bg-primary text-white"
-                                    : "border border-border bg-white"
-                                    }`}
+                                className={`cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold transition ${
+                                    tab === t
+                                        ? "bg-primary text-white"
+                                        : "border border-border bg-white"
+                                }`}
                             >
                                 Log{" "}
                                 {t === "masuk" ? "Masuk (In)" : "Keluar (Out)"}
@@ -326,7 +335,10 @@ function goToTab(t) {
                                             onClick={openAdd}
                                             className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white"
                                         >
-                                            <Plus size={14} className="inline" />{" "}
+                                            <Plus
+                                                size={14}
+                                                className="inline"
+                                            />{" "}
                                             Tambah
                                         </button>
                                     )}
@@ -382,13 +394,20 @@ function goToTab(t) {
                                                     {r.material?.nama_material}
                                                     {r.deleted_at ? (
                                                         <div className="mt-1 text-[11px] font-semibold text-red-600">
-                                                            Dihapus oleh {r.row_status_by ?? "Admin"}
-                                                            {r.row_status_at && ` pada ${r.row_status_at}`}
+                                                            Dihapus oleh{" "}
+                                                            {r.row_status_by ??
+                                                                "Admin"}
+                                                            {r.row_status_at &&
+                                                                ` pada ${r.row_status_at}`}
                                                         </div>
-                                                    ) : r.row_status === "edited" ? (
+                                                    ) : r.row_status ===
+                                                      "edited" ? (
                                                         <div className="mt-1 text-[11px] font-semibold text-amber-700">
-                                                            Diedit oleh {r.row_status_by ?? "Admin"}
-                                                            {r.row_status_at && ` pada ${r.row_status_at}`}
+                                                            Diedit oleh{" "}
+                                                            {r.row_status_by ??
+                                                                "Admin"}
+                                                            {r.row_status_at &&
+                                                                ` pada ${r.row_status_at}`}
                                                         </div>
                                                     ) : null}
                                                 </td>
@@ -398,7 +417,8 @@ function goToTab(t) {
                                                     ).toLocaleString("id-ID")}
                                                 </td>
                                                 <td className="px-4 py-3 text-xs">
-                                                    {r.material?.satuan}
+                                                    {r.satuan ??
+                                                        r.material?.satuan}
                                                 </td>
                                                 <td className="px-4 py-3 font-mono text-xs">
                                                     {formatRupiah(
@@ -427,7 +447,9 @@ function goToTab(t) {
                                                                 size={14}
                                                                 className="cursor-pointer hover:text-red-500"
                                                                 onClick={() =>
-                                                                    handleDelete(r)
+                                                                    handleDelete(
+                                                                        r,
+                                                                    )
                                                                 }
                                                             />
                                                         </div>
@@ -440,24 +462,40 @@ function goToTab(t) {
                             </div>
                             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
                                 <span>
-                                    Menampilkan {masuk?.from ?? 0}–{masuk?.to ?? 0} dari {masuk?.total ?? 0} log
+                                    Menampilkan {masuk?.from ?? 0}–
+                                    {masuk?.to ?? 0} dari {masuk?.total ?? 0}{" "}
+                                    log
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => gotoPage("masuk", masuk?.current_page - 1)}
+                                        onClick={() =>
+                                            gotoPage(
+                                                "masuk",
+                                                masuk?.current_page - 1,
+                                            )
+                                        }
                                         disabled={masuk?.current_page <= 1}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronLeft size={14} />
                                     </button>
                                     <span className="font-semibold text-foreground">
-                                        Halaman {masuk?.current_page} / {masuk?.last_page}
+                                        Halaman {masuk?.current_page} /{" "}
+                                        {masuk?.last_page}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => gotoPage("masuk", masuk?.current_page + 1)}
-                                        disabled={masuk?.current_page >= masuk?.last_page}
+                                        onClick={() =>
+                                            gotoPage(
+                                                "masuk",
+                                                masuk?.current_page + 1,
+                                            )
+                                        }
+                                        disabled={
+                                            masuk?.current_page >=
+                                            masuk?.last_page
+                                        }
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronRight size={14} />
@@ -479,7 +517,10 @@ function goToTab(t) {
                                             onClick={openAdd}
                                             className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white"
                                         >
-                                            <Plus size={14} className="inline" />{" "}
+                                            <Plus
+                                                size={14}
+                                                className="inline"
+                                            />{" "}
                                             Tambah
                                         </button>
                                     )}
@@ -542,13 +583,20 @@ function goToTab(t) {
                                                     {r.material?.nama_material}
                                                     {r.deleted_at ? (
                                                         <div className="mt-1 text-[11px] font-semibold text-red-600">
-                                                            Dihapus oleh {r.row_status_by ?? "Admin"}
-                                                            {r.row_status_at && ` pada ${r.row_status_at}`}
+                                                            Dihapus oleh{" "}
+                                                            {r.row_status_by ??
+                                                                "Admin"}
+                                                            {r.row_status_at &&
+                                                                ` pada ${r.row_status_at}`}
                                                         </div>
-                                                    ) : r.row_status === "edited" ? (
+                                                    ) : r.row_status ===
+                                                      "edited" ? (
                                                         <div className="mt-1 text-[11px] font-semibold text-amber-700">
-                                                            Diedit oleh {r.row_status_by ?? "Admin"}
-                                                            {r.row_status_at && ` pada ${r.row_status_at}`}
+                                                            Diedit oleh{" "}
+                                                            {r.row_status_by ??
+                                                                "Admin"}
+                                                            {r.row_status_at &&
+                                                                ` pada ${r.row_status_at}`}
                                                         </div>
                                                     ) : null}
                                                 </td>
@@ -583,7 +631,9 @@ function goToTab(t) {
                                                                 size={14}
                                                                 className="cursor-pointer hover:text-red-500"
                                                                 onClick={() =>
-                                                                    handleDelete(r)
+                                                                    handleDelete(
+                                                                        r,
+                                                                    )
                                                                 }
                                                             />
                                                         </div>
@@ -596,24 +646,40 @@ function goToTab(t) {
                             </div>
                             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
                                 <span>
-                                    Menampilkan {keluar?.from ?? 0}-{keluar?.to ?? 0} dari {keluar?.total ?? 0} log
+                                    Menampilkan {keluar?.from ?? 0}-
+                                    {keluar?.to ?? 0} dari {keluar?.total ?? 0}{" "}
+                                    log
                                 </span>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => gotoPage("keluar", keluar?.current_page - 1)}
+                                        onClick={() =>
+                                            gotoPage(
+                                                "keluar",
+                                                keluar?.current_page - 1,
+                                            )
+                                        }
                                         disabled={keluar?.current_page <= 1}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronLeft size={14} />
                                     </button>
                                     <span className="font-semibold text-foreground">
-                                        Halaman {keluar?.current_page} / {keluar?.last_page}
+                                        Halaman {keluar?.current_page} /{" "}
+                                        {keluar?.last_page}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => gotoPage("keluar", keluar?.current_page + 1)}
-                                        disabled={keluar?.current_page >= keluar?.last_page}
+                                        onClick={() =>
+                                            gotoPage(
+                                                "keluar",
+                                                keluar?.current_page + 1,
+                                            )
+                                        }
+                                        disabled={
+                                            keluar?.current_page >=
+                                            keluar?.last_page
+                                        }
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                     >
                                         <ChevronRight size={14} />
@@ -664,45 +730,65 @@ function goToTab(t) {
                             </select>
 
                             <span className="text-xs text-muted-foreground ml-2">
-                                {stokSortBy === 'harga' && (
-                                    stokSortDir === 'desc'
-                                        ? '(besar -> kecil)'
-                                        : '(kecil -> besar)'
-                                )}
-                                {stokSortBy === 'stok' && (
-                                    stokSortDir === 'desc'
-                                        ? '(banyak -> sedikit)'
-                                        : '(sedikit -> banyak)'
-                                )}
+                                {stokSortBy === "harga" &&
+                                    (stokSortDir === "desc"
+                                        ? "(besar -> kecil)"
+                                        : "(kecil -> besar)")}
+                                {stokSortBy === "stok" &&
+                                    (stokSortDir === "desc"
+                                        ? "(banyak -> sedikit)"
+                                        : "(sedikit -> banyak)")}
                             </span>
                         </div>
 
                         {stok
-                            .filter((s) => s.nama.toLowerCase().includes(stokQuery.toLowerCase()))
+                            .filter((s) =>
+                                s.nama
+                                    .toLowerCase()
+                                    .includes(stokQuery.toLowerCase()),
+                            )
                             .sort((a, b) => {
                                 if (!stokSortBy) return 0;
-                                const dir = stokSortDir === 'asc' ? 1 : -1;
-                                if (stokSortBy === 'harga') {
-                                    return (Number(a.nilai_rupiah ?? a.harga_satuan ?? 0) - Number(b.nilai_rupiah ?? b.harga_satuan ?? 0)) * dir;
+                                const dir = stokSortDir === "asc" ? 1 : -1;
+                                if (stokSortBy === "harga") {
+                                    return (
+                                        (Number(
+                                            a.nilai_rupiah ??
+                                                a.harga_satuan ??
+                                                0,
+                                        ) -
+                                            Number(
+                                                b.nilai_rupiah ??
+                                                    b.harga_satuan ??
+                                                    0,
+                                            )) *
+                                        dir
+                                    );
                                 }
-                                if (stokSortBy === 'stok') {
-                                    return (Number(a.sisa_stok ?? 0) - Number(b.sisa_stok ?? 0)) * dir;
+                                if (stokSortBy === "stok") {
+                                    return (
+                                        (Number(a.sisa_stok ?? 0) -
+                                            Number(b.sisa_stok ?? 0)) *
+                                        dir
+                                    );
                                 }
                                 return 0;
                             })
                             .slice(0, stokVisible)
                             .map((s) => {
-                                const pct = s.total_masuk > 0
-                                    ? Math.min(
-                                        100,
-                                        (s.sisa_stok / s.total_masuk) * 100,
-                                    )
-                                    : 0;
+                                const pct =
+                                    s.total_masuk > 0
+                                        ? Math.min(
+                                              100,
+                                              (s.sisa_stok / s.total_masuk) *
+                                                  100,
+                                          )
+                                        : 0;
                                 const barColor = s.is_warning
                                     ? "bg-red-500"
                                     : pct > 50
-                                        ? "bg-emerald-500"
-                                        : "bg-amber-400";
+                                      ? "bg-emerald-500"
+                                      : "bg-amber-400";
                                 return (
                                     <div
                                         key={s.material_id}
@@ -713,7 +799,10 @@ function goToTab(t) {
                                                 {s.nama}
                                             </span>
                                             <span className="font-mono text-xs font-bold">
-                                                {s.sisa_stok.toLocaleString("id-ID")} {s.satuan}
+                                                {s.sisa_stok.toLocaleString(
+                                                    "id-ID",
+                                                )}{" "}
+                                                {s.satuan}
                                             </span>
                                         </div>
                                         <div className="mt-2 h-1.5 rounded-full bg-secondary overflow-hidden">
@@ -737,14 +826,14 @@ function goToTab(t) {
                                     .toLowerCase()
                                     .includes(stokQuery.toLowerCase()),
                             ).length > stokVisible && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setStokVisible((v) => v + 5)}
-                                        className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-secondary"
-                                    >
-                                        Tampilkan lainnya
-                                    </button>
-                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setStokVisible((v) => v + 5)}
+                                    className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-secondary"
+                                >
+                                    Tampilkan lainnya
+                                </button>
+                            )}
                             {stokVisible > 5 && (
                                 <button
                                     type="button"
@@ -761,12 +850,12 @@ function goToTab(t) {
                                 .toLowerCase()
                                 .includes(stokQuery.toLowerCase()),
                         ).length === 0 && (
-                                <p className="text-xs text-muted-foreground">
-                                    {stokQuery
-                                        ? `Tidak ada hasil untuk "${stokQuery}".`
-                                        : "Belum ada data stok gudang."}
-                                </p>
-                            )}
+                            <p className="text-xs text-muted-foreground">
+                                {stokQuery
+                                    ? `Tidak ada hasil untuk "${stokQuery}".`
+                                    : "Belum ada data stok gudang."}
+                            </p>
+                        )}
                     </div>
                 </div>
 
@@ -895,29 +984,25 @@ function goToTab(t) {
                                                                             u.nama_unit
                                                                         }{" "}
                                                                         - Zona{" "}
-                                                                        {
-                                                                            u.zona
-                                                                        }
+                                                                        {u.zona}
                                                                     </option>
                                                                 ),
                                                             )}
                                                         </select>
                                                         {unitRows.length >
                                                             1 && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        removeUnitRow(
-                                                                            index,
-                                                                        )
-                                                                    }
-                                                                    className="cursor-pointer rounded-xl border border-border px-3 text-muted-foreground hover:text-red-500"
-                                                                >
-                                                                    <X
-                                                                        size={14}
-                                                                    />
-                                                                </button>
-                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    removeUnitRow(
+                                                                        index,
+                                                                    )
+                                                                }
+                                                                className="cursor-pointer rounded-xl border border-border px-3 text-muted-foreground hover:text-red-500"
+                                                            >
+                                                                <X size={14} />
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 );
                                             })}
@@ -953,13 +1038,44 @@ function goToTab(t) {
                                         Satuan
                                     </span>
 
-                                    <input
-                                        type="text"
-                                        value={selectedMaterial?.satuan ?? ""}
-                                        readOnly
-                                        placeholder="Otomatis"
-                                        className="w-full rounded-xl border border-border bg-secondary px-3 py-2.5 text-sm text-muted-foreground"
-                                    />
+                                    {tab === "keluar" ? (
+                                        <>
+                                            <select
+                                                value={keluarForm.data.satuan}
+                                                onChange={(e) =>
+                                                    keluarForm.setData(
+                                                        "satuan",
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                            >
+                                                <option value="">
+                                                    — pilih satuan —
+                                                </option>
+                                                {SATUAN_OPTIONS.map((s) => (
+                                                    <option key={s} value={s}>
+                                                        {s}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {keluarForm.errors.satuan && (
+                                                <span className="mt-1 block text-xs text-red-500">
+                                                    {keluarForm.errors.satuan}
+                                                </span>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <input
+                                            type="text"
+                                            value={
+                                                selectedMaterial?.satuan ?? ""
+                                            }
+                                            readOnly
+                                            placeholder="Otomatis"
+                                            className="w-full rounded-xl border border-border bg-secondary px-3 py-2.5 text-sm text-muted-foreground"
+                                        />
+                                    )}
                                 </div>
 
                                 {tab === "keluar" && !editTarget && (
@@ -980,9 +1096,7 @@ function goToTab(t) {
                                         <label className="flex cursor-pointer items-center gap-1.5 text-xs">
                                             <input
                                                 type="radio"
-                                                checked={
-                                                    qtyMode === "per_unit"
-                                                }
+                                                checked={qtyMode === "per_unit"}
                                                 onChange={() =>
                                                     setQtyMode("per_unit")
                                                 }
@@ -996,8 +1110,7 @@ function goToTab(t) {
                                     <div>
                                         <Field
                                             label={
-                                                tab === "keluar" &&
-                                                    !editTarget
+                                                tab === "keluar" && !editTarget
                                                     ? qtyMode === "total"
                                                         ? `Total Barang${selectedMaterial?.satuan ? ` (${selectedMaterial.satuan})` : ""}`
                                                         : `Qty per Unit${selectedMaterial?.satuan ? ` (${selectedMaterial.satuan})` : ""}`
@@ -1005,20 +1118,15 @@ function goToTab(t) {
                                             }
                                             type="number"
                                             value={
-                                                tab === "keluar" &&
-                                                    !editTarget
+                                                tab === "keluar" && !editTarget
                                                     ? qtyInputRaw
                                                     : form.data.qty
                                             }
                                             onChange={
-                                                tab === "keluar" &&
-                                                    !editTarget
+                                                tab === "keluar" && !editTarget
                                                     ? setQtyInputRaw
                                                     : (v) =>
-                                                        form.setData(
-                                                            "qty",
-                                                            v,
-                                                        )
+                                                          form.setData("qty", v)
                                             }
                                             error={form.errors.qty}
                                         />
@@ -1029,21 +1137,21 @@ function goToTab(t) {
                                                 <p className="mt-1 text-[11px] text-muted-foreground">
                                                     {qtyMode === "total"
                                                         ? `~= ${(
-                                                            Number(
-                                                                qtyInputRaw,
-                                                            ) /
-                                                            selectedUnitIds.length
-                                                        ).toLocaleString(
-                                                            "id-ID",
-                                                        )} per unit`
+                                                              Number(
+                                                                  qtyInputRaw,
+                                                              ) /
+                                                              selectedUnitIds.length
+                                                          ).toLocaleString(
+                                                              "id-ID",
+                                                          )} per unit`
                                                         : `Total: ${(
-                                                            Number(
-                                                                qtyInputRaw,
-                                                            ) *
-                                                            selectedUnitIds.length
-                                                        ).toLocaleString(
-                                                            "id-ID",
-                                                        )}`}
+                                                              Number(
+                                                                  qtyInputRaw,
+                                                              ) *
+                                                              selectedUnitIds.length
+                                                          ).toLocaleString(
+                                                              "id-ID",
+                                                          )}`}
                                                 </p>
                                             )}
                                     </div>
@@ -1129,8 +1237,9 @@ function goToTab(t) {
                     title="Hapus data log gudang?"
                     message={
                         deleteTarget
-                            ? `Data ${tab === "masuk" ? "masuk" : "keluar"
-                            } untuk ${deleteTarget?.material?.nama_material ?? "material ini"} akan dihapus.`
+                            ? `Data ${
+                                  tab === "masuk" ? "masuk" : "keluar"
+                              } untuk ${deleteTarget?.material?.nama_material ?? "material ini"} akan dihapus.`
                             : ""
                     }
                     confirmText="Ya, Hapus"
@@ -1147,7 +1256,10 @@ function goToTab(t) {
                             <div className="flex items-center justify-between pb-4 border-b border-border">
                                 <div className="flex items-center gap-2">
                                     <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
-                                        <History className="text-primary" size={20} />
+                                        <History
+                                            className="text-primary"
+                                            size={20}
+                                        />
                                         Riwayat Perubahan Log Gudang
                                     </h3>
                                 </div>
@@ -1164,11 +1276,14 @@ function goToTab(t) {
                                 {loadingHistory ? (
                                     <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
                                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                                        <span className="mt-2 text-sm">Memuat data riwayat...</span>
+                                        <span className="mt-2 text-sm">
+                                            Memuat data riwayat...
+                                        </span>
                                     </div>
                                 ) : historyData.length === 0 ? (
                                     <div className="text-center py-12 text-muted-foreground text-sm">
-                                        Belum ada riwayat perubahan yang tercatat.
+                                        Belum ada riwayat perubahan yang
+                                        tercatat.
                                     </div>
                                 ) : (
                                     <div className="space-y-4">
@@ -1203,25 +1318,44 @@ function goToTab(t) {
                                                     </div>
 
                                                     <div className="flex items-center gap-2">
-                                                        <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded border ${actionColors[item.action] || "bg-gray-50"}`}>
-                                                            {actionLabels[item.action] || item.action.toUpperCase()}
+                                                        <span
+                                                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded border ${actionColors[item.action] || "bg-gray-50"}`}
+                                                        >
+                                                            {actionLabels[
+                                                                item.action
+                                                            ] ||
+                                                                item.action.toUpperCase()}
                                                         </span>
                                                         <p className="text-xs font-semibold text-gray-800">
                                                             {item.summary}
                                                         </p>
                                                     </div>
 
-                                                    {item.details && item.details.length > 0 && (
-                                                        <div className="bg-muted/40 rounded-lg p-3 border border-border/50">
-                                                            <ul className="list-disc list-inside space-y-1">
-                                                                {item.details.map((detail, idx) => (
-                                                                    <li key={idx} className="text-xs text-muted-foreground">
-                                                                        {detail}
-                                                                    </li>
-                                                                ))}
-                                                            </ul>
-                                                        </div>
-                                                    )}
+                                                    {item.details &&
+                                                        item.details.length >
+                                                            0 && (
+                                                            <div className="bg-muted/40 rounded-lg p-3 border border-border/50">
+                                                                <ul className="list-disc list-inside space-y-1">
+                                                                    {item.details.map(
+                                                                        (
+                                                                            detail,
+                                                                            idx,
+                                                                        ) => (
+                                                                            <li
+                                                                                key={
+                                                                                    idx
+                                                                                }
+                                                                                className="text-xs text-muted-foreground"
+                                                                            >
+                                                                                {
+                                                                                    detail
+                                                                                }
+                                                                            </li>
+                                                                        ),
+                                                                    )}
+                                                                </ul>
+                                                            </div>
+                                                        )}
                                                 </div>
                                             );
                                         })}

@@ -23,6 +23,7 @@ class UpdateLogKeluarRequest extends FormRequest
             'harga'       => ['required', 'numeric', 'min:0'],
             'total'       => ['required', 'numeric', 'min:0'],
             'keterangan'  => ['nullable', 'string'],
+            'satuan'      => ['nullable', 'string', 'max:20'],
         ];
     }
 

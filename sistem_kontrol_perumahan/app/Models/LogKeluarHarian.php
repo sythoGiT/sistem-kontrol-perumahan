@@ -14,7 +14,7 @@ class LogKeluarHarian extends Model
 
     protected $fillable = [
         'tanggal', 'unit_id', 'material_id', 'qty',
-        'harga', 'total', 'keterangan', 'created_by',
+        'harga', 'total', 'keterangan', 'created_by', 'satuan',
     ];
 
     protected $casts = [
