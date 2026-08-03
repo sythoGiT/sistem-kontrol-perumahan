@@ -11,6 +11,7 @@ export default function ConfirmDialog({
     processing = false,
     onConfirm,
     onCancel,
+    showConfirm = true,
 }) {
     if (!open) return null;
 
@@ -51,23 +52,25 @@ export default function ConfirmDialog({
                             type="button"
                             onClick={onCancel}
                             disabled={processing}
-                            className="cursor-pointer flex-1 rounded-xl border border-border bg-white py-2.5 text-sm font-semibold text-foreground transition hover:bg-gray-50 disabled:opacity-50"
+                            className={`cursor-pointer ${showConfirm ? 'flex-1' : 'w-full'} rounded-xl border border-border bg-white py-2.5 text-sm font-semibold text-foreground transition hover:bg-gray-50 disabled:opacity-50`}
                         >
                             {cancelText}
                         </button>
 
-                        <button
-                            type="button"
-                            onClick={onConfirm}
-                            disabled={processing}
-                            className={`cursor-pointer flex-1 rounded-xl py-2.5 text-sm font-semibold text-white transition disabled:opacity-50 ${
-                                danger
-                                    ? "bg-red-600 hover:bg-red-500"
-                                    : "bg-cyan-700 hover:bg-cyan-600"
-                            }`}
-                        >
-                            {processing ? "Memproses..." : confirmText}
-                        </button>
+                        {showConfirm && (
+                            <button
+                                type="button"
+                                onClick={onConfirm}
+                                disabled={processing}
+                                className={`cursor-pointer flex-1 rounded-xl py-2.5 text-sm font-semibold text-white transition disabled:opacity-50 ${
+                                    danger
+                                        ? "bg-red-600 hover:bg-red-500"
+                                        : "bg-cyan-700 hover:bg-cyan-600"
+                                }`}
+                            >
+                                {processing ? "Memproses..." : confirmText}
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
