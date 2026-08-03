@@ -17,7 +17,7 @@ class StoreProgressUnitRequest extends FormRequest
     {
         return [
             'unit_id'          => ['required', 'exists:units,id'],
-            'progress_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'progress_percent' => ['required', 'integer', 'min:0', 'max:100'],
             'tanggal_update'   => ['required', 'date'],
             'status'           => ['required', 'string', 'in:NOT STARTED,ON PROGRESS,DONE'],
         ];
@@ -26,14 +26,14 @@ class StoreProgressUnitRequest extends FormRequest
     {
         $validator->after(function (Validator $validator) {
             $unitId = $this->input('unit_id');
-            $progressBaru = (float) $this->input('progress_percent');
+            $progressBaru = (int) $this->input('progress_percent');
 
             $terakhir = ProgressUnit::where('unit_id', $unitId)
                 ->orderByDesc('tanggal_update')
                 ->orderByDesc('id')
                 ->value('progress_percent');
 
-            if ($terakhir !== null && $progressBaru < (float) $terakhir) {
+            if ($terakhir !== null && $progressBaru < (int) $terakhir) {
                 $validator->errors()->add(
                     'progress_percent',
                     "Progress gak boleh turun (terakhir: {$terakhir}%)."

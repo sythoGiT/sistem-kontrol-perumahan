@@ -28,9 +28,20 @@ export default function StokGudangIndex() {
             <Head title="Stok Gudang" />
 
             <div className="space-y-6">
-                <div>
-                    <h1 className="text-xl font-bold">Stok Gudang</h1>
-                    <p className="text-sm text-muted-foreground">Daftar stok material di gudang.</p>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h1 className="text-xl font-bold">Stok Gudang</h1>
+                        <p className="text-sm text-muted-foreground">Daftar stok material di gudang.</p>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => window.history.back()}
+                        className="inline-flex items-center gap-2 self-start rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                        <ChevronLeft size={16} />
+                        Kembali
+                    </button>
                 </div>
 
                 <div className="rounded-2xl border border-border bg-white p-5">
@@ -53,7 +64,6 @@ export default function StokGudangIndex() {
                                 <option value={15}>15 / halaman</option>
                                 <option value={25}>25 / halaman</option>
                             </select>
-                            
                         </div>
                     </div>
 

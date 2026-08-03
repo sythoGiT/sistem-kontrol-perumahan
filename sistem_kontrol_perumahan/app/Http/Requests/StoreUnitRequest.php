@@ -26,10 +26,10 @@ class StoreUnitRequest extends FormRequest
 
         $this->merge($data);
     }
-
     public function rules(): array
     {
-        $unitId = $this->route('unit')?->id;
+        $unit = $this->route('unit');
+        $unitId = $unit?->id;
 
         return [
             'nama_unit' => [
@@ -47,11 +47,23 @@ class StoreUnitRequest extends FormRequest
                     }
                 },
             ],
-            'zona'          => ['required', 'string', 'max:2', 'regex:/^[A-Z0-9]+$/'],
-            'status'        => ['required', 'string', 'in:Aktif,Non-aktif'],
-            'tukang'        => ['required', 'string', 'max:100'],
-            'tanggal_mulai' => ['nullable', 'date'],
-            'keterangan'    => ['nullable', 'string'],
+            'zona'              => ['required', 'string', 'max:2', 'regex:/^[A-Z0-9]+$/'],
+            'status'            => ['required', 'string', 'in:Aktif,Non-aktif'],
+            'tukang'            => ['required', 'string', 'max:100'],
+            'tanggal_mulai'     => ['nullable', 'date'],
+            'keterangan'        => ['nullable', 'string'],
+            'master_standar_id' => [
+                'required',
+                'exists:master_standar_progress,id',
+                function ($attribute, $value, $fail) use ($unit) {
+                    if ($unit) {
+                        $lastProgress = $unit->latestProgress?->progress_percent ?? 0;
+                        if ($lastProgress > 0 && (int)$value !== (int)$unit->master_standar_id) {
+                            $fail('Standar tidak dapat diubah karena progres unit sudah berjalan.');
+                        }
+                    }
+                }
+            ],
         ];
     }
 

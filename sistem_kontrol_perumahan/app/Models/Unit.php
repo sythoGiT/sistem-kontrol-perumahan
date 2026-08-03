@@ -12,8 +12,13 @@ class Unit extends Model
     protected $table = 'units';
 
     protected $fillable = [
-        'nama_unit', 'zona', 'status', 'tukang', 'tanggal_mulai', 'keterangan',
+        'nama_unit', 'zona', 'status', 'tukang', 'tanggal_mulai', 'keterangan', 'master_standar_id'
     ];
+
+    public function masterStandar()
+    {
+        return $this->belongsTo(MasterStandarProgress::class, 'master_standar_id');
+    }
 
     protected $casts = [
         'tanggal_mulai' => 'date',
