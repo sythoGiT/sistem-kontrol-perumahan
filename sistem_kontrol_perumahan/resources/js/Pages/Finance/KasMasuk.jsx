@@ -18,6 +18,37 @@ function parseRibuan(value) {
     return value.replace(/\D/g, "");
 }
 
+// Harus persis sama dengan App\Models\AkunReferensi::TIPE_NERACA_MASUK /
+// StoreAkunReferensiRequest, supaya label & warnanya konsisten di semua halaman.
+const TIPE_NERACA_LABELS = {
+    modal: "Modal (setoran owner)",
+    pendapatan: "Pendapatan (termin klien, dll)",
+    beban: "Beban (upah, sewa, operasional)",
+    pembelian_aset: "Pembelian Aset (beli material)",
+    liabilitas: "Liabilitas (utang ke pihak ketiga)",
+};
+
+const TIPE_NERACA_STYLES = {
+    modal: "bg-violet-50 text-violet-700 border-violet-200",
+    pendapatan: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    beban: "bg-amber-50 text-amber-700 border-amber-200",
+    pembelian_aset: "bg-sky-50 text-sky-700 border-sky-200",
+    liabilitas: "bg-rose-50 text-rose-700 border-rose-200",
+};
+
+function TipeNeracaBadge({ tipeNeraca }) {
+    if (!tipeNeraca) return null;
+    return (
+        <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                TIPE_NERACA_STYLES[tipeNeraca] ?? "bg-slate-100 text-slate-600 border-slate-200"
+            }`}
+        >
+            {TIPE_NERACA_LABELS[tipeNeraca] ?? tipeNeraca}
+        </span>
+    );
+}
+
 export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions = [] }) {
     const [showForm, setShowForm] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
@@ -120,7 +151,7 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                             <thead>
                                 <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
                                     <th className="px-6 py-3">Tanggal</th>
-                                    <th className="px-6 py-3">Tahap</th>
+                                    <th className="px-6 py-3">Akun</th>
                                     <th className="px-6 py-3">Keterangan</th>
                                     <th className="px-6 py-3">Nominal</th>
                                     <th className="px-6 py-3">Dari</th>
@@ -246,9 +277,7 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                             </div>
 
                             <div>
-                                <label className="text-sm font-medium">
-                                    Tahap / Sumber Dana
-                                </label>
+                                <label className="text-sm font-medium">Akun</label>
                                 <select
                                     className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.akun_referensi_id}
@@ -259,9 +288,7 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                                         )
                                     }
                                 >
-                                    <option value="">
-                                        Pilih tahap / sumber dana
-                                    </option>
+                                    <option value="">Pilih akun / sumber dana</option>
                                     {akunOptions.map((akun) => (
                                         <option key={akun.id} value={akun.id}>
                                             {akun.nama_akun}
@@ -272,6 +299,18 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                                     <p className="text-xs text-red-500 mt-1">
                                         {errors.akun_referensi_id}
                                     </p>
+                                )}
+                                {data.akun_referensi_id && (
+                                    <div className="mt-2 flex items-center gap-2">
+                                        <span className="text-xs text-muted-foreground">Tipe Neraca:</span>
+                                        <TipeNeracaBadge
+                                            tipeNeraca={
+                                                akunOptions.find(
+                                                    (a) => String(a.id) === String(data.akun_referensi_id)
+                                                )?.tipe_neraca
+                                            }
+                                        />
+                                    </div>
                                 )}
                             </div>
 
