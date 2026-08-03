@@ -16,6 +16,14 @@ class AkunReferensiSeeder extends Seeder
             ['kode_akun' => '101', 'nama_akun' => 'Upah Tukang Harian', 'jenis' => 'keluar', 'kategori' => 'Operasional'],
             ['kode_akun' => '102', 'nama_akun' => 'Transportasi & BBM', 'jenis' => 'keluar', 'kategori' => 'Operasional'],
             ['kode_akun' => '103', 'nama_akun' => 'Biaya Administrasi', 'jenis' => 'keluar', 'kategori' => 'Operasional'],
+            [
+                'kode_akun'   => '104',
+                'nama_akun'   => 'Pembelian Material',
+                'jenis'       => 'keluar',
+                'kategori'    => 'Operasional',
+                'tipe_neraca' => 'pembelian_aset',
+                'tipe_akun'   => 'induk',
+            ],
         ];
 
         foreach ($data as $item) {

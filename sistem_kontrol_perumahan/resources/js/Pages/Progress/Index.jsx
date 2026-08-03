@@ -140,7 +140,7 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
                             Update Progress Unit
                         </h1>
                         <p className="text-sm text-slate-500">
-                            Input klaim progres lapangan, sistem otomatis
+                            Input klaim progres lapangan,
                             membandingkan dengan pemakaian material.
                         </p>
                     </div>
@@ -157,7 +157,7 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
                                         onClick={() =>
                                             setSelectedStatusFilter(null)
                                         }
-                                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                                        className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                                             filters.status === null
                                                 ? "bg-slate-900 text-white"
                                                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -176,7 +176,7 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
                                             : Number(e.target.value),
                                     )
                                 }
-                                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-600"
+                                className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-600"
                             >
                                 <option value={10}>10 / halaman</option>
                                 <option value={50}>50 / halaman</option>
@@ -363,7 +363,7 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
                                     }
                                     disabled={pagination.current_page === 1}
                                     title="Sebelumnya"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
+                                    className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
                                 >
                                     <ChevronLeft size={15} />
                                 </button>
@@ -378,7 +378,7 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
                                     }
                                     disabled={pagination.current_page === pagination.last_page}
                                     title="Selanjutnya"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
+                                    className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
                                 >
                                     <ChevronRight size={15} />
                                 </button>

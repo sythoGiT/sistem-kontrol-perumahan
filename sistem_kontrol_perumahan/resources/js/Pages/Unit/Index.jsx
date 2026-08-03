@@ -89,9 +89,9 @@ export default function UnitIndex({ units, masterStandards = [] }) {
         .filter((unit) => {
             const keyword = search.toLowerCase();
             const matchSearch =
-                unit.nama_unit.toLowerCase().includes(keyword) ||
-                unit.zona.toLowerCase().includes(keyword) ||
-                unit.tukang.toLowerCase().includes(keyword);
+                (unit.nama_unit || "").toLowerCase().includes(keyword) ||
+                (unit.zona || "").toLowerCase().includes(keyword) ||
+                (unit.tukang || "").toLowerCase().includes(keyword);
             const matchStatus = filterStatus === 'Semua' || unit.status === filterStatus;
 
             return matchSearch && matchStatus;
@@ -332,12 +332,6 @@ export default function UnitIndex({ units, masterStandards = [] }) {
                                     {selectedIds.length} unit dipilih
                                 </span>
                                 <div className="flex gap-2">
-                                    <button
-                                        onClick={clearSelection}
-                                        className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-slate-400"
-                                    >
-                                        Batal Pilih
-                                    </button>
                                     <button
                                         onClick={() => setBulkDeleteOpen(true)}
                                         className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600/90"
