@@ -1,22 +1,36 @@
 import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Calendar, Download } from "lucide-react";
 
 function formatRupiah(value) {
     return "Rp " + new Intl.NumberFormat("id-ID").format(Math.round(value ?? 0));
 }
 
 export default function Neraca({ neraca, perTanggal }) {
-    const [tanggal, setTanggal] = useState(perTanggal);
+    const [startDate, setStartDate] = useState(perTanggal);
+    const [endDate, setEndDate] = useState(perTanggal);
 
-    function handleDateChange(e) {
+    // Neraca adalah laporan per satu titik waktu, jadi yang benar-benar
+    // menentukan data adalah endDate (dikirim sebagai per_tanggal).
+    // startDate dipakai untuk label periode saja (mis. saat di-export PDF).
+    function handleEndDateChange(e) {
         const newDate = e.target.value;
-        setTanggal(newDate);
+        setEndDate(newDate);
         router.get(
             route("finance.neraca.index"),
             { per_tanggal: newDate },
             { preserveState: true, preserveScroll: true }
         );
+    }
+
+    function handleStartDateChange(e) {
+        setStartDate(e.target.value);
+    }
+
+    // Fungsi Export PDF (Menggunakan browser print dialog)
+    function handleExportPDF() {
+        window.print();
     }
 
     const aset = neraca?.aset ?? { kas_setara_kas: 0, persediaan_material: 0, total: 0 };
@@ -29,44 +43,56 @@ export default function Neraca({ neraca, perTanggal }) {
         <AuthenticatedLayout>
             <Head title="Neraca - Laporan Keuangan" />
 
-            <div className="space-y-6">
-                {/* Page Header */}
-                <div>
-                    <h1 className="text-2xl font-bold">Laporan Keuangan</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Cashflow, kinerja laba rugi, dan posisi neraca proyek
-                    </p>
-                </div>
+            <div className="space-y-4 print:bg-white">
+                {/* Page Header + Controls (satu baris, biar tidak makan tempat vertikal) */}
+                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 print:hidden">
+                    <div>
+                        <h1 className="text-2xl font-bold">Laporan Keuangan</h1>
+                        <p className="text-sm text-muted-foreground">
+                            Posisi keuangan proyek pada satu titik waktu tertentu
+                        </p>
+                    </div>
 
-                {/* Description + Controls */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <p className="text-sm text-muted-foreground">
-                        Posisi keuangan proyek pada satu titik waktu tertentu
-                    </p>
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                            <span className="text-xs text-muted-foreground">Per tanggal</span>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-md px-3 py-1.5 text-sm text-gray-700 shadow-sm focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+                            <Calendar size={16} className="text-gray-400" />
                             <input
                                 type="date"
-                                className="border-0 bg-transparent text-sm font-medium focus:outline-none focus:ring-0 p-0"
-                                value={tanggal}
-                                onChange={handleDateChange}
+                                value={startDate}
+                                onChange={handleStartDateChange}
+                                className="border-none bg-transparent p-0 text-sm focus:ring-0 text-gray-700 cursor-pointer"
+                                title="Tanggal Awal"
+                            />
+                            <span className="text-gray-400">-</span>
+                            <input
+                                type="date"
+                                value={endDate}
+                                onChange={handleEndDateChange}
+                                className="border-none bg-transparent p-0 text-sm focus:ring-0 text-gray-700 cursor-pointer"
+                                title="Per Tanggal"
                             />
                         </div>
-                        <button className="cursor-pointer flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-muted transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
+
+                        <button
+                            onClick={handleExportPDF}
+                            className="flex items-center gap-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+                        >
+                            <Download size={16} />
                             Export PDF
                         </button>
                     </div>
                 </div>
 
+                {/* Print-only header */}
+                <div className="hidden print:block text-center py-4 border-b border-gray-200">
+                    <h2 className="text-lg font-bold text-gray-800">SiteFlow — Neraca</h2>
+                    <p className="text-sm text-gray-500 mt-1">
+                        Periode: {new Date(startDate).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })} s/d {new Date(endDate).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })}
+                    </p>
+                </div>
+
                 {/* Summary Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 print:break-inside-avoid">
                     {/* Total Aset */}
                     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
                         <div className="flex items-center justify-between">
@@ -130,7 +156,7 @@ export default function Neraca({ neraca, perTanggal }) {
 
                 {/* Balance Check Banner */}
                 <div
-                    className={`flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-medium ${
+                    className={`flex items-center gap-2 rounded-2xl border px-5 py-3 text-sm font-medium print:break-inside-avoid ${
                         isBalanced
                             ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                             : "border-red-200 bg-red-50 text-red-700"
@@ -151,7 +177,7 @@ export default function Neraca({ neraca, perTanggal }) {
                 </div>
 
                 {/* Detail Sections */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 print:break-inside-avoid">
                     {/* LEFT: ASET */}
                     <div className="rounded-2xl border border-border bg-card shadow-sm">
                         <div className="border-b border-border px-6 py-3">
@@ -281,7 +307,7 @@ export default function Neraca({ neraca, perTanggal }) {
                 </div>
 
                 {/* Sync info footer */}
-                <div className="flex justify-end">
+                <div className="flex justify-end print:hidden">
                     <p className="text-xs text-muted-foreground italic">
                         Sinkron otomatis · baca saja
                     </p>
