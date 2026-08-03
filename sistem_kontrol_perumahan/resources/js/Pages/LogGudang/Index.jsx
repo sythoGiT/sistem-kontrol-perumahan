@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { Head, useForm, router, usePage } from "@inertiajs/react";
 import { Plus, Edit3, Trash2, X, History, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
@@ -25,13 +25,13 @@ export default function LogGudangIndex({
     stok,
     canEdit,
     tab: initialTab,
+    filters,
 }) {
     const { auth } = usePage().props;
     const userRole = auth?.user?.roles?.[0] ?? "";
 
-
     const [tab, setTab] = useState(initialTab ?? "masuk");
-    const [search, setSearch] = useState("");
+    const [search, setSearch] = useState(filters?.search ?? "");
     const [modalOpen, setModalOpen] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
@@ -40,7 +40,6 @@ export default function LogGudangIndex({
     const [qtyMode, setQtyMode] = useState("total"); // "total" | "per_unit"
     const [qtyInputRaw, setQtyInputRaw] = useState("");
     const [unitRows, setUnitRows] = useState([""]); // array of unit_id string, default 1 slot kosong
-
 
     const [stokQuery, setStokQuery] = useState("");
     const [stokVisible, setStokVisible] = useState(5);
@@ -51,10 +50,25 @@ export default function LogGudangIndex({
     const [historyData, setHistoryData] = useState([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
 
+    // Mencegah request router.get saat komponen pertama kali mount
+    const isFirstRun = useRef(true);
+
     useEffect(() => {
+        if (isFirstRun.current) {
+            isFirstRun.current = false;
+            return;
+        }
+
         const timer = setTimeout(() => {
-            // search difilter di client-side, tidak perlu reload server
+            const pageParam = tab === "masuk" ? "masuk_page" : "keluar_page";
+            try { console.debug('LogGudang search effect', { tab, search, pageParam }); } catch (e) {}
+            router.get(
+                route("gudang.index"), // Sesuaikan nama route jika berbeda (misal: gudang.index)
+                { tab, search, [pageParam]: 1 },
+                { preserveState: true, preserveScroll: true, only: [tab] }
+            );
         }, 400);
+
         return () => clearTimeout(timer);
     }, [search]);
 
@@ -112,8 +126,7 @@ export default function LogGudangIndex({
     );
     const selectedUnitIds = unitRows.filter((id) => id !== "");
 
-    // Log Keluar (tambah, multi-unit): qty yg dikirim ke backend selalu "total barang",
-    // dihitung dari mode toggle (total langsung, atau per-unit x jumlah unit terpilih).
+    // Log Keluar (tambah, multi-unit): qty yg dikirim ke backend selalu "total barang"
     useEffect(() => {
         if (tab !== "keluar" || editTarget) return;
         const raw = Number(qtyInputRaw) || 0;
@@ -122,7 +135,7 @@ export default function LogGudangIndex({
         keluarForm.setData("qty", totalQty);
     }, [tab, editTarget, qtyInputRaw, qtyMode, selectedUnitIds]);
 
-    // Log Keluar: saat material dipilih, harga otomatis ambil dari rata-rata bergerak (moving average) stok material tsb.
+    // Log Keluar: saat material dipilih, harga otomatis ambil dari moving average
     useEffect(() => {
         if (tab !== "keluar") return;
         if (!selectedMaterial) return;
@@ -131,29 +144,22 @@ export default function LogGudangIndex({
         keluarForm.setData("satuan", selectedMaterial.satuan ?? "");
     }, [tab, selectedMaterial?.id]);
 
-    // Total Harga (masuk) otomatis = qty x harga_satuan.
+    // Total Harga (masuk) otomatis = qty x harga_satuan
     useEffect(() => {
         const qty = Number(masukForm.data.qty) || 0;
         const harga = Number(masukForm.data.harga_satuan) || 0;
         masukForm.setData("total_harga", qty * harga);
     }, [masukForm.data.qty, masukForm.data.harga_satuan]);
 
-    // Total (keluar) otomatis = qty x harga.
+    // Total (keluar) otomatis = qty x harga
     useEffect(() => {
         const qty = Number(keluarForm.data.qty) || 0;
         const harga = Number(keluarForm.data.harga) || 0;
         keluarForm.setData("total", qty * harga);
     }, [keluarForm.data.qty, keluarForm.data.harga]);
 
-    const paginatedMasuk = useMemo(
-        () =>
-            (masuk?.data ?? []).filter((r) =>
-                `${r.supplier} ${r.material?.nama_material}`
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
-            ),
-        [masuk, search],
-    );
+    // Data diambil langsung dari hasil paginasi server-side
+    const paginatedMasuk = masuk?.data ?? [];
 
     const materialsTersedia = useMemo(() => {
         if (tab !== "keluar") return materials;
@@ -161,33 +167,26 @@ export default function LogGudangIndex({
         return materials.filter((m) => (stokMap.get(m.id) ?? 0) > 0);
     }, [materials, stok, tab]);
 
-    const paginatedKeluar = useMemo(
-        () =>
-            (keluar?.data ?? []).filter((r) =>
-                `${r.unit?.nama_unit ?? ""} ${r.material?.nama_material}`
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
-            ),
-        [keluar, search],
-    );
-function gotoPage(jenis, page) {
-    const paramName = jenis === "masuk" ? "masuk_page" : "keluar_page";
-    router.get(
-        route("gudang.index"),
-        { [paramName]: page },
-        { preserveState: true, preserveScroll: true, only: ["masuk", "keluar"] }
-    );
-}
+    const paginatedKeluar = keluar?.data ?? [];
 
-function goToTab(t) {
-    setTab(t);
-    router.get(
-        route("gudang.index"),
-        { tab: t },
-        { preserveState: true, preserveScroll: true, only: ["masuk", "keluar"] }
-    );
-}
+    function gotoPage(jenis, page) {
+        const paramName = jenis === "masuk" ? "masuk_page" : "keluar_page";
+        router.get(
+            route("gudang.index"),
+            { tab, search, [paramName]: page },
+            { preserveState: true, preserveScroll: true, only: [jenis] }
+        );
+    }
 
+    function goToTab(t) {
+        setTab(t);
+        const pageParam = t === "masuk" ? "masuk_page" : "keluar_page";
+        router.get(
+            route("gudang.index"),
+            { tab: t, search, [pageParam]: 1 },
+            { preserveState: true, preserveScroll: true, only: [t] }
+        );
+    }
 
     function openAdd() {
         setEditTarget(null);
@@ -197,8 +196,6 @@ function goToTab(t) {
         setUnitRows([""]);
         setModalOpen(true);
     }
-
-
 
     function openEdit(row) {
         setEditTarget(row);
@@ -286,7 +283,7 @@ function goToTab(t) {
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <SectionHeader
                         title="Log Transaksi Gudang"
-                        sub="Masuk dari supplier � Keluar ke unit � stok otomatis terbarui."
+                        sub="Masuk dari supplier – Keluar ke unit – stok otomatis terbarui."
                     />
                     <div className="flex flex-wrap gap-2">
                         {userRole === "Super Admin" && (
@@ -305,7 +302,6 @@ function goToTab(t) {
                                     goToTab(t);
                                     setModalOpen(false);
                                     setDeleteTarget(null);
-                                    setSearch("");
                                 }}
                                 className={`cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold transition ${
                                     tab === t
@@ -787,8 +783,8 @@ function goToTab(t) {
                                 const barColor = s.is_warning
                                     ? "bg-red-500"
                                     : pct > 50
-                                      ? "bg-emerald-500"
-                                      : "bg-amber-400";
+                                    ? "bg-emerald-500"
+                                    : "bg-amber-400";
                                 return (
                                     <div
                                         key={s.material_id}
@@ -828,7 +824,9 @@ function goToTab(t) {
                             ).length > stokVisible && (
                                 <button
                                     type="button"
-                                    onClick={() => router.visit(route('stok.index'))}
+                                    onClick={() =>
+                                        router.visit(route("stok.index"))
+                                    }
                                     className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-secondary"
                                 >
                                     Tampilkan lainnya
@@ -1410,11 +1408,9 @@ function Field({ label, value, onChange, placeholder, error, type = "text" }) {
     );
 }
 
-// Input Rupiah: tampilan terformat "Rp 1.250.000", value yang dikirim ke form tetap angka mentah (string digit).
-function CurrencyField({ label, value, onChange, error, readOnly = false, }) {
+function CurrencyField({ label, value, onChange, error, readOnly = false }) {
     function handleChange(e) {
         if (readOnly) return;
-
         const digits = e.target.value.replace(/\D/g, "");
         onChange?.(digits);
     }
@@ -1440,8 +1436,9 @@ function CurrencyField({ label, value, onChange, error, readOnly = false, }) {
                     onChange={handleChange}
                     readOnly={readOnly}
                     placeholder="0"
-                    className={`w-full rounded-xl border border-border py-2.5 pl-9 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 ${readOnly ? "bg-secondary" : "bg-input-background"
-                        }`}
+                    className={`w-full rounded-xl border border-border py-2.5 pl-9 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 ${
+                        readOnly ? "bg-secondary" : "bg-input-background"
+                    }`}
                 />
             </div>
             {error && (

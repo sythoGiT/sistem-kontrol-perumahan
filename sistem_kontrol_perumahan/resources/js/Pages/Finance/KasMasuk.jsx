@@ -1,12 +1,12 @@
-import { Head, useForm } from "@inertiajs/react";
+import { Head, useForm, router } from "@inertiajs/react";
 import { useState } from "react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Edit3, Trash2 } from "lucide-react";
 
 function formatRupiah(value) {
     return "Rp " + new Intl.NumberFormat("id-ID").format(value ?? 0);
 }
 
-// tambahan baru:
 function formatRibuan(value) {
     if (value === "" || value === null || value === undefined) return "";
     const angka = String(value).replace(/\D/g, ""); 
@@ -20,8 +20,10 @@ function parseRibuan(value) {
 
 export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions = [] }) {
     const [showForm, setShowForm] = useState(false);
+    const [editingItem, setEditingItem] = useState(null);
+    const [deletingItem, setDeletingItem] = useState(null);
 
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
         tanggal: "",
         akun_referensi_id: "",
         keterangan: "",
@@ -30,19 +32,52 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
         untuk: "Kas Proyek SiteFlow",
     });
 
-    function submit(e) {
-        e.preventDefault();
-        post(route("finance.kas-masuk.store"), {
-            onSuccess: () => {
-                reset();
-                setShowForm(false);
-            },
+    function openCreateForm() {
+        setEditingItem(null);
+        reset();
+        clearErrors();
+        setShowForm(true);
+    }
+
+    function openEditForm(item) {
+        setEditingItem(item);
+        clearErrors();
+        setData({
+            tanggal: item.tanggal ? item.tanggal.substring(0, 10) : "",
+            akun_referensi_id: item.akun_referensi_id || "",
+            keterangan: item.keterangan || "",
+            nominal: item.nominal || "",
+            dari: item.dari || "",
+            untuk: item.untuk || "",
         });
+        setShowForm(true);
     }
 
     function closeForm() {
         setShowForm(false);
+        setEditingItem(null);
         reset();
+        clearErrors();
+    }
+
+    function submit(e) {
+        e.preventDefault();
+        if (editingItem) {
+            put(route("finance.kas-masuk.update", editingItem.id), {
+                onSuccess: () => closeForm(),
+            });
+        } else {
+            post(route("finance.kas-masuk.store"), {
+                onSuccess: () => closeForm(),
+            });
+        }
+    }
+
+    function handleDelete() {
+        if (!deletingItem) return;
+        router.delete(route("finance.kas-masuk.destroy", deletingItem.id), {
+            onSuccess: () => setDeletingItem(null),
+        });
     }
 
     return (
@@ -61,7 +96,9 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                     <p className="text-xs font-medium uppercase text-muted-foreground">
                         Total kas masuk bulan ini
                     </p>
-                    <p className="mt-2 text-2xl font-bold">{formatRupiah(totalBulanIni)}</p>
+                    <p className="mt-2 text-2xl font-bold">
+                        {formatRupiah(totalBulanIni)}
+                    </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                         {kasMasuk.length} jurnal kas masuk
                     </p>
@@ -71,8 +108,8 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                     <div className="flex items-center justify-between p-6 pb-4">
                         <h2 className="text-lg font-bold">Jurnal Kas Masuk</h2>
                         <button
-                            onClick={() => setShowForm(true)}
-                            className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                            onClick={openCreateForm}
+                            className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
                         >
                             + Catat Kas Masuk
                         </button>
@@ -89,35 +126,70 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                                     <th className="px-6 py-3">Dari</th>
                                     <th className="px-6 py-3">Untuk</th>
                                     <th className="px-6 py-3">Minggu ke-</th>
+                                    <th className="px-6 py-3 text-right">
+                                        Aksi
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {kasMasuk.map((item) => (
-                                    <tr key={item.id} className="border-b border-border last:border-0">
-                                        <td className="px-6 py-4">
-                                            {new Date(item.tanggal).toLocaleDateString("id-ID", {
+                                    <tr
+                                        key={item.id}
+                                        className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
+                                    >
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            {new Date(
+                                                item.tanggal,
+                                            ).toLocaleDateString("id-ID", {
                                                 day: "2-digit",
                                                 month: "long",
                                                 year: "numeric",
                                             })}
                                         </td>
-                                        <td className="px-6 py-4 font-medium">
+                                        <td className="px-6 py-4 font-medium whitespace-nowrap">
                                             {item.akun_referensi?.nama_akun}
                                         </td>
-                                        <td className="px-6 py-4 text-muted-foreground">
-                                            {item.keterangan}
+                                        <td className="px-6 py-4 text-muted-foreground min-w-[200px]">
+                                            {item.keterangan || "-"}
                                         </td>
-                                        <td className="px-6 py-4 font-semibold text-emerald-600">
+                                        <td className="px-6 py-4 font-semibold text-emerald-600 whitespace-nowrap">
                                             {formatRupiah(item.nominal)}
                                         </td>
-                                        <td className="px-6 py-4">{item.dari}</td>
-                                        <td className="px-6 py-4">{item.untuk}</td>
-                                        <td className="px-6 py-4">Minggu ke-{item.minggu_ke}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            {item.dari}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            {item.untuk}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            Minggu ke-{item.minggu_ke}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                                            <div className="flex justify-end gap-3 text-muted-foreground">
+                                                <Edit3
+                                                    size={16}
+                                                    className="cursor-pointer hover:text-primary transition-colors"
+                                                    onClick={() =>
+                                                        openEditForm(item)
+                                                    }
+                                                />
+                                                <Trash2
+                                                    size={16}
+                                                    className="cursor-pointer hover:text-red-500 transition-colors"
+                                                    onClick={() =>
+                                                        setDeletingItem(item)
+                                                    }
+                                                />
+                                            </div>
+                                        </td>
                                     </tr>
                                 ))}
                                 {kasMasuk.length === 0 && (
                                     <tr>
-                                        <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">
+                                        <td
+                                            colSpan={8}
+                                            className="px-6 py-8 text-center text-muted-foreground"
+                                        >
                                             Belum ada jurnal kas masuk.
                                         </td>
                                     </tr>
@@ -128,7 +200,7 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                 </div>
             </div>
 
-            {/* MODAL POPUP + BLUR BACKDROP */}
+            {/* MODAL FORM: TAMBAH / EDIT */}
             {showForm && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                     {/* backdrop */}
@@ -140,32 +212,56 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                     {/* modal content */}
                     <div className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-lg">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-lg font-bold">Catat Kas Masuk</h2>
-                            <button onClick={closeForm} className="cursor-pointer text-muted-foreground">
+                            <h2 className="text-lg font-bold">
+                                {editingItem
+                                    ? "Edit Kas Masuk"
+                                    : "Catat Kas Masuk"}
+                            </h2>
+                            <button
+                                onClick={closeForm}
+                                className="cursor-pointer rounded-full p-2 hover:bg-muted text-muted-foreground transition-colors"
+                            >
                                 ✕
                             </button>
                         </div>
 
                         <form onSubmit={submit} className="mt-4 space-y-4">
                             <div>
-                                <label className="text-sm font-medium">Tanggal</label>
+                                <label className="text-sm font-medium">
+                                    Tanggal
+                                </label>
                                 <input
                                     type="date"
-                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2"
+                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.tanggal}
-                                    onChange={(e) => setData("tanggal", e.target.value)}
+                                    onChange={(e) =>
+                                        setData("tanggal", e.target.value)
+                                    }
                                 />
-                                {errors.tanggal && <p className="text-xs text-red-500">{errors.tanggal}</p>}
+                                {errors.tanggal && (
+                                    <p className="text-xs text-red-500 mt-1">
+                                        {errors.tanggal}
+                                    </p>
+                                )}
                             </div>
 
                             <div>
-                                <label className="text-sm font-medium">Tahap</label>
+                                <label className="text-sm font-medium">
+                                    Tahap / Sumber Dana
+                                </label>
                                 <select
-                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2"
+                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.akun_referensi_id}
-                                    onChange={(e) => setData("akun_referensi_id", e.target.value)}
+                                    onChange={(e) =>
+                                        setData(
+                                            "akun_referensi_id",
+                                            e.target.value,
+                                        )
+                                    }
                                 >
-                                    <option value="">Termin / sumber dana</option>
+                                    <option value="">
+                                        Pilih tahap / sumber dana
+                                    </option>
                                     {akunOptions.map((akun) => (
                                         <option key={akun.id} value={akun.id}>
                                             {akun.nama_akun}
@@ -173,76 +269,159 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                                     ))}
                                 </select>
                                 {errors.akun_referensi_id && (
-                                    <p className="text-xs text-red-500">{errors.akun_referensi_id}</p>
+                                    <p className="text-xs text-red-500 mt-1">
+                                        {errors.akun_referensi_id}
+                                    </p>
                                 )}
                             </div>
 
                             <div>
-                                <label className="text-sm font-medium">Keterangan</label>
+                                <label className="text-sm font-medium">
+                                    Keterangan{" "}
+                                    <span className="text-xs text-muted-foreground font-normal">
+                                        (Opsional)
+                                    </span>
+                                </label>
                                 <textarea
                                     rows={3}
-                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2"
+                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.keterangan}
-                                    onChange={(e) => setData("keterangan", e.target.value)}
+                                    onChange={(e) =>
+                                        setData("keterangan", e.target.value)
+                                    }
+                                    placeholder="Tulis detail jika diperlukan..."
                                 />
+                                {errors.keterangan && (
+                                    <p className="text-xs text-red-500 mt-1">
+                                        {errors.keterangan}
+                                    </p>
+                                )}
                             </div>
 
                             <div>
-    <label className="text-sm font-medium">Nominal</label>
-    <div className="relative mt-1">
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            Rp
-        </span>
-        <input
-            type="text"
-            inputMode="numeric"
-            placeholder="0"
-            className="w-full rounded-xl border border-border py-2 pl-9 pr-3"
-            value={formatRibuan(data.nominal)}
-            onChange={(e) => setData("nominal", parseRibuan(e.target.value))}
-        />
-    </div>
-    {errors.nominal && <p className="text-xs text-red-500">{errors.nominal}</p>}
-</div>
+                                <label className="text-sm font-medium">
+                                    Nominal
+                                </label>
+                                <div className="relative mt-1">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                                        Rp
+                                    </span>
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        placeholder="0"
+                                        className="w-full rounded-xl border border-border py-2 pl-9 pr-3 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                                        value={formatRibuan(data.nominal)}
+                                        onChange={(e) =>
+                                            setData(
+                                                "nominal",
+                                                parseRibuan(e.target.value),
+                                            )
+                                        }
+                                    />
+                                </div>
+                                {errors.nominal && (
+                                    <p className="text-xs text-red-500 mt-1">
+                                        {errors.nominal}
+                                    </p>
+                                )}
+                            </div>
 
                             <div>
-                                <label className="text-sm font-medium">Dari</label>
+                                <label className="text-sm font-medium">
+                                    Dari
+                                </label>
                                 <input
                                     type="text"
-                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2"
+                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.dari}
-                                    onChange={(e) => setData("dari", e.target.value)}
+                                    onChange={(e) =>
+                                        setData("dari", e.target.value)
+                                    }
+                                    placeholder="Contoh: Owner / Investor"
                                 />
-                                {errors.dari && <p className="text-xs text-red-500">{errors.dari}</p>}
+                                {errors.dari && (
+                                    <p className="text-xs text-red-500 mt-1">
+                                        {errors.dari}
+                                    </p>
+                                )}
                             </div>
 
                             <div>
-                                <label className="text-sm font-medium">Untuk</label>
+                                <label className="text-sm font-medium">
+                                    Untuk
+                                </label>
                                 <input
                                     type="text"
-                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2"
+                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.untuk}
-                                    onChange={(e) => setData("untuk", e.target.value)}
+                                    onChange={(e) =>
+                                        setData("untuk", e.target.value)
+                                    }
                                 />
+                                {errors.untuk && (
+                                    <p className="text-xs text-red-500 mt-1">
+                                        {errors.untuk}
+                                    </p>
+                                )}
                             </div>
 
-                            <div className="flex justify-end gap-2">
+                            <div className="flex justify-end gap-2 pt-2">
                                 <button
                                     type="button"
                                     onClick={closeForm}
-                                    className="cursor-pointer rounded-xl border border-border px-4 py-2 text-sm font-medium"
+                                    className="cursor-pointer rounded-xl border border-border bg-card hover:bg-muted px-4 py-2 text-sm font-medium transition-colors"
                                 >
                                     Batal
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="cursor-pointer rounded-xl bg-primary px-6 py-2 text-sm font-medium text-primary-foreground"
+                                    className="cursor-pointer rounded-xl bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-70"
                                 >
-                                    ✓ Simpan Jurnal
+                                    {processing ? "Menyimpan..." : "✓ Simpan"}
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* MODAL KONFIRMASI HAPUS */}
+            {deletingItem && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                    <div
+                        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                        onClick={() => setDeletingItem(null)}
+                    />
+                    <div className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-lg text-center">
+                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
+                            <span className="text-xl text-red-600">!</span>
+                        </div>
+                        <h3 className="text-lg font-bold">Hapus Kas Masuk?</h3>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            Apakah Anda yakin ingin menghapus catatan kas masuk
+                            sebesar{" "}
+                            <span className="font-bold text-foreground">
+                                {formatRupiah(deletingItem.nominal)}
+                            </span>
+                            ? Data yang sudah dihapus tidak dapat dikembalikan.
+                        </p>
+
+                        <div className="mt-6 flex justify-center gap-3">
+                            <button
+                                onClick={() => setDeletingItem(null)}
+                                className="rounded-xl border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                onClick={handleDelete}
+                                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors"
+                            >
+                                Ya, Hapus Data
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

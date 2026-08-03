@@ -26,6 +26,7 @@ class LogGudangController extends Controller
         $isSuperAdmin = Auth::user()?->hasRole('Super Admin') ?? false;
         $canEdit = Auth::user()?->hasAnyRole(['Super Admin', 'Admin']) ?? false;
         $tab = $request->get('tab', 'masuk');
+        $search = $request->get('search', ''); // Tangkap parameter search
 
         $mapRow = function ($log) use ($isSuperAdmin) {
             $row = $log->toArray();
@@ -47,16 +48,38 @@ class LogGudangController extends Controller
             return $row;
         };
 
-        // Bangun query log masuk/keluar berdasarkan tipe, dipakai lewat
-        // Inertia::lazy() supaya tab yang tidak sedang aktif tidak ikut
-        // di-query saat request pertama (lazy props).
-        $buildLog = function (string $type) use ($request, $isSuperAdmin, $mapRow) {
+        // Bangun query log masuk/keluar dengan dukungan pencarian server-side
+        $buildLog = function (string $type) use ($request, $isSuperAdmin, $mapRow, $search) {
             if ($type === 'masuk') {
                 $query = LogMasukGudang::with('material');
                 $pageParam = 'masuk_page';
+
+                // Filter server-side untuk Log Masuk (berdasarkan supplier atau nama/kode material)
+                if ($search) {
+                    $query->where(function ($q) use ($search) {
+                        $q->where('supplier', 'ilike', "%{$search}%")
+                          ->orWhereHas('material', function ($matQuery) use ($search) {
+                              $matQuery->where('nama_material', 'ilike', "%{$search}%")
+                                       ->orWhere('kode_material', 'ilike', "%{$search}%");
+                          });
+                    });
+                }
             } else {
                 $query = LogKeluarHarian::with(['material', 'unit']);
                 $pageParam = 'keluar_page';
+
+                // Filter server-side untuk Log Keluar (berdasarkan nama unit atau nama/kode material)
+                if ($search) {
+                    $query->where(function ($q) use ($search) {
+                        $q->whereHas('unit', function ($unitQuery) use ($search) {
+                              $unitQuery->where('nama_unit', 'ilike', "%{$search}%");
+                          })
+                          ->orWhereHas('material', function ($matQuery) use ($search) {
+                              $matQuery->where('nama_material', 'ilike', "%{$search}%")
+                                       ->orWhere('kode_material', 'ilike', "%{$search}%");
+                          });
+                    });
+                }
             }
 
             if ($isSuperAdmin) {
@@ -64,7 +87,9 @@ class LogGudangController extends Controller
             }
 
             return $query->orderByDesc('tanggal')
+                ->orderByDesc('id')
                 ->paginate(10, ['*'], $pageParam, $request->integer($pageParam, 1))
+                ->withQueryString() // Mempertahankan query string (search & tab) saat pindah halaman
                 ->through($mapRow);
         };
 
@@ -75,7 +100,7 @@ class LogGudangController extends Controller
             'keluar' => $tab === 'keluar'
                 ? fn () => $buildLog('keluar')
                 : Inertia::lazy(fn () => $buildLog('keluar')),
-           'materials' => fn () => (function () use ($stokService) {
+            'materials' => fn () => (function () use ($stokService) {
                 $movingAvg = $stokService->hitungMovingAverage(); // panggil SEKALI di luar loop
 
                 return Material::orderBy('nama_material')
@@ -96,6 +121,9 @@ class LogGudangController extends Controller
             'stok'    => fn () => $stokService->stokSemuaMaterial(),
             'canEdit' => $canEdit,
             'tab'     => $tab,
+            'filters' => [
+                'search' => $search, // Kirimkan kembali nilai filter pencarian ke frontend
+            ],
         ]);
     }
 
@@ -119,12 +147,8 @@ class LogGudangController extends Controller
         }
 
         if ($sortBy === 'stok') {
-            // log incoming params for debugging client issues
             Log::debug('stokIndex params', ['q' => $q, 'sortBy' => $sortBy, 'sortDir' => $sortDir, 'perPage' => $perPage, 'page' => $request->get('page')]);
-            // order by computed stock (masuk - keluar) via correlated subqueries
-            // NOTE: table names are singular as defined in models: log_masuk_gudang, log_keluar_harian
             $orderExpr = "(COALESCE((SELECT SUM(qty) FROM log_masuk_gudang WHERE material_id = materials.id),0) - COALESCE((SELECT SUM(qty) FROM log_keluar_harian WHERE material_id = materials.id),0)) " . ($sortDir === 'asc' ? 'asc' : 'desc');
-            // apply computed stock ordering and a deterministic secondary ordering by name
             $query->orderByRaw($orderExpr)->orderBy('nama_material', 'asc');
         } else {
             $query->orderBy('nama_material', $sortDir);
@@ -156,7 +180,6 @@ class LogGudangController extends Controller
             ];
         });
 
-        // replace the paginator collection with our mapped items
         $materials->setCollection($mapped);
 
         return Inertia::render('StokGudang/Index', [
@@ -222,19 +245,16 @@ class LogGudangController extends Controller
                     $oldVal = $h->data_lama[$key] ?? null;
                     $newVal = $h->data_baru[$key] ?? null;
 
-                    // Normalisasi null & string kosong
                     $oldValClean = ($oldVal === null || $oldVal === '') ? null : $oldVal;
                     $newValClean = ($newVal === null || $newVal === '') ? null : $newVal;
                     if ($oldValClean === $newValClean) continue;
 
-                    // Bandingkan tanggal (hanya format YYYY-MM-DD)
                     if ($key === 'tanggal') {
                         $oldDate = $oldVal ? substr($oldVal, 0, 10) : null;
                         $newDate = $newVal ? substr($newVal, 0, 10) : null;
                         if ($oldDate === $newDate) continue;
                     }
 
-                    // Bandingkan numerik
                     if (is_numeric($oldVal) && is_numeric($newVal)) {
                         if (floatval($oldVal) === floatval($newVal)) continue;
                     } else {
