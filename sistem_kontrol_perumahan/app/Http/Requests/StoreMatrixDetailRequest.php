@@ -13,8 +13,10 @@ class StoreMatrixDetailRequest extends FormRequest
 
     public function rules(): array
     {
+        $isUpdate = !is_null($this->route('detail'));
+
         return [
-            'material_id' => ['required', 'exists:materials,id'],
+            'material_id' => [$isUpdate ? 'sometimes' : 'required', 'exists:materials,id'],
             'qty_standar' => ['required', 'numeric', 'min:0'],
         ];
     }

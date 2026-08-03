@@ -286,7 +286,7 @@ function goToTab(t) {
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <SectionHeader
                         title="Log Transaksi Gudang"
-                        sub="Masuk dari supplier � Keluar ke unit � stok otomatis terbarui."
+                        sub="Masuk dari supplier - Keluar ke unit - stok otomatis terbarui."
                     />
                     <div className="flex flex-wrap gap-2">
                         {userRole === "Super Admin" && (
