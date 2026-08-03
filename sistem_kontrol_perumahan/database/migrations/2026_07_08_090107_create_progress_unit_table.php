@@ -24,7 +24,11 @@ return new class extends Migration
             $table->date('tanggal_update')->nullable();
 
             // Status progress (e.g. 'Berjalan', 'Selesai')
-            $table->string('status')->nullable();
+            $table->enum('status', [
+                'NOT STARTED',
+                'ON PROGRESS',
+                'DONE'
+            ])->default('NOT STARTED');
 
             // Info material (ditambahkan via migration 2026_07_14, digabung di sini)
             $table->string('status_material')->nullable();
@@ -32,18 +36,20 @@ return new class extends Migration
 
             // Relasi ke user yang mengupdate
             $table->foreignId('updated_by')
-                  ->nullable()
-                  ->constrained('users')
-                  ->nullOnDelete();
+                ->constrained('users')
+                ->cascadeOnUpdate()
+                ->restrictOnDelete();
 
             $table->timestamps();
+
+            $table->index(['unit_id', 'tanggal_update']);
+            $table->index('status');
+            $table->index('updated_by');
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('progress_unit');
-    }
         Schema::dropIfExists('progress_unit');
     }
 };

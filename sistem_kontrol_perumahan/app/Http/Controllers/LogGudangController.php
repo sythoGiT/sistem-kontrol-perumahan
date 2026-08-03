@@ -28,28 +28,41 @@ class LogGudangController extends Controller
         $tab = $request->get('tab', 'masuk');
         $search = $request->get('search', ''); // Tangkap parameter search
 
-        $mapRow = function ($log) use ($isSuperAdmin) {
+        $currentUserId = Auth::id();
+        $tipeLogMap = ['masuk' => 'masuk', 'keluar' => 'keluar'];
+
+        $mapRow = function ($log) use ($isSuperAdmin, $currentUserId) {
             $row = $log->toArray();
 
             if ($isSuperAdmin) {
                 $latestHistory = $log->histories->first();
+
+                // Cari history penghapusan (action=delete) untuk tahu siapa yang menghapus
+                $deleteHistory = $log->deleted_at
+                    ? $log->histories->where('action', 'delete')->first()
+                    : null;
+
+                $deletedByUserId = $deleteHistory?->user_id;
+
                 $row['row_status'] = $log->deleted_at
                     ? 'deleted'
                     : ($latestHistory && $latestHistory->action === 'update' ? 'edited' : null);
                 $row['row_status_label'] = $row['row_status'] === 'deleted'
                     ? 'Dihapus'
                     : ($row['row_status'] === 'edited' ? 'Diedit' : null);
-                $row['row_status_by'] = optional($latestHistory->user)->name;
-                $row['row_status_at'] = optional($latestHistory->created_at)
-                    ? optional($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
+                $row['row_status_by'] = optional($latestHistory?->user)->name;
+                $row['row_status_at'] = optional($latestHistory?->created_at)
+                    ? optional($latestHistory?->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
                     : null;
+                // Flag: apakah record ini dihapus oleh Super Admin yang sedang login
+                $row['deleted_by_me'] = $log->deleted_at && $deletedByUserId === $currentUserId;
             }
 
             return $row;
         };
 
         // Bangun query log masuk/keluar dengan dukungan pencarian server-side
-        $buildLog = function (string $type) use ($request, $isSuperAdmin, $mapRow, $search) {
+        $buildLog = function (string $type) use ($request, $isSuperAdmin, $mapRow, $search, $currentUserId) {
             if ($type === 'masuk') {
                 $query = LogMasukGudang::with('material');
                 $pageParam = 'masuk_page';
@@ -64,6 +77,8 @@ class LogGudangController extends Controller
                           });
                     });
                 }
+
+                $tipeLog = 'masuk';
             } else {
                 $query = LogKeluarHarian::with(['material', 'unit']);
                 $pageParam = 'keluar_page';
@@ -80,10 +95,40 @@ class LogGudangController extends Controller
                           });
                     });
                 }
+
+                $tipeLog = 'keluar';
             }
 
             if ($isSuperAdmin) {
                 $query = $query->withTrashed()->with('latestHistory.user');
+
+                // Sembunyikan record yang dihapus oleh diri sendiri (Super Admin yang login).
+                // Record dihapus oleh orang lain tetap ditampilkan dengan pemberitahuan.
+                $query->where(function ($q) use ($currentUserId, $tipeLog) {
+                    $q->whereNull('deleted_at') // Tampilkan record yang tidak dihapus
+                      ->orWhereNull( // Atau yang dihapus tapi BUKAN oleh user yang sedang login
+                          DB::raw("(
+                              SELECT user_id FROM log_gudang_histories
+                              WHERE log_id = " . ($tipeLog === 'masuk' ? 'log_masuk_gudang' : 'log_keluar_harian') . ".id
+                                AND tipe_log = '{$tipeLog}'
+                                AND action = 'delete'
+                              ORDER BY created_at DESC
+                              LIMIT 1
+                          )")
+                      )
+                      ->orWhere( // Atau yang dihapus oleh orang lain (bukan current user)
+                          DB::raw("(
+                              SELECT user_id FROM log_gudang_histories
+                              WHERE log_id = " . ($tipeLog === 'masuk' ? 'log_masuk_gudang' : 'log_keluar_harian') . ".id
+                                AND tipe_log = '{$tipeLog}'
+                                AND action = 'delete'
+                              ORDER BY created_at DESC
+                              LIMIT 1
+                          )"),
+                          '!=',
+                          $currentUserId
+                      );
+                });
             }
 
             return $query->orderByDesc('tanggal')
@@ -329,20 +374,25 @@ class LogGudangController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($data) {
-            $logMasuk = LogMasukGudang::create([...$data, 'created_by' => Auth::id()]);
+            LogMasukGudang::create([...$data, 'created_by' => Auth::id()]);
 
+            // Auto-journal: catat pembelian material ke kas keluar
+            // hanya jika akun referensi '104' (Pembelian Aset/Material) sudah dikonfigurasi.
             $akunPembelianAset = \App\Models\AkunReferensi::where('kode_akun', '104')->value('id');
 
-            \App\Models\KasKeluar::create([
-                'tanggal'           => $data['tanggal'],
-                'akun_referensi_id' => $akunPembelianAset,
-                'keterangan'        => 'Pembelian material: ' . ($data['supplier'] ?? '-'),
-                'qty'               => $data['qty'],
-                'nominal_per_unit'  => $data['harga_satuan'],
-                'total'             => $data['total_harga'],
-                'penerima'          => $data['supplier'] ?? null,
-                'created_by'        => Auth::id(),
-            ]);
+            if ($akunPembelianAset) {
+                \App\Models\KasKeluar::create([
+                    'tanggal'           => $data['tanggal'],
+                    'akun_referensi_id' => $akunPembelianAset,
+                    'keterangan'        => 'Pembelian material: ' . ($data['supplier'] ?? '-'),
+                    'qty'               => $data['qty'],
+                    'nominal_per_unit'  => $data['harga_satuan'],
+                    'total'             => $data['total_harga'],
+                    'penerima'          => $data['supplier'] ?? null,
+                    'metode_bayar'      => 'transfer',
+                    'created_by'        => Auth::id(),
+                ]);
+            }
         });
 
         return back()->with('success', 'Log masuk berhasil ditambahkan.');
@@ -360,6 +410,22 @@ class LogGudangController extends Controller
         $logMasuk->delete();
 
         return back()->with('success', 'Log masuk berhasil dihapus.');
+    }
+
+    /**
+     * Hapus permanen (force delete) — hanya untuk Super Admin lain yang mengonfirmasi
+     * penghapusan data yang sebelumnya di-soft-delete oleh Super Admin lain.
+     */
+    public function forceDestroyMasuk(int $id)
+    {
+        $logMasuk = LogMasukGudang::withTrashed()->findOrFail($id);
+
+        // Pastikan record memang sudah di-soft-delete (bukan hapus normal)
+        abort_unless($logMasuk->trashed(), 403, 'Data ini belum dihapus.');
+
+        $logMasuk->forceDelete();
+
+        return back()->with('success', 'Data berhasil dihapus permanen.');
     }
 
     public function storeKeluar(StoreLogKeluarRequest $request)
@@ -416,6 +482,22 @@ class LogGudangController extends Controller
         $this->syncProgressStatus($unitId);
 
         return back()->with('success', 'Log keluar berhasil dihapus.');
+    }
+
+    /**
+     * Hapus permanen (force delete) — hanya untuk Super Admin lain yang mengonfirmasi
+     * penghapusan data yang sebelumnya di-soft-delete oleh Super Admin lain.
+     */
+    public function forceDestroyKeluar(int $id)
+    {
+        $logKeluar = LogKeluarHarian::withTrashed()->findOrFail($id);
+
+        // Pastikan record memang sudah di-soft-delete
+        abort_unless($logKeluar->trashed(), 403, 'Data ini belum dihapus.');
+
+        $logKeluar->forceDelete();
+
+        return back()->with('success', 'Data berhasil dihapus permanen.');
     }
 
     private function syncProgressStatus(int $unitId): void
