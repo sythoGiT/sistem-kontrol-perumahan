@@ -10,8 +10,8 @@ class MaterialConsumptionService
 {
     public function evaluasiUnit(Unit $unit, float $progressPercent): array
     {
-        // Cari tahap terdekat: batas_atas TERBESAR yang <= progress (sesuai VLOOKUP TRUE asli)
         $tahap = MatrixProgress::with('details.material')
+            ->where('master_standar_id', $unit->master_standar_id)
             ->where('batas_atas', '<=', $progressPercent)
             ->orderBy('batas_atas', 'desc')
             ->first();

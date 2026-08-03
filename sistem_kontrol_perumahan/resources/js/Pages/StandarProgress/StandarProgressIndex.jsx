@@ -325,7 +325,6 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                     onChange={(e) => tahapForm.setData("tahap_pekerjaan", e.target.value)}
                     placeholder="Nama tahap pekerjaan..."
                     className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-                    autoFocus
                     autoComplete="off"
                   />
                 ) : (
@@ -335,13 +334,12 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                     value={tahapForm.data.tahap_pekerjaan}
                     onChange={(e) => {
                       tahapForm.setData("tahap_pekerjaan", e.target.value);
-                      setDeletedDropdownOpen(true);
+                      if (deletedStages.length > 0) setDeletedDropdownOpen(true);
                     }}
-                    onFocus={() => setDeletedDropdownOpen(true)}
+                    onClick={() => { if (deletedStages.length > 0) setDeletedDropdownOpen(true); }}
                     onBlur={() => setTimeout(() => setDeletedDropdownOpen(false), 200)}
                     placeholder="Cari atau pilih nama tahap..."
                     className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-                    autoFocus
                     autoComplete="off"
                   />
 

@@ -69,12 +69,22 @@ class StandarProgressController extends Controller
                 ->where('master_standar_id', $master->id)
                 ->pluck('id');
 
-            $usedInProgress = \DB::table('progress_unit')
-                ->whereIn('unit_id', $unitIds)
-                ->where('progress_percent', '>', $prevBatas)
-                ->where('progress_percent', '<=', $row['batas_atas'])
-                ->where('progress_percent', '<', 100)
-                ->exists();
+            $usedInProgress = false;
+            foreach ($unitIds as $unitId) {
+                // Ambil progress terakhir untuk unit ini
+                $latestProgress = \DB::table('progress_unit')
+                    ->where('unit_id', $unitId)
+                    ->orderByDesc('tanggal_update')
+                    ->orderByDesc('id')
+                    ->value('progress_percent');
+
+                // Jika progress unit sudah melewati batas bawah tahap ini (yaitu $prevBatas),
+                // maka tahap ini dianggap sudah pernah/sedang aktif digunakan oleh unit tersebut.
+                if ($latestProgress !== null && $latestProgress > $prevBatas) {
+                    $usedInProgress = true;
+                    break;
+                }
+            }
 
             $row['canDelete'] = !$usedInProgress;
 
