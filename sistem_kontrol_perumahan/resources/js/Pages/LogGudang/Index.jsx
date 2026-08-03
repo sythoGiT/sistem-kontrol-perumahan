@@ -748,8 +748,8 @@ export default function LogGudangIndex({
                                 onChange={(e) => setStokSortDir(e.target.value)}
                                 className="rounded-lg border border-border bg-white py-1 pl-3 pr-2 text-xs focus:outline-none"
                             >
-                                <option value="desc">Desc</option>
-                                <option value="asc">Asc</option>
+                                <option value="desc">Terbesar</option>
+                                <option value="asc">Terkecil</option>
                             </select>
 
                             <span className="text-xs text-muted-foreground ml-2">
