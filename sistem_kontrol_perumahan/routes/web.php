@@ -126,8 +126,8 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
         ->name('kartu-material-unit');
     Route::get('hpp-per-unit', [HppController::class, 'index'])
         ->name('hpp-per-unit');
-        Route::get('neraca', [NeracaController::class, 'index'])
-            ->name('neraca.index');
+    Route::get('neraca', [NeracaController::class, 'index'])
+        ->name('neraca.index');
     });
 
     // Halaman stok gudang terpisah (pagination, search, sorting)
