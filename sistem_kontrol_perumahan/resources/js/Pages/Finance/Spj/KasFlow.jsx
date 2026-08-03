@@ -1,6 +1,7 @@
 import { Head } from "@inertiajs/react";
 import { useMemo, useState } from "react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Calendar, Download } from "lucide-react";
 
 function formatRupiah(value) {
     return "Rp " + new Intl.NumberFormat("id-ID").format(value ?? 0);
@@ -18,6 +19,10 @@ export default function KasFlow({ dokumen = [], summary = {} }) {
     const [search, setSearch] = useState("");
     const [filterJenis, setFilterJenis] = useState("Semua");
 
+    // State untuk Filter Tanggal
+    const [startDate, setStartDate] = useState("");
+    const [endDate, setEndDate] = useState("");
+
     const filtered = useMemo(() => {
         return dokumen.filter((item) => {
             const cocokJenis = filterJenis === "Semua" || item.jenis === filterJenis;
@@ -27,28 +32,65 @@ export default function KasFlow({ dokumen = [], summary = {} }) {
                 item.no_dokumen.toLowerCase().includes(q) ||
                 (item.akun ?? "").toLowerCase().includes(q) ||
                 (item.penerima ?? "").toLowerCase().includes(q);
-            return cocokJenis && cocokSearch;
+
+            const tanggalItem = item.tanggal ? new Date(item.tanggal) : null;
+            const cocokMulai = !startDate || (tanggalItem && tanggalItem >= new Date(startDate));
+            const cocokAkhir = !endDate || (tanggalItem && tanggalItem <= new Date(endDate));
+
+            return cocokJenis && cocokSearch && cocokMulai && cocokAkhir;
         });
-    }, [dokumen, search, filterJenis]);
+    }, [dokumen, search, filterJenis, startDate, endDate]);
+
+    // Fungsi Export PDF (Menggunakan browser print dialog)
+    const handleExportPDF = () => {
+        window.print();
+    };
 
     return (
         <AuthenticatedLayout>
             <Head title="Kas Flow" />
 
-            <div className="space-y-6">
-                <div className="flex items-center justify-between">
+            <div className="space-y-6 print:bg-white">
+                <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 print:hidden">
                     <div>
                         <h1 className="text-2xl font-bold">Kas Flow</h1>
                         <p className="text-sm text-muted-foreground">
                             Surat pertanggungjawaban dibuat otomatis dari setiap transaksi kas masuk dan keluar
                         </p>
                     </div>
-                    <span className="rounded-full bg-secondary px-4 py-1.5 text-xs font-medium text-muted-foreground">
-                        Sinkron otomatis · baca saja
-                    </span>
+
+                    {/* Action Buttons: Tanggal & Export */}
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-md px-3 py-1.5 text-sm text-gray-700 shadow-sm focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+                            <Calendar size={16} className="text-gray-400" />
+                            <input
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                className="border-none bg-transparent p-0 text-sm focus:ring-0 text-gray-700 cursor-pointer"
+                                title="Tanggal Awal"
+                            />
+                            <span className="text-gray-400">-</span>
+                            <input
+                                type="date"
+                                value={endDate}
+                                onChange={(e) => setEndDate(e.target.value)}
+                                className="border-none bg-transparent p-0 text-sm focus:ring-0 text-gray-700 cursor-pointer"
+                                title="Tanggal Akhir"
+                            />
+                        </div>
+
+                        <button
+                            onClick={handleExportPDF}
+                            className="flex items-center gap-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+                        >
+                            <Download size={16} />
+                            Export PDF
+                        </button>
+                    </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 print:break-inside-avoid">
                     <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
                         <p className="text-xs font-medium uppercase text-muted-foreground">
                             Total SPJ terbit
@@ -88,8 +130,17 @@ export default function KasFlow({ dokumen = [], summary = {} }) {
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-border bg-card shadow-sm">
-                    <div className="flex flex-col gap-3 p-6 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="rounded-2xl border border-border bg-card shadow-sm print:shadow-none print:border-gray-300">
+                    <div className="text-center py-6 border-b border-gray-200 hidden print:block">
+                        <h2 className="text-lg font-bold text-gray-800">SiteFlow — Kas Flow</h2>
+                        {(startDate || endDate) && (
+                            <p className="text-sm text-gray-500 mt-1">
+                                Periode: {startDate ? formatTanggal(startDate) : "Awal"} s/d {endDate ? formatTanggal(endDate) : "Sekarang"}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="flex flex-col gap-3 p-6 pb-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
                         <h2 className="text-lg font-bold">Daftar Dokumen SPJ</h2>
                         <div className="flex gap-2">
                             <input
@@ -170,7 +221,7 @@ export default function KasFlow({ dokumen = [], summary = {} }) {
                         </table>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-border p-4 text-xs text-muted-foreground">
+                    <div className="flex items-center justify-between border-t border-border p-4 text-xs text-muted-foreground print:hidden">
                         <span>Menampilkan {filtered.length} dari {dokumen.length} dokumen</span>
                         <span>Diperbarui otomatis saat ada transaksi baru</span>
                     </div>
