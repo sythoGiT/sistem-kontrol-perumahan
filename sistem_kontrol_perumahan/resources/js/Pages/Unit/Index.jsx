@@ -247,7 +247,7 @@ export default function UnitIndex({ units, masterStandards = [] }) {
         <AuthenticatedLayout>
             <Head title="Mengelola Unit" />
 
-            <div className="py-6 ">
+            <div className="space-y-5 ">
                 <div className="space-y-5">
                     {flash?.success && (
                         <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
