@@ -48,7 +48,7 @@ class KartuMaterialUnitController extends Controller
             ];
         })->values();
 
-        return Inertia::render('Keuangan/KartuMaterialUnit', [
+        return Inertia::render('KartuMaterialUnit/KartuMaterialUnit', [
             'units' => $rows,
             'materialList' => $materialList,
             'materialSatuan' => $materialSatuan,
