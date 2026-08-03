@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use App\Http\Requests\UpdateLogKeluarRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 
 class LogGudangController extends Controller
@@ -95,6 +96,77 @@ class LogGudangController extends Controller
             'stok'    => fn () => $stokService->stokSemuaMaterial(),
             'canEdit' => $canEdit,
             'tab'     => $tab,
+        ]);
+    }
+
+    /**
+     * Halaman stok gudang (paginated) dengan search & sorting.
+     */
+    public function stokIndex(Request $request)
+    {
+        $perPage = $request->integer('perPage', 15);
+        $q = (string) $request->get('q', '');
+        $sortBy = (string) $request->get('sortBy', 'nama'); // nama | stok
+        $sortDir = (string) $request->get('sortDir', 'asc');
+
+        $query = Material::query()->select('materials.*');
+
+        if ($q) {
+            $query->where(function ($qb) use ($q) {
+                $qb->where('nama_material', 'ilike', "%{$q}%")
+                    ->orWhere('kode_material', 'ilike', "%{$q}%");
+            });
+        }
+
+        if ($sortBy === 'stok') {
+            // log incoming params for debugging client issues
+            Log::debug('stokIndex params', ['q' => $q, 'sortBy' => $sortBy, 'sortDir' => $sortDir, 'perPage' => $perPage, 'page' => $request->get('page')]);
+            // order by computed stock (masuk - keluar) via correlated subqueries
+            // NOTE: table names are singular as defined in models: log_masuk_gudang, log_keluar_harian
+            $orderExpr = "(COALESCE((SELECT SUM(qty) FROM log_masuk_gudang WHERE material_id = materials.id),0) - COALESCE((SELECT SUM(qty) FROM log_keluar_harian WHERE material_id = materials.id),0)) " . ($sortDir === 'asc' ? 'asc' : 'desc');
+            // apply computed stock ordering and a deterministic secondary ordering by name
+            $query->orderByRaw($orderExpr)->orderBy('nama_material', 'asc');
+        } else {
+            $query->orderBy('nama_material', $sortDir);
+        }
+
+        $page = $request->integer('page', 1);
+        $materials = $query->paginate($perPage, ['*'], 'page', $page);
+
+        $ids = collect($materials->items())->pluck('id')->toArray();
+        $stokService = new StokGudangService();
+        $movingAvg = $stokService->hitungMovingAverageFor($ids);
+
+        $mapped = collect($materials->items())->map(function ($m) use ($movingAvg) {
+            $data = $movingAvg->get($m->id, ['sisa_stok' => 0, 'harga_rata_rata' => 0]);
+            $totalMasuk = \App\Models\LogMasukGudang::where('material_id', $m->id)->sum('qty');
+            $totalKeluar = \App\Models\LogKeluarHarian::where('material_id', $m->id)->sum('qty');
+
+            return [
+                'material_id'  => $m->id,
+                'kode'         => $m->kode_material,
+                'nama'         => $m->nama_material,
+                'satuan'       => $m->satuan,
+                'total_masuk'  => (float) $totalMasuk,
+                'total_keluar' => (float) $totalKeluar,
+                'sisa_stok'    => $data['sisa_stok'],
+                'harga_satuan' => $data['harga_rata_rata'],
+                'nilai_rupiah' => $data['sisa_stok'] * $data['harga_rata_rata'],
+                'is_warning'   => $data['sisa_stok'] <= 0,
+            ];
+        });
+
+        // replace the paginator collection with our mapped items
+        $materials->setCollection($mapped);
+
+        return Inertia::render('StokGudang/Index', [
+            'stok' => $materials,
+            'filters' => [
+                'q' => $q,
+                'sortBy' => $sortBy,
+                'sortDir' => $sortDir,
+                'perPage' => $perPage,
+            ],
         ]);
     }
 
@@ -287,6 +359,7 @@ class LogGudangController extends Controller
                     'material_id' => $data['material_id'],
                     'qty'         => $qtyPerUnit,
                     'harga'       => $harga,
+                    'satuan'      => $data['satuan'] ?? null,
                     'total'       => round($qtyPerUnit * $harga, 2),
                     'keterangan'  => $data['keterangan'] ?? null,
                     'created_by'  => Auth::id(),

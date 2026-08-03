@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Head } from "@inertiajs/react";
+import { Head, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import {
     Building2, Check, ClipboardList, TrendingUp, Search, ChevronDown,
@@ -254,7 +254,7 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                             ))}
                             <div className="grid gap-2">
                                 {hasMore && (
-                                    <button type="button" onClick={() => setStokVisible(filteredStok.length)} className="rounded-2xl border border-border bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                    <button type="button" onClick={() => router.visit(route('stok.index'))} className="rounded-2xl border border-border bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
                                         Lihat Selengkapnya
                                     </button>
                                 )}

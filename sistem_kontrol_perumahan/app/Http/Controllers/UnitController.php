@@ -11,8 +11,27 @@ class UnitController extends Controller
 {
     public function index()
     {
+        $units = Unit::withCount('logKeluar')
+            ->orderBy('nama_unit')
+            ->get()
+            ->map(function (Unit $unit) {
+                return [
+                    'id' => $unit->id,
+                    'nama_unit' => $unit->nama_unit,
+                    'zona' => $unit->zona,
+                    'status' => $unit->status,
+                    'tukang' => $unit->tukang,
+                    'tanggal_mulai' => $unit->tanggal_mulai,
+                    'keterangan' => $unit->keterangan,
+                    'can_delete' => $unit->log_keluar_count === 0,
+                    'delete_reason' => $unit->log_keluar_count > 0
+                        ? 'Unit tidak bisa dihapus karena sudah memiliki catatan penggunaan material.'
+                        : null,
+                ];
+            });
+
         return Inertia::render('Unit/Index', [
-            'units' => Unit::orderBy('nama_unit')->get(),
+            'units' => $units,
         ]);
     }
 
@@ -32,6 +51,10 @@ class UnitController extends Controller
 
     public function destroy(Unit $unit)
     {
+        if ($unit->logKeluar()->exists()) {
+            return redirect()->back()->with('error', 'Unit tidak bisa dihapus karena sudah memiliki catatan penggunaan material.');
+        }
+
         $unit->delete();
 
         return redirect()->back()->with('success', 'Unit berhasil dihapus.');
@@ -43,6 +66,16 @@ class UnitController extends Controller
             'ids'   => 'required|array|min:1',
             'ids.*' => 'integer|exists:units,id',
         ])['ids'];
+
+        $unitsWithLogs = Unit::whereIn('id', $ids)
+            ->whereHas('logKeluar')
+            ->pluck('nama_unit')
+            ->toArray();
+
+        if (!empty($unitsWithLogs)) {
+            $names = implode(', ', $unitsWithLogs);
+            return redirect()->back()->with('error', "Tidak bisa menghapus unit-unit berikut karena sudah memiliki catatan penggunaan material: {$names}.");
+        }
 
         $count = Unit::whereIn('id', $ids)->delete();
 

@@ -17,9 +17,10 @@ class AkunReferensiController extends Controller
         $isSuperAdmin = $user->hasRole('Super Admin');
 
         // Super Admin lihat semua termasuk yang sudah dihapus (soft delete).
-        // Admin Keuangan hanya lihat yang masih aktif (default query Eloquent
-        // otomatis exclude yang soft-deleted).
-        $query = AkunReferensi::query()->whereNull('deleted_at');
+        // Admin Keuangan hanya lihat yang masih aktif.
+        $query = $isSuperAdmin
+            ? AkunReferensi::withTrashed()
+            : AkunReferensi::query();
 
         $akunList = $query
             ->with(['creator:id,name', 'updater:id,name', 'deleter:id,name', 'parent:id,kode_akun,nama_akun'])
@@ -70,6 +71,17 @@ class AkunReferensiController extends Controller
                     }
                 }
 
+                $hasTransaction = $akun->kasMasuks()->exists() || $akun->kasKeluars()->exists();
+                $hasChildren = $akun->children()->count() > 0;
+                $deleteReason = null;
+                if ($akun->trashed()) {
+                    $deleteReason = 'Akun ini sudah dihapus sebelumnya.';
+                } elseif ($hasChildren) {
+                    $deleteReason = 'Akun induk tidak bisa dihapus karena masih memiliki sub akun.';
+                } elseif ($hasTransaction) {
+                    $deleteReason = 'Akun tidak bisa dihapus karena sudah digunakan dalam transaksi kas.';
+                }
+
                 return [
                     'id' => $akun->id,
                     'kode_akun' => $akun->kode_akun,
@@ -83,6 +95,8 @@ class AkunReferensiController extends Controller
                     'tipe_neraca' => $akun->tipe_neraca,
                     'is_deleted' => $akun->trashed(),
                     'indicator' => $indicator,
+                    'can_delete' => !$hasChildren && !$hasTransaction && !$akun->trashed(),
+                    'delete_reason' => $deleteReason,
                 ];
             })
             ->values();
@@ -223,6 +237,10 @@ class AkunReferensiController extends Controller
 
         if ($akunReferensi->children()->count() > 0) {
             return to_route('finance.akun-referensi')->with('error', 'Akun induk tidak bisa dihapus karena masih memiliki sub akun.');
+        }
+
+        if ($akunReferensi->kasMasuks()->exists() || $akunReferensi->kasKeluars()->exists()) {
+            return to_route('finance.akun-referensi')->with('error', 'Akun tidak bisa dihapus karena sudah digunakan dalam transaksi kas.');
         }
 
         if ($akunReferensi->trashed()) {

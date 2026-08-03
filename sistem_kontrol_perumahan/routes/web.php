@@ -92,6 +92,8 @@ Route::middleware(['auth', 'role:Super Admin'])->group(function () {
     Route::put('/user-role/{user}', [UserRoleController::class, 'update'])->name('users.update');
     Route::patch('/users/{user}/toggle', [UserRoleController::class, 'toggleStatus'])->name('users.toggle');
     Route::delete('/user-role/{user}', [UserRoleController::class, 'destroy'])->name('users.destroy');
+    // Simpan override visibilitas menu untuk user
+    Route::post('/user-role/{user}/menu-override', [UserRoleController::class, 'updateMenuOverride'])->name('users.menu-override.update');
 });
 
 Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->prefix('finance')->name('finance.')->group(function () {
@@ -126,6 +128,11 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
         ->name('hpp-per-unit');
         Route::get('neraca', [NeracaController::class, 'index'])
             ->name('neraca.index');
+    });
+
+    // Halaman stok gudang terpisah (pagination, search, sorting)
+    Route::middleware(['auth', 'check.menu'])->group(function () {
+        Route::get('/stok-gudang', [LogGudangController::class, 'stokIndex'])->name('stok.index');
     });
 
 require __DIR__.'/auth.php';

@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\KasKeluar;
+use App\Models\KasMasuk;
 
 class AkunReferensi extends Model
 {
@@ -63,6 +65,16 @@ class AkunReferensi extends Model
     public function histories()
     {
         return $this->hasMany(AkunReferensiHistory::class)->latest();
+    }
+
+    public function kasMasuks()
+    {
+        return $this->hasMany(KasMasuk::class, 'akun_referensi_id');
+    }
+
+    public function kasKeluars()
+    {
+        return $this->hasMany(KasKeluar::class, 'akun_referensi_id');
     }
 
     public function parent()

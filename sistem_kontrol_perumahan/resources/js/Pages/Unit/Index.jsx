@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, useForm, router } from '@inertiajs/react';
+import { Head, useForm, router, usePage } from '@inertiajs/react';
+import AlertDialog from '@/Components/AlertDialog';
 import { Pencil, Trash2, Search, X, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
@@ -54,9 +55,14 @@ function formatDateString(value) {
 }
 
 export default function UnitIndex({ units }) {
+    const { flash } = usePage().props;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editingUnit, setEditingUnit] = useState(null);
     const [deletingUnit, setDeletingUnit] = useState(null);
+    const [notification, setNotification] = useState(() => {
+        const message = flash?.error ?? flash?.info;
+        return message ? { type: flash?.error ? 'error' : 'info', message } : null;
+    });
     const [search, setSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('Semua');
     const [sortBy, setSortBy] = useState(null);
@@ -207,14 +213,32 @@ export default function UnitIndex({ units }) {
     }
 
     function handleDelete(unit) {
+        if (!unit.can_delete) {
+            setNotification({
+                type: 'error',
+                message:
+                    unit.delete_reason ||
+                    'Data unit ini tidak bisa dihapus karena sudah digunakan.',
+            });
+            return;
+        }
+
         setDeletingUnit(unit);
     }
 
     function confirmDelete() {
+        if (!deletingUnit) return;
         router.delete(route('unit.destroy', deletingUnit.id), {
+            preserveScroll: true,
+            preserveState: true,
             onSuccess: () => setDeletingUnit(null),
         });
     }
+
+    useEffect(() => {
+        const message = flash?.error ?? flash?.info;
+        setNotification(message ? { type: flash?.error ? 'error' : 'info', message } : null);
+    }, [flash?.error, flash?.info]);
 
     return (
         <AuthenticatedLayout>
@@ -222,6 +246,21 @@ export default function UnitIndex({ units }) {
 
             <div className="py-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    {flash?.success && (
+                        <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
+                            {flash.success}
+                        </div>
+                    )}
+                    {flash?.error && (
+                        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+                            {flash.error}
+                        </div>
+                    )}
+                    {flash?.info && (
+                        <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
+                            {flash.info}
+                        </div>
+                    )}
                     <div className="mb-5">
                         <h1 className="text-xl font-bold text-slate-900">Mengelola Unit</h1>
                     </div>
@@ -628,6 +667,14 @@ export default function UnitIndex({ units }) {
                             </div>
                         </div>
                     )}
+                    <AlertDialog
+                        open={Boolean(notification)}
+                        title={notification?.type === 'error' ? 'Tidak bisa menghapus unit' : 'Informasi'}
+                        message={notification?.message}
+                        danger={notification?.type === 'error'}
+                        confirmText="Tutup"
+                        onClose={() => setNotification(null)}
+                    />
                 </div>
             </div>
         </AuthenticatedLayout>
