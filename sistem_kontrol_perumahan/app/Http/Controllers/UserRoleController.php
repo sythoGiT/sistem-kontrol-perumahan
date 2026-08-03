@@ -56,7 +56,7 @@ class UserRoleController extends Controller
 
         $user->assignRole($data['role']);
 
-        return back();
+        return back()->with('success', 'Pengaturan akses menu berhasil disimpan.');
     }
 
     public function update(Request $request, User $user)
@@ -129,10 +129,11 @@ class UserRoleController extends Controller
      */
     public function updateMenuOverride(Request $request, User $user)
     {
+        // Allow empty array (present) so user can reset all overrides to default
         $data = $request->validate([
-            'overrides'            => ['required', 'array'],
-            'overrides.*.menu_key' => ['required', 'string', 'max:100'],
-            'overrides.*.visible'  => ['required', 'boolean'],
+            'overrides'            => ['present', 'array'],
+            'overrides.*.menu_key' => ['string', 'max:100'],
+            'overrides.*.visible'  => ['boolean'],
         ]);
 
         // Hapus semua override lama, ganti dengan yang baru

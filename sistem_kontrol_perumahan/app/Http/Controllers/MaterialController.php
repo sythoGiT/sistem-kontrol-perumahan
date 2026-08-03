@@ -45,6 +45,17 @@ class MaterialController extends Controller
         $pageSize = $request->input('pageSize', 10);
         $materials = $query->paginate($pageSize)->withQueryString();
 
+        $materials->getCollection()->transform(function ($material) {
+            $hasLogs = $material->logMasuk()->exists() || $material->logKeluar()->exists();
+
+            return array_merge($material->toArray(), [
+                'can_delete' => !$hasLogs,
+                'delete_reason' => $hasLogs
+                    ? 'Material tidak bisa dihapus karena sudah ada transaksi gudang yang menggunakan material ini.'
+                    : null,
+            ]);
+        });
+
         // Calculate next material code
         $latestMaterial = Material::where('kode_material', 'like', 'MT%')
                             ->get()
@@ -80,8 +91,10 @@ class MaterialController extends Controller
 
     public function destroy(Material $material)
     {
-        // Material yang sudah pernah dipakai di log gudang tetap boleh dihapus dari master;
-        // histori transaksi lama tidak ikut terhapus (FK tidak cascade).
+        if ($material->logMasuk()->exists() || $material->logKeluar()->exists()) {
+            return back()->with('error', 'Material tidak bisa dihapus karena sudah ada transaksi gudang yang menggunakan material ini.');
+        }
+
         $material->delete();
 
         return back()->with('success', 'Material berhasil dihapus.');

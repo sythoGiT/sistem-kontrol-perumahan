@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Head, router, useForm, usePage } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import AlertDialog from "@/Components/AlertDialog";
 import { Pencil, Trash2, ArrowUp, ArrowDown, ArrowUpDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 
 function formatRupiah(n) {
@@ -46,6 +47,10 @@ export default function MaterialIndex({ materials, kategoriOptions, satuanOption
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null); // material row being edited, or null = add mode
   const [deletingMaterial, setDeletingMaterial] = useState(null);
+  const [notification, setNotification] = useState(() => {
+    const message = flash?.error ?? flash?.info;
+    return message ? { type: flash?.error ? "error" : "info", message } : null;
+  });
   const [query, setQuery] = useState(filters?.q || "");
   const [kategoriFilter, setKategoriFilter] = useState(filters?.kategori || "Semua");
   const [sortBy, setSortBy] = useState(filters?.sortBy || null); // "kode_material" | "nama_material" | "harga" | null
@@ -90,6 +95,11 @@ export default function MaterialIndex({ materials, kategoriOptions, satuanOption
 
     return () => clearTimeout(delayDebounceFn);
   }, [query, kategoriFilter, sortBy, sortDir, pageSize]);
+
+  useEffect(() => {
+    const message = flash?.error ?? flash?.info;
+    setNotification(message ? { type: flash?.error ? "error" : "info", message } : null);
+  }, [flash?.error, flash?.info]);
 
   function openAdd() {
     setEditTarget(null);
@@ -140,21 +150,32 @@ export default function MaterialIndex({ materials, kategoriOptions, satuanOption
   }
 
   function handleDelete(material) {
-    setDeletingMaterial(material);
-}
+    if (!material.can_delete) {
+      setNotification({
+        type: "error",
+        message:
+          material.delete_reason ||
+          "Data material ini tidak bisa dihapus karena sudah digunakan.",
+      });
+      return;
+    }
 
-function confirmDelete() {
+    setDeletingMaterial(material);
+  }
+
+  function confirmDelete() {
     if (!deletingMaterial) return;
     router.delete(route("material.destroy", deletingMaterial.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            if (editTarget?.id === deletingMaterial.id) {
-                closeDrawer();
-            }
-            setDeletingMaterial(null);
-        },
+      preserveScroll: true,
+      preserveState: true,
+      onSuccess: () => {
+        if (editTarget?.id === deletingMaterial.id) {
+          closeDrawer();
+        }
+        setDeletingMaterial(null);
+      },
     });
-}
+  }
 
   return (
     <AuthenticatedLayout auth={usePage().props.auth}>
@@ -166,10 +187,19 @@ function confirmDelete() {
           <p className="text-sm text-muted-foreground">
           </p>
         </div>
-
         {flash?.success && (
           <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
             {flash.success}
+          </div>
+        )}
+        {flash?.error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+            {flash.error}
+          </div>
+        )}
+        {flash?.info && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
+            {flash.info}
           </div>
         )}
 
@@ -510,6 +540,14 @@ function confirmDelete() {
         </div>
     </div>
 )}
+      <AlertDialog
+        open={Boolean(notification)}
+        title={notification?.type === "error" ? "Tidak bisa menghapus material" : "Informasi"}
+        message={notification?.message}
+        danger={notification?.type === "error"}
+        confirmText="Tutup"
+        onClose={() => setNotification(null)}
+      />
     </AuthenticatedLayout>
   );
 }

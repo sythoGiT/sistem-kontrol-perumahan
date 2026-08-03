@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { useForm, router } from "@inertiajs/react";
+import { useForm, router, usePage } from "@inertiajs/react";
 import { Pencil, Trash2, Plus, X } from "lucide-react";
 import ConfirmDialog from "@/Components/ConfirmDialog";
+import AlertDialog from "@/Components/AlertDialog";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 
 const KATEGORI_OPTIONS = [
@@ -541,11 +542,16 @@ function AkunModal({
 }
 
 export default function Index({ akunList = [], parentOptions = [] }) {
+    const { flash } = usePage().props;
     const [modalOpen, setModalOpen] = useState(false);
     const [editingAkun, setEditingAkun] = useState(null);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [akunToDelete, setAkunToDelete] = useState(null);
     const [deleting, setDeleting] = useState(false);
+    const [notification, setNotification] = useState(() => {
+        const message = flash?.error ?? flash?.info;
+        return message ? { type: flash?.error ? 'error' : 'info', message } : null;
+    });
 
     // Build hierarchical list for table
     const hierarchizedAkunList = [];
@@ -573,6 +579,16 @@ export default function Index({ akunList = [], parentOptions = [] }) {
     }
 
     function openDelete(akun) {
+        if (!akun.can_delete) {
+            setNotification({
+                type: 'error',
+                message:
+                    akun.delete_reason ||
+                    'Akun ini tidak bisa dihapus karena sudah digunakan atau memiliki data terkait.',
+            });
+            return;
+        }
+
         setAkunToDelete(akun);
         setShowDeleteConfirm(true);
     }
@@ -585,6 +601,7 @@ export default function Index({ akunList = [], parentOptions = [] }) {
             }),
             {
                 preserveScroll: true,
+                preserveState: true,
                 onFinish: () => {
                     setDeleting(false);
                     setShowDeleteConfirm(false);
@@ -592,6 +609,11 @@ export default function Index({ akunList = [], parentOptions = [] }) {
             },
         );
     }
+
+    useEffect(() => {
+        const message = flash?.error ?? flash?.info;
+        setNotification(message ? { type: flash?.error ? 'error' : 'info', message } : null);
+    }, [flash?.error, flash?.info]);
 
     return (
         <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
@@ -603,6 +625,22 @@ export default function Index({ akunList = [], parentOptions = [] }) {
                     Kelola kelompok akun untuk transaksi keuangan proyek
                 </p>
             </div>
+
+            {flash?.success && (
+                <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
+                    {flash.success}
+                </div>
+            )}
+            {flash?.error && (
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+                    {flash.error}
+                </div>
+            )}
+            {flash?.info && (
+                <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
+                    {flash.info}
+                </div>
+            )}
 
             <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100">
@@ -728,6 +766,15 @@ export default function Index({ akunList = [], parentOptions = [] }) {
                 processing={deleting}
                 onConfirm={handleDeleteConfirm}
                 onCancel={() => setShowDeleteConfirm(false)}
+            />
+
+            <AlertDialog
+                open={Boolean(notification)}
+                title={notification?.type === "error" ? "Tidak bisa menghapus akun" : "Informasi"}
+                message={notification?.message}
+                danger={notification?.type === "error"}
+                confirmText="Tutup"
+                onClose={() => setNotification(null)}
             />
         </div>
     );

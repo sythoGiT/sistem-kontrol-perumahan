@@ -59,7 +59,16 @@ export default function MenuOverrideModal({ open, user, onClose }) {
     if (!open || !user) return null;
 
     const toggle = (key, nextState) => {
-        setStates((prev) => ({ ...prev, [key]: nextState }));
+        setStates((prev) => {
+            const copy = { ...prev };
+            if (nextState === 'default') {
+                // remove key entirely so we only keep actual overrides in state
+                delete copy[key];
+            } else {
+                copy[key] = nextState;
+            }
+            return copy;
+        });
     };
 
     const submit = (e) => {
@@ -85,7 +94,7 @@ export default function MenuOverrideModal({ open, user, onClose }) {
         );
     };
 
-    const countOverrides = Object.values(states).filter((s) => s !== "default").length;
+    const countOverrides = Object.keys(states).length;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">

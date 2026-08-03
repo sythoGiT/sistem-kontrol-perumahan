@@ -828,7 +828,7 @@ function goToTab(t) {
                             ).length > stokVisible && (
                                 <button
                                     type="button"
-                                    onClick={() => setStokVisible((v) => v + 5)}
+                                    onClick={() => router.visit(route('stok.index'))}
                                     className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-secondary"
                                 >
                                     Tampilkan lainnya
