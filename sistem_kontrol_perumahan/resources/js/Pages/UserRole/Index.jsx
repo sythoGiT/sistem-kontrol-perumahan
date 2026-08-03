@@ -92,7 +92,7 @@ function StatusToggle({ user }) {
 }
 
 export default function Index({ users, roles }) {
-    const { auth, flash } = usePage().props;
+    const { auth, flash, errors } = usePage().props;
     const currentUserId = auth.user.id;
     const [modalOpen, setModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState("create");
@@ -118,7 +118,11 @@ export default function Index({ users, roles }) {
     };
 
     const confirmDelete = () => {
-        if (!deleteTarget) return;
+        if (!deleteTarget || !deleteTarget.canDelete) {
+            setDeleteTarget(null);
+            return;
+        }
+
         setDeleting(true);
         router.delete(route("users.destroy", deleteTarget.id), {
             preserveScroll: true,
@@ -160,9 +164,9 @@ export default function Index({ users, roles }) {
                         {flash.success}
                     </div>
                 )}
-                {flash?.error && (
+                {(flash?.error || errors?.general) && (
                     <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
-                        {flash.error}
+                        {flash?.error ?? errors?.general}
                     </div>
                 )}
 
@@ -263,7 +267,8 @@ export default function Index({ users, roles }) {
                                                     onClick={() =>
                                                         handleDelete(u)
                                                     }
-                                                    className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg border border-border text-red-500 hover:bg-red-50"
+                                                    className={`cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg border border-border ${u.canDelete ? 'text-red-500 hover:bg-red-50' : 'text-slate-500 hover:bg-slate-100'}`}
+                                                    title={u.canDelete ? 'Hapus pengguna' : 'User ini sudah memiliki referensi, tidak bisa dihapus'}
                                                 >
                                                     <Trash2 size={14} />
                                                 </button>
@@ -303,16 +308,19 @@ export default function Index({ users, roles }) {
 
             <ConfirmDialog
                 open={!!deleteTarget}
-                title="Hapus Pengguna Ini?"
+                title={deleteTarget?.canDelete ? "Hapus Pengguna Ini?" : "Tidak Bisa Dihapus"}
                 message={
                     deleteTarget
-                        ? `Akun "${deleteTarget.nama}" (${deleteTarget.email}) akan dihapus permanen dan tidak bisa dikembalikan.`
+                        ? deleteTarget.canDelete
+                            ? `Akun "${deleteTarget.nama}" (${deleteTarget.email}) akan dihapus permanen dan tidak bisa dikembalikan.`
+                            : `Akun "${deleteTarget.nama}" tidak bisa dihapus karena masih memiliki data referensi.`
                         : ""
                 }
                 confirmText="Ya, Hapus"
-                cancelText="Batal"
-                danger
+                cancelText="Tutup"
+                danger={!deleteTarget?.canDelete}
                 processing={deleting}
+                showConfirm={deleteTarget?.canDelete}
                 onConfirm={confirmDelete}
                 onCancel={() => setDeleteTarget(null)}
             />

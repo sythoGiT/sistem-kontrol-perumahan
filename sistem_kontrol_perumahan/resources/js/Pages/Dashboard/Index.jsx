@@ -318,29 +318,9 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                                 </div>
                             ))}
                             <div className="grid gap-2">
-                                {hasMore && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            router.visit(route("stok.index"))
-                                        }
-                                        className="rounded-2xl border border-border bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                                    >
-                                        Lihat Selengkapnya
+                                    <button type="button" onClick={() => router.visit(route('stok.index'))} className="rounded-2xl border border-border bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                        Tampilkan Semua
                                     </button>
-                                )}
-                                {stokVisible >= filteredStok.length &&
-                                    filteredStok.length > STOK_LIMIT && (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setStokVisible(STOK_LIMIT)
-                                            }
-                                            className="rounded-2xl border border-border bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                                        >
-                                            Sembunyikan
-                                        </button>
-                                    )}
                             </div>
                             {filteredStok.length === 0 && (
                                 <p className="text-xs text-muted-foreground">

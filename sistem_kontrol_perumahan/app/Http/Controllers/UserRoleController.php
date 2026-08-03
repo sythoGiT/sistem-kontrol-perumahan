@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\UserMenuOverride;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -14,7 +15,20 @@ class UserRoleController extends Controller
 {
     public function index(Request $request)
     {
-        $users = User::with(['roles', 'menuOverrides'])->orderBy('name')->get()->map(fn ($u) => [
+        $users = User::with(['roles', 'menuOverrides'])->orderBy('name')->get();
+        $userIds = $users->pluck('id')->all();
+
+        $relatedUserIds = array_merge(
+            DB::table('log_masuk_gudang')->whereIn('created_by', $userIds)->distinct()->pluck('created_by')->all(),
+            DB::table('log_keluar_harian')->whereIn('created_by', $userIds)->distinct()->pluck('created_by')->all(),
+            DB::table('progress_unit')->whereIn('updated_by', $userIds)->distinct()->pluck('updated_by')->all(),
+        );
+
+        $relatedUserIds = array_unique($relatedUserIds);
+
+        $currentUserId = $request->user()->id;
+
+        $users = $users->map(fn ($u) => [
             'id'            => $u->id,
             'nama'          => $u->name,
             'username'      => $u->username,
@@ -26,6 +40,7 @@ class UserRoleController extends Controller
                 'menu_key' => $o->menu_key,
                 'visible'  => $o->visible,
             ])->values()->toArray(),
+            'canDelete'     => ! in_array($u->id, $relatedUserIds, true) && $u->id !== $currentUserId,
         ]);
 
         return Inertia::render('UserRole/Index', [
@@ -116,11 +131,20 @@ class UserRoleController extends Controller
     public function destroy(Request $request, User $user)
     {
         if ($user->id === $request->user()->id) {
-            return back()->withErrors(['general' => 'Anda tidak dapat menghapus akun Anda sendiri.']);
+            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        $hasRelatedData =
+            DB::table('log_masuk_gudang')->where('created_by', $user->id)->exists() ||
+            DB::table('log_keluar_harian')->where('created_by', $user->id)->exists() ||
+            DB::table('progress_unit')->where('updated_by', $user->id)->exists();
+
+        if ($hasRelatedData) {
+            return back()->with('error', 'Akun tidak bisa dihapus karena sudah digunakan dalam transaksi atau progress.');
         }
 
         $user->delete();
-        return back();
+        return back()->with('success', 'Akun berhasil dihapus.');
     }
 
     /**

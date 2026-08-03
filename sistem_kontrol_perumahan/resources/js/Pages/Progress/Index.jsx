@@ -190,6 +190,9 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
                                         Unit
                                     </th>
                                     <th className="px-4 py-3 text-left font-semibold">
+                                        Standar Progress
+                                    </th>
+                                    <th className="px-4 py-3 text-left font-semibold">
                                         Progress Terakhir
                                     </th>
                                     <th className="px-4 py-3 text-left font-semibold">
@@ -212,6 +215,9 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
                                         <tr className="border-t border-slate-200 hover:bg-slate-50 transition-colors">
                                             <td className="px-4 py-3 font-mono font-bold text-sky-600">
                                                 {unit.nama_unit}
+                                            </td>
+                                            <td className="px-4 py-3 font-semibold text-slate-700">
+                                                {unit.master_standar?.nama_standar ?? "-"}
                                             </td>
                                             <td className="px-4 py-3">
                                                 {unit.latest_progress
@@ -277,7 +283,7 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
                                         {expandedUnitId === unit.id && (
                                             <tr>
                                                 <td
-                                                    colSpan={6}
+                                                    colSpan={7}
                                                     className="bg-slate-50 px-4 py-4"
                                                 >
                                                     <table className="w-full text-xs">

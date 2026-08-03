@@ -75,11 +75,16 @@ Route::middleware(['auth', 'verified', 'check.menu'])->group(function () {
 });
 
 Route::middleware(['auth', 'check.menu'])->group(function () {
-    Route::get('/standar', [StandarProgressController::class, 'index'])->name('standar.index');
-    Route::post('/standar', [StandarProgressController::class, 'store'])->name('standar.store');
-    Route::put('/standar/{matrix}', [StandarProgressController::class, 'update'])->name('standar.update');
-    Route::delete('/standar/{matrix}', [StandarProgressController::class, 'destroy'])->name('standar.destroy');
-    Route::post('/standar/{matrix}/detail', [StandarProgressController::class, 'storeDetail'])->name('standar.detail.store');
+    Route::get('/standar', [\App\Http\Controllers\MasterStandarProgressController::class, 'index'])->name('standar.master.index');
+    Route::post('/standar/master', [\App\Http\Controllers\MasterStandarProgressController::class, 'store'])->name('standar.master.store');
+    Route::put('/standar/master/{master}', [\App\Http\Controllers\MasterStandarProgressController::class, 'update'])->name('standar.master.update');
+    Route::delete('/standar/master/{master}', [\App\Http\Controllers\MasterStandarProgressController::class, 'destroy'])->name('standar.master.destroy');
+
+    Route::get('/standar/{master}', [StandarProgressController::class, 'index'])->name('standar.index');
+    Route::post('/standar/{master}', [StandarProgressController::class, 'store'])->name('standar.store');
+    Route::put('/standar/{master}/matrix/{matrix}', [StandarProgressController::class, 'update'])->name('standar.update');
+    Route::delete('/standar/{master}/matrix/{matrix}', [StandarProgressController::class, 'destroy'])->name('standar.destroy');
+    Route::post('/standar/{master}/matrix/{matrix}/detail', [StandarProgressController::class, 'storeDetail'])->name('standar.detail.store');
     Route::put('/standar-detail/{detail}', [StandarProgressController::class, 'updateDetail'])->name('standar.detail.update');
     Route::delete('/standar-detail/{detail}', [StandarProgressController::class, 'destroyDetail'])->name('standar.detail.destroy');
 });

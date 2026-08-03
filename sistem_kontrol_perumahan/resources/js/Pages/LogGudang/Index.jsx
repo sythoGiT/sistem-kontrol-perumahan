@@ -1,6 +1,15 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Head, useForm, router, usePage } from "@inertiajs/react";
-import { Plus, Edit3, Trash2, X, History, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+    Plus,
+    Edit3,
+    Trash2,
+    X,
+    History,
+    Search,
+    ChevronLeft,
+    ChevronRight,
+} from "lucide-react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import SectionHeader from "@/Components/SectionHeader";
 import TableCard from "@/Components/TableCard";
@@ -13,8 +22,20 @@ function formatRupiah(v) {
 }
 
 const SATUAN_OPTIONS = [
-    "Zak", "Sak", "Rit", "M3", "Bh", "Btg", "Kg",
-    "Lbr", "Ltr", "Dus", "Set", "Kaleng", "Roll", "Pail",
+    "Zak",
+    "Sak",
+    "Rit",
+    "M3",
+    "Bh",
+    "Btg",
+    "Kg",
+    "Lbr",
+    "Ltr",
+    "Dus",
+    "Set",
+    "Kaleng",
+    "Roll",
+    "Pail",
 ];
 
 export default function LogGudangIndex({
@@ -43,8 +64,8 @@ export default function LogGudangIndex({
 
     const [stokQuery, setStokQuery] = useState("");
     const [stokVisible, setStokVisible] = useState(5);
-    const [stokSortBy, setStokSortBy] = useState(''); // 'harga' | 'stok' | ''
-    const [stokSortDir, setStokSortDir] = useState('desc'); // 'asc' | 'desc'
+    const [stokSortBy, setStokSortBy] = useState(""); // 'harga' | 'stok' | ''
+    const [stokSortDir, setStokSortDir] = useState("desc"); // 'asc' | 'desc'
 
     const [historyModalOpen, setHistoryModalOpen] = useState(false);
     const [historyData, setHistoryData] = useState([]);
@@ -61,11 +82,17 @@ export default function LogGudangIndex({
 
         const timer = setTimeout(() => {
             const pageParam = tab === "masuk" ? "masuk_page" : "keluar_page";
-            try { console.debug('LogGudang search effect', { tab, search, pageParam }); } catch (e) {}
+            try {
+                console.debug("LogGudang search effect", {
+                    tab,
+                    search,
+                    pageParam,
+                });
+            } catch (e) {}
             router.get(
                 route("gudang.index"), // Sesuaikan nama route jika berbeda (misal: gudang.index)
                 { tab, search, [pageParam]: 1 },
-                { preserveState: true, preserveScroll: true, only: [tab] }
+                { preserveState: true, preserveScroll: true, only: [tab] },
             );
         }, 400);
 
@@ -174,7 +201,7 @@ export default function LogGudangIndex({
         router.get(
             route("gudang.index"),
             { tab, search, [paramName]: page },
-            { preserveState: true, preserveScroll: true, only: [jenis] }
+            { preserveState: true, preserveScroll: true, only: [jenis] },
         );
     }
 
@@ -184,7 +211,7 @@ export default function LogGudangIndex({
         router.get(
             route("gudang.index"),
             { tab: t, search, [pageParam]: 1 },
-            { preserveState: true, preserveScroll: true, only: [t] }
+            { preserveState: true, preserveScroll: true, only: [t] },
         );
     }
 
@@ -237,9 +264,9 @@ export default function LogGudangIndex({
         if (tab === "masuk") {
             editTarget
                 ? masukForm.put(
-                    route("log-gudang.masuk.update", editTarget.id),
-                    options,
-                )
+                      route("log-gudang.masuk.update", editTarget.id),
+                      options,
+                  )
                 : masukForm.post(route("log-gudang.masuk.store"), options);
         } else if (editTarget) {
             keluarForm.put(
@@ -783,8 +810,8 @@ export default function LogGudangIndex({
                                 const barColor = s.is_warning
                                     ? "bg-red-500"
                                     : pct > 50
-                                    ? "bg-emerald-500"
-                                    : "bg-amber-400";
+                                      ? "bg-emerald-500"
+                                      : "bg-amber-400";
                                 return (
                                     <div
                                         key={s.material_id}
@@ -829,7 +856,7 @@ export default function LogGudangIndex({
                                     }
                                     className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-secondary"
                                 >
-                                    Tampilkan lainnya
+                                    Tampilkan Semua
                                 </button>
                             )}
                             {stokVisible > 5 && (
