@@ -26,6 +26,7 @@ class ProgressController extends Controller
         $status  = $request->input('status');
 
         $query = Unit::with([
+            'masterStandar',
             'latestProgress',
             'progress' => fn ($q) => $q->with('updatedBy')->orderByDesc('tanggal_update')->orderByDesc('id'),
         ])->orderBy('nama_unit');

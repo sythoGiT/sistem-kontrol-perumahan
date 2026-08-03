@@ -110,7 +110,7 @@ export default function MasterIndex({ masters, canEdit }) {
                         onClick={() => m.units_count === 0 && setDeletingMaster(m)}
                         disabled={m.units_count > 0}
                         className={`cursor-pointer inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border transition ${m.units_count > 0 ? "text-muted-foreground opacity-50 cursor-not-allowed" : "text-red-600 hover:bg-red-50"}`}
-                        title={m.units_count > 0 ? "Tidak bisa dihapus — ada unit terhubung" : "Hapus"}
+                        title={m.units_count > 0 ? "Tidak bisa dihapus ï¿½ ada unit terhubung" : "Hapus"}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -138,7 +138,7 @@ export default function MasterIndex({ masters, canEdit }) {
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Deskripsi</span>
-                <textarea rows={3} value={form.data.deskripsi} onChange={(e) => form.setData("deskripsi", e.target.value)} placeholder="Opsional — keterangan singkat tentang standar ini." className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary resize-none" />
+                <textarea rows={3} value={form.data.deskripsi} onChange={(e) => form.setData("deskripsi", e.target.value)} placeholder="Opsional ï¿½ keterangan singkat tentang standar ini." className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary resize-none" />
                 {form.errors.deskripsi && <span className="mt-1 block text-xs text-red-600">{form.errors.deskripsi}</span>}
               </label>
               <div className="flex gap-2 pt-1">
