@@ -76,7 +76,7 @@ class ProgressController extends Controller
 public function store(StoreProgressUnitRequest $request)
 {
     $unit = Unit::findOrFail($request->validated('unit_id'));
-    $progressPercent = (float) $request->validated('progress_percent');
+    $progressPercent = (int) $request->validated('progress_percent');
     $hasil = $this->consumptionService->evaluasiUnit($unit, $progressPercent);
 
     // Status ditentukan otomatis dari progress_percent, bukan dari input user
