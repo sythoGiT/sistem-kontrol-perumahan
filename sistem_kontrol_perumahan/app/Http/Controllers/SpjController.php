@@ -9,14 +9,19 @@ class SpjController extends Controller
 {
     public function __construct(protected SpjService $service) {}
 
-    public function index()
+    public function index(Request $request)
     {
-        $dokumen = $this->service->getDokumen();
+        $startDate = $request->get('start_date');
+        $endDate = $request->get('end_date');
+
+        $dokumen = $this->service->getDokumen($startDate, $endDate);
         $summary = $this->service->getSummary($dokumen);
 
-    return Inertia::render('Finance/Spj/KasFlow', [
+        return Inertia::render('Finance/Spj/KasFlow', [
             'dokumen' => $dokumen->reverse()->values(),
             'summary' => $summary,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
         ]);
     }
 

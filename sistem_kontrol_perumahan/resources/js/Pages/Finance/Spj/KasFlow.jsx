@@ -1,4 +1,4 @@
-import { Head } from "@inertiajs/react";
+import { Head, router } from "@inertiajs/react";
 import { useMemo, useState } from "react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Calendar, Download } from "lucide-react";
@@ -15,13 +15,13 @@ function formatTanggal(tanggal) {
     });
 }
 
-export default function KasFlow({ dokumen = [], summary = {} }) {
+export default function KasFlow({ dokumen = [], summary = {}, startDate: initialStartDate = "", endDate: initialEndDate = "" }) {
     const [search, setSearch] = useState("");
     const [filterJenis, setFilterJenis] = useState("Semua");
 
     // State untuk Filter Tanggal
-    const [startDate, setStartDate] = useState("");
-    const [endDate, setEndDate] = useState("");
+    const [startDate, setStartDate] = useState(initialStartDate);
+    const [endDate, setEndDate] = useState(initialEndDate);
 
     const filtered = useMemo(() => {
         return dokumen.filter((item) => {
@@ -66,7 +66,15 @@ export default function KasFlow({ dokumen = [], summary = {} }) {
                             <input
                                 type="date"
                                 value={startDate}
-                                onChange={(e) => setStartDate(e.target.value)}
+                                onChange={(e) => {
+                                    const value = e.target.value;
+                                    setStartDate(value);
+                                    router.get(
+                                        route("finance.kas-flow"),
+                                        { start_date: value, end_date: endDate },
+                                        { preserveState: true, preserveScroll: true }
+                                    );
+                                }}
                                 className="border-none bg-transparent p-0 text-sm focus:ring-0 text-gray-700 cursor-pointer"
                                 title="Tanggal Awal"
                             />
@@ -74,7 +82,15 @@ export default function KasFlow({ dokumen = [], summary = {} }) {
                             <input
                                 type="date"
                                 value={endDate}
-                                onChange={(e) => setEndDate(e.target.value)}
+                                onChange={(e) => {
+                                    const value = e.target.value;
+                                    setEndDate(value);
+                                    router.get(
+                                        route("finance.kas-flow"),
+                                        { start_date: startDate, end_date: value },
+                                        { preserveState: true, preserveScroll: true }
+                                    );
+                                }}
                                 className="border-none bg-transparent p-0 text-sm focus:ring-0 text-gray-700 cursor-pointer"
                                 title="Tanggal Akhir"
                             />
