@@ -337,6 +337,9 @@ function AkunModal({
                                 {errors.kategori}
                             </p>
                         )}
+                        <p className="mt-1 text-xs text-slate-500">
+                            Pilih <strong>HPP</strong> apabila akun kas keluar ini termasuk biaya upah yang akan masuk ke HPP per unit. Akun dengan kategori selain HPP akan dianggap biaya operasional.
+                        </p>
                     </div>
 
                     <div>
