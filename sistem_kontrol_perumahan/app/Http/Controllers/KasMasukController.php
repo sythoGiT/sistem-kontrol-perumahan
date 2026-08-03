@@ -36,4 +36,20 @@ class KasMasukController extends Controller
 
         return redirect()->back()->with('success', 'Kas masuk berhasil dicatat.');
     }
+
+    public function update(StoreKasMasukRequest $request, KasMasuk $kasMasuk)
+    {
+        // Nanti kita tambahkan method update di KasMasukService (Poin 4)
+        $this->service->update($kasMasuk, $request->validated());
+
+        return redirect()->back()->with('success', 'Kas masuk berhasil diperbarui.');
+    }
+
+    public function destroy(KasMasuk $kasMasuk)
+    {
+        // Nanti kita tambahkan method delete di KasMasukService (Poin 4)
+        $this->service->delete($kasMasuk);
+
+        return redirect()->back()->with('success', 'Kas masuk berhasil dihapus.');
+    }
 }

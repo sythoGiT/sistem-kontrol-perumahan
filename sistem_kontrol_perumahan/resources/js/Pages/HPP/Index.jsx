@@ -2,9 +2,9 @@
   Simpan di: resources/js/Pages/Finance/Hpp/Index.jsx
   Sesuaikan path import AppLayout kalau lokasi layout kamu berbeda.
 */}
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Head } from "@inertiajs/react";
+import { Head, router } from "@inertiajs/react";
 import { ChevronLeft, ChevronRight, ReceiptText, TrendingUp } from "lucide-react";
 
 const rupiah = (n) =>
@@ -39,28 +39,34 @@ function Kpi({ label, value, meta, icon, tone = "primary" }) {
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
-export default function Index({ rows = [], summary = {} }) {
+export default function Index({ rows = {}, summary = {}, filters = {} }) {
   const { total_proyek = 0, rata_rata = 0, unit_tertinggi = null } = summary;
-  const dataRows = Array.isArray(rows) ? rows : [];
-  const [pageSize, setPageSize] = useState(10);
-  const [page, setPage] = useState(1);
+  const { data: dataRows = [], current_page = 1, last_page = 1, from = 0, to = 0, total = 0 } = rows;
+  const [pageSize, setPageSize] = useState(filters.pageSize || 10);
 
-  const totalPages = Math.max(1, Math.ceil(dataRows.length / pageSize));
-  const paginatedRows = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return dataRows.slice(start, start + pageSize);
-  }, [dataRows, page, pageSize]);
+  const goToPage = (page) => {
+    router.get(route("finance.hpp-per-unit"), {
+      page,
+      pageSize,
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+    });
+  };
 
-  useEffect(() => {
-    setPage(1);
-  }, [pageSize]);
+  const goToPageSize = (value) => {
+    setPageSize(value);
+    router.get(route("finance.hpp-per-unit"), {
+      page: 1,
+      pageSize: value,
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+    });
+  };
 
-  useEffect(() => {
-    setPage((currentPage) => Math.min(currentPage, totalPages));
-  }, [totalPages]);
-
-  const rangeStart = dataRows.length === 0 ? 0 : (page - 1) * pageSize + 1;
-  const rangeEnd = Math.min(page * pageSize, dataRows.length);
+  const rangeStart = from;
+  const rangeEnd = to;
 
   return (
     <AuthenticatedLayout
@@ -91,7 +97,7 @@ export default function Index({ rows = [], summary = {} }) {
           <Kpi
             label="Rata-rata HPP Seluruh Unit"
             value={rupiah(rata_rata)}
-            meta={`${rows.length} unit dalam perhitungan`}
+            meta={`${total} unit dalam perhitungan`}
             icon={<TrendingUp size={17} />}
           />
         </div>
@@ -102,7 +108,7 @@ export default function Index({ rows = [], summary = {} }) {
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={pageSize}
-                onChange={(e) => setPageSize(Number(e.target.value))}
+                onChange={(e) => goToPageSize(Number(e.target.value))}
                 title="Baris per halaman"
                 className="rounded-xl border border-border bg-white px-3 py-2 text-xs outline-none focus:border-primary"
               >
@@ -126,8 +132,8 @@ export default function Index({ rows = [], summary = {} }) {
                 </tr>
               </thead>
               <tbody>
-                {paginatedRows.length ? (
-                  paginatedRows.map((row) => (
+                {dataRows.length ? (
+                  dataRows.map((row) => (
                     <tr key={row.id} className="border-t border-border">
                       <td className="px-5 py-3 font-mono font-bold text-primary">{row.nama_unit}</td>
                       <td className="px-5 py-3 text-xs">Zona {row.zona}</td>
@@ -160,24 +166,24 @@ export default function Index({ rows = [], summary = {} }) {
           {dataRows.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted-foreground">
               <span>
-                Menampilkan {rangeStart}–{rangeEnd} dari {dataRows.length} data
+                Menampilkan {from}–{to} dari {total} data
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}
-                  disabled={page <= 1}
+                  onClick={() => goToPage(Math.max(1, current_page - 1))}
+                  disabled={current_page <= 1}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                 >
                   <ChevronLeft size={14} />
                 </button>
                 <span className="font-semibold text-foreground">
-                  Halaman {page} / {totalPages}
+                  Halaman {current_page} / {last_page}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setPage((currentPage) => Math.min(totalPages, currentPage + 1))}
-                  disabled={page >= totalPages}
+                  onClick={() => goToPage(Math.min(last_page, current_page + 1))}
+                  disabled={current_page >= last_page}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                 >
                   <ChevronRight size={14} />
