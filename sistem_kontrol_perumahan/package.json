@@ -23,8 +23,10 @@
     },
     "dependencies": {
         "@heroicons/react": "^2.2.0",
+        "exceljs": "^4.4.0",
         "lucide-react": "^1.23.0",
         "react-select": "^5.10.2",
+        "recharts": "^3.10.1",
         "tailwindcss": "^4.3.2"
     }
 }
