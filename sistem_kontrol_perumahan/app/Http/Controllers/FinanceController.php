@@ -2,17 +2,114 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AkunReferensi;
+use App\Models\JournalEntry;
+use App\Models\KasMasuk;
+use App\Models\KasKeluar;
 use Illuminate\Http\Request;
-use Inertia\Inertia; // Pastikan Inertia di-import
+use Inertia\Inertia;
 
 class FinanceController extends Controller
 {
     /**
      * Menampilkan halaman Laporan Laba Rugi
      */
-    public function labaRugi()
+    public function labaRugi(Request $request)
     {
-        // Path render mengikuti struktur folder di resources/js/Pages/
-        return Inertia::render('Finance/Spj/LabaRugi');
+        $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
+        $endDate = $request->get('end_date', now()->endOfMonth()->toDateString());
+
+        $pendapatanAkunIds = AkunReferensi::where('tipe_neraca', 'pendapatan')->pluck('id');
+        $bebanAkunIds = AkunReferensi::where('tipe_neraca', 'beban')->pluck('id');
+
+        $pendapatanKas = KasMasuk::with('akunReferensi')
+            ->whereBetween('tanggal', [$startDate, $endDate])
+            ->whereIn('akun_referensi_id', $pendapatanAkunIds)
+            ->get();
+
+        $pendapatanJournal = JournalEntry::with('account')
+            ->whereBetween('tanggal', [$startDate, $endDate])
+            ->whereIn('account_id', $pendapatanAkunIds)
+            ->get();
+
+        $pendapatanRows = $pendapatanKas->map(function (KasMasuk $item) {
+            return [
+                'id' => 'BPT-' . $item->id,
+                'uraian' => $item->akunReferensi?->nama_akun,
+                'keterangan' => $item->keterangan,
+                'nominal' => (float) $item->nominal,
+            ];
+        });
+
+        $pendapatanJournalRows = $pendapatanJournal->map(function (JournalEntry $entry) {
+            return [
+                'id' => 'JE-' . $entry->id,
+                'uraian' => $entry->account?->nama_akun,
+                'keterangan' => $entry->keterangan,
+                'nominal' => (float) $entry->credit - (float) $entry->debit,
+            ];
+        })->filter(fn ($row) => $row['nominal'] !== 0);
+
+        $pendapatan = $pendapatanRows
+            ->concat($pendapatanJournalRows)
+            ->sortBy('uraian')
+            ->values();
+
+        $bebanKas = KasKeluar::with('akunReferensi')
+            ->whereBetween('tanggal', [$startDate, $endDate])
+            ->whereIn('akun_referensi_id', $bebanAkunIds)
+            ->get();
+
+        $bebanJournal = JournalEntry::with('account')
+            ->whereBetween('tanggal', [$startDate, $endDate])
+            ->whereIn('account_id', $bebanAkunIds)
+            ->get();
+
+        $bebanRows = $bebanKas->map(function (KasKeluar $item) {
+            return [
+                'akun' => $item->akunReferensi?->nama_akun,
+                'transaksi' => $item->keterangan,
+                'unit' => $item->unit,
+                'nominal' => (float) $item->total,
+            ];
+        });
+
+        $bebanJournalRows = $bebanJournal->map(function (JournalEntry $entry) {
+            return [
+                'akun' => $entry->account?->nama_akun,
+                'transaksi' => 'Jurnal',
+                'unit' => null,
+                'nominal' => (float) $entry->debit - (float) $entry->credit,
+            ];
+        })->filter(fn ($row) => $row['nominal'] !== 0);
+
+        $beban = $bebanRows
+            ->concat($bebanJournalRows)
+            ->sortBy('akun')
+            ->values();
+
+        $totalPendapatan = $pendapatan->sum('nominal');
+        $totalBeban = $beban->sum('nominal');
+        $labaKotor = $totalPendapatan - $totalBeban;
+        $margin = $totalPendapatan > 0 ? round(($labaKotor / $totalPendapatan) * 100, 1) : 0;
+
+        $summary = [
+            'totalPendapatan' => $totalPendapatan,
+            'sumberPendapatan' => $pendapatan->pluck('uraian')->unique()->count(),
+            'totalBeban' => $totalBeban,
+            'akunBeban' => $beban->pluck('akun')->unique()->count(),
+            'labaKotor' => $labaKotor,
+            'margin' => $margin,
+        ];
+
+        return Inertia::render('Finance/Spj/LabaRugi', [
+            'pendapatan' => $pendapatan,
+            'beban' => $beban,
+            'summary' => $summary,
+            'filters' => [
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+        ]);
     }
 }
