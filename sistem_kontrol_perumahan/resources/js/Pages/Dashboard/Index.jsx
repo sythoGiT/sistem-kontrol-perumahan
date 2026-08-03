@@ -4,7 +4,11 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import {
     Building2, Check, ClipboardList, TrendingUp, Search, ChevronDown,
     CheckCircle, AlertTriangle,
-} from "lucide-react";
+        } from "lucide-react";
+import {
+    LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+    Tooltip, ResponsiveContainer, Legend,
+        } from "recharts";  
 
 function StatusBadge({ value }) {
     const status = String(value).toLowerCase();
@@ -321,33 +325,28 @@ function KeuanganContent({ kpiKeuangan, cashflowWeekly = [], topPengeluaran = []
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto px-5 py-5">
-                        <table className="w-full min-w-[640px] text-sm">
-                            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-muted-foreground">
-                                <tr>
-                                    <th className="px-4 py-3 text-left font-semibold">Minggu</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Masuk</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Keluar</th>
-                                    <th className="px-4 py-3 text-left font-semibold">Saldo</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {(cashflowWeekly || []).map((week) => (
-                                    <tr key={week.weekLabel} className="border-t border-border hover:bg-slate-50">
-                                        <td className="px-4 py-3 font-semibold text-slate-900">{week.weekLabel}</td>
-                                        <td className="px-4 py-3 text-xs text-slate-700">{formatRupiah(week.masuk)}</td>
-                                        <td className="px-4 py-3 text-xs text-slate-700">{formatRupiah(week.keluar)}</td>
-                                        <td className="px-4 py-3 text-xs font-semibold text-slate-900">{formatRupiah(week.saldo)}</td>
-                                    </tr>
-                                ))}
-                                {(cashflowWeekly || []).length === 0 && (
-                                    <tr>
-                                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada data minggu ini.</td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
+                                    <div className="px-5 py-5">
+                    <div className="h-72 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={cashflowWeekly}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                                <XAxis dataKey="weekLabel" tick={{ fontSize: 12 }} />
+                                <YAxis
+                                    tick={{ fontSize: 11 }}
+                                    tickFormatter={(v) => `${(v / 1000000).toFixed(0)}jt`}
+                                />
+                                <Tooltip formatter={(value) => formatRupiah(value)} />
+                                <Legend />
+                                <Line type="monotone" dataKey="masuk" name="Masuk" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} />
+                                <Line type="monotone" dataKey="keluar" name="Keluar" stroke="#ef4444" strokeWidth={2.5} dot={{ r: 3 }} />
+                            </LineChart>
+                        </ResponsiveContainer>
                     </div>
+
+                    {(cashflowWeekly || []).length === 0 && (
+                        <p className="mt-4 text-center text-sm text-muted-foreground">Tidak ada data minggu ini.</p>
+                    )}
+                </div>
                 </div>
 
                 <div className="space-y-5">
