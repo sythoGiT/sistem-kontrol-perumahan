@@ -209,7 +209,7 @@ export default function KartuMaterialUnit({
         >
             <Head title="Kartu Material Unit" />
 
-            <div className="space-y-6 p-6">
+            <div className="space-y-5">
                 <div>
                     <h2 className="text-2xl font-extrabold tracking-[-0.02em]">
                         Kartu Material per Unit

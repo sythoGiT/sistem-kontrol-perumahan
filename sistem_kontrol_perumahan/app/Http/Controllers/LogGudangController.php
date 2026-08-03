@@ -331,7 +331,7 @@ class LogGudangController extends Controller
         DB::transaction(function () use ($data) {
             $logMasuk = LogMasukGudang::create([...$data, 'created_by' => Auth::id()]);
 
-            $akunPembelianAset = \App\Models\AkunReferensi::where('kode_akun', '201')->value('id');
+            $akunPembelianAset = \App\Models\AkunReferensi::where('kode_akun', '104')->value('id');
 
             \App\Models\KasKeluar::create([
                 'tanggal'           => $data['tanggal'],

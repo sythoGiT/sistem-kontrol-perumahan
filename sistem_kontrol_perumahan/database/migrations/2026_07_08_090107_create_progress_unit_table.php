@@ -6,11 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     * Membuat tabel progress_unit dengan semua kolom dalam kondisi final
-     * (termasuk kolom yang sebelumnya ditambahkan via migration terpisah).
-     */
     public function up(): void
     {
         Schema::create('progress_unit', function (Blueprint $table) {
@@ -45,11 +40,10 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
+        Schema::dropIfExists('progress_unit');
+    }
         Schema::dropIfExists('progress_unit');
     }
 };

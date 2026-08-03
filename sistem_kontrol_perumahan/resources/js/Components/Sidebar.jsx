@@ -307,7 +307,9 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
         .toUpperCase();
 
     return (
-        <aside className={`group fixed inset-y-0 left-0 z-40 flex h-screen w-72 flex-col bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 ${collapsed ? "lg:w-20" : "lg:w-72"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}>
+        <aside
+            className={`group fixed inset-y-0 left-0 z-40 flex h-screen w-72 flex-col bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 ${collapsed ? "lg:w-20" : "lg:w-72"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
+        >
             <div className="relative flex h-16 shrink-0 items-center justify-between gap-3 border-b border-sidebar-border px-4">
                 <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl">
                     <img
@@ -317,25 +319,37 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                     />
                 </div>
 
-               <button
+                <button
                     type="button"
                     onClick={onToggle}
                     title={collapsed ? "Buka sidebar" : "Tutup sidebar"}
-                    className={`hidden lg:flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sidebar-border bg-sidebar-accent text-sidebar-foreground shadow-md transition-all duration-150 hover:bg-accent hover:text-accent-foreground hover:border-accent ${collapsed
-                            ? "absolute -right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100"
-                            : ""
-                        }`}
+                    className={`hidden lg:flex h-6 w-6 shrink-0 items-center justify-center rounded-full
+                    bg-primary text-white shadow-lg 
+                    transition-all duration-200
+                hover:bg-primary/90 hover:scale-105 active:scale-95
+                opacity-0 group-hover:opacity-100
+                focus:outline-none
+    ${
+        collapsed
+            ? "absolute -right-3 top-1/2 -translate-y-1/2"
+            : "absolute right-3 top-1/2 -translate-y-1/2"
+    }`}
                 >
-                    <PanelLeft size={13} />
+                    <ChevronLeft
+                        size={16}
+                        className={`${collapsed ? "rotate-180" : ""} transition-transform duration-200`}
+                    />
                 </button>
             </div>
 
             <nav className="flex-1 space-y-0.5 overflow-y-auto scrollbar-hide p-3 text-sm">
-
-
                 <div className="space-y-1">
                     {visibleStandalone.map((menu) => (
-                        <MenuItem key={menu.key} menu={menu} collapsed={collapsed} />
+                        <MenuItem
+                            key={menu.key}
+                            menu={menu}
+                            collapsed={collapsed}
+                        />
                     ))}
                 </div>
 
@@ -354,18 +368,20 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                                 <ChevronDown
                                     size={14}
                                     className={`transition-transform duration-200 ${
-                                        openGroups[group.key] ? "rotate-180" : ""
+                                        openGroups[group.key]
+                                            ? "rotate-180"
+                                            : ""
                                     }`}
                                 />
                             </button>
                         )}
-                        
-                        {(openGroups[group.key] || collapsed) && (
+
+                        {openGroups[group.key] && (
                             <div className="space-y-0.5">
                                 {group.items.map((menu) => (
-                                    <MenuItem 
-                                        key={menu.key} 
-                                        menu={menu} 
+                                    <MenuItem
+                                        key={menu.key}
+                                        menu={menu}
                                         collapsed={collapsed}
                                         openSubMenus={openSubMenus}
                                         toggleSubMenu={toggleSubMenu}
@@ -375,21 +391,30 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                         )}
                     </div>
                 ))}
-                
+
                 {visibleBottom.length > 0 && (
                     <div className="mt-4 space-y-1 pt-4 border-t border-sidebar-border/50">
                         {visibleBottom.map((menu) => (
-                            <MenuItem key={menu.key} menu={menu} collapsed={collapsed} />
+                            <MenuItem
+                                key={menu.key}
+                                menu={menu}
+                                collapsed={collapsed}
+                            />
                         ))}
                     </div>
                 )}
             </nav>
 
-           <div className="relative mt-auto border-t border-sidebar-border p-4" ref={accountMenuRef}>
+            <div
+                className="relative mt-auto border-t border-sidebar-border p-4"
+                ref={accountMenuRef}
+            >
                 <div className="flex items-center justify-between rounded-xl bg-sidebar-accent/60 px-3 py-2.5">
                     <button
                         type="button"
-                        onClick={() => collapsed && setShowAccountMenu((v) => !v)}
+                        onClick={() =>
+                            collapsed && setShowAccountMenu((v) => !v)
+                        }
                         className={`flex items-center gap-2.5 ${collapsed ? "cursor-pointer" : ""}`}
                     >
                         <div className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-white">
@@ -449,7 +474,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                     onConfirm={handleLogout}
                     onCancel={() => setShowLogoutConfirm(false)}
                 />,
-                document.body
+                document.body,
             )}
         </aside>
     );
