@@ -7,7 +7,11 @@ export default function SearchBar({ value, onChange, placeholder = "Cari..." }) 
             <input
                 type="text"
                 value={value}
-                onChange={(e) => onChange(e.target.value)}
+                onChange={(e) => {
+                    // debug: log input changes to help diagnose search issue
+                    try { console.debug('SearchBar onChange:', e.target.value); } catch (e) {}
+                    onChange(e.target.value);
+                }}
                 placeholder={placeholder}
                 className="w-40 bg-transparent text-xs text-foreground caret-current outline-none"
             />

@@ -206,7 +206,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                 {
                     key: "standar.index",
                     title: "Standar Progress",
-                    route: "standar.index",
+                    route: "standar.master.index",
                     icon: ClipboardList,
                     roles: ["Super Admin", "Admin"],
                 },

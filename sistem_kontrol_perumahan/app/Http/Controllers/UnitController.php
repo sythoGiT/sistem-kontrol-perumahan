@@ -11,10 +11,12 @@ class UnitController extends Controller
 {
     public function index()
     {
-        $units = Unit::withCount('logKeluar')
+        $units = Unit::with(['masterStandar', 'latestProgress'])
+            ->withCount('logKeluar')
             ->orderBy('nama_unit')
             ->get()
             ->map(function (Unit $unit) {
+                $lastProgress = $unit->latestProgress?->progress_percent ?? 0;
                 return [
                     'id' => $unit->id,
                     'nama_unit' => $unit->nama_unit,
@@ -23,15 +25,21 @@ class UnitController extends Controller
                     'tukang' => $unit->tukang,
                     'tanggal_mulai' => $unit->tanggal_mulai,
                     'keterangan' => $unit->keterangan,
+                    'master_standar_id' => $unit->master_standar_id,
+                    'nama_standar' => $unit->masterStandar?->nama_standar ?? '-',
                     'can_delete' => $unit->log_keluar_count === 0,
                     'delete_reason' => $unit->log_keluar_count > 0
                         ? 'Unit tidak bisa dihapus karena sudah memiliki catatan penggunaan material.'
                         : null,
+                    'can_change_standar' => $lastProgress === 0,
                 ];
             });
 
+        $masterStandards = \App\Models\MasterStandarProgress::orderBy('nama_standar')->get(['id', 'nama_standar']);
+
         return Inertia::render('Unit/Index', [
             'units' => $units,
+            'masterStandards' => $masterStandards,
         ]);
     }
 

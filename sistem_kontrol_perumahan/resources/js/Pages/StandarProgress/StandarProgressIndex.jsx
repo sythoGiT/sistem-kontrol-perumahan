@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Head, router, useForm, usePage } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Pencil, Trash2, Plus, X, Search, Eye, ListChecks } from "lucide-react";
+import { Pencil, Trash2, Plus, X, Search, Eye, ListChecks, ArrowLeft } from "lucide-react";
 
 function formatRange(row) {
   return `${row.range_progress}%`;
@@ -12,7 +12,7 @@ function formatRange(row) {
 // - materials: [{ id, kode_material, nama_material, satuan }]  -> daftar lengkap utk picker "Tambah Material"
 // - canEdit: boolean, dihitung SERVER-SIDE dari auth()->user()->hasRole('Super Admin')
 // - tahapOptions: array of available tahap options
-export default function StandarProgressIndex({ matrixRows, materials, canEdit, tahapOptions }) {
+export default function StandarProgressIndex({ master, matrixRows, materials, canEdit, tahapOptions, deletedStages = [] }) {
   const { flash } = usePage().props;
 
   const sortedRows = useMemo(
@@ -24,6 +24,7 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
   const [tahapDrawerOpen, setTahapDrawerOpen] = useState(false);
   const [editTahap, setEditTahap] = useState(null); // null = mode tambah
   const [deletingTahap, setDeletingTahap] = useState(null);
+  const [deletedDropdownOpen, setDeletedDropdownOpen] = useState(false);
 
   // ── State: modal kelola material per tahap (matrix_progress_detail) ──
   const [detailPanelTahapId, setDetailPanelTahapId] = useState(null);
@@ -39,6 +40,7 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
 
   const tahapForm = useForm({
     tahap_pekerjaan: "",
+    batas_atas: "",
   });
 
   const detailForm = useForm({
@@ -52,7 +54,7 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
     setEditTahap(null);
     tahapForm.reset();
     tahapForm.clearErrors();
-    tahapForm.setData({ tahap_pekerjaan: "" });
+    tahapForm.setData({ tahap_pekerjaan: "", batas_atas: "" });
     setTahapDrawerOpen(true);
   }
 
@@ -60,7 +62,10 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
     setDetailPanelTahapId(null);
     setEditTahap(row);
     tahapForm.clearErrors();
-    tahapForm.setData({ tahap_pekerjaan: row.tahap_pekerjaan });
+    tahapForm.setData({
+      tahap_pekerjaan: row.tahap_pekerjaan,
+      batas_atas: row.batas_atas,
+    });
     setTahapDrawerOpen(true);
   }
 
@@ -73,12 +78,12 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
   function handleSaveTahap(e) {
     e.preventDefault();
     if (editTahap) {
-      tahapForm.put(route("standar.update", editTahap.id), {
+      tahapForm.put(route("standar.update", { master: master.id, matrix: editTahap.id }), {
         preserveScroll: true,
         onSuccess: () => closeTahapDrawer(),
       });
     } else {
-      tahapForm.post(route("standar.store"), {
+      tahapForm.post(route("standar.store", master.id), {
         preserveScroll: true,
         onSuccess: () => closeTahapDrawer(),
       });
@@ -87,7 +92,7 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
 
   function confirmDeleteTahap() {
     if (!deletingTahap) return;
-    router.delete(route("standar.destroy", deletingTahap.id), {
+    router.delete(route("standar.destroy", { master: master.id, matrix: deletingTahap.id }), {
       preserveScroll: true,
       onSuccess: () => {
         if (detailPanelTahapId === deletingTahap.id) setDetailPanelTahapId(null);
@@ -138,7 +143,7 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
   function handleAddDetail(e) {
     e.preventDefault();
     if (!detailPanelTahap || !detailForm.data.material_id) return;
-    detailForm.post(route("standar.detail.store", detailPanelTahap.id), {
+    detailForm.post(route("standar.detail.store", { master: master.id, matrix: detailPanelTahap.id }), {
       preserveScroll: true,
       onSuccess: () => {
         detailForm.reset();
@@ -171,16 +176,17 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
 
   return (
     <AuthenticatedLayout auth={usePage().props.auth}>
-      <Head title="Standar Progres Material" />
+      <Head title={`Standar Progres · ${master.nama_standar}`} />
 
       <div className="space-y-5">
+
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold">Standar Progres Material</h1>
+            <h1 className="text-xl font-bold">{master.nama_standar}</h1>
             <p className="text-sm text-muted-foreground">
-              {canEdit
+              {master.deskripsi || (canEdit
                 ? "Acuan pemakaian material kumulatif per milestone progres."
-                : "Standar acuan material (read-only)."}
+                : "Standar acuan material (read-only).")}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -192,11 +198,18 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
             {canEdit && (
               <button
                 onClick={openAddTahap}
-                className="cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white"
+                className="cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary/95 transition-colors"
               >
                 + Tambah Tahap
               </button>
             )}
+            <button
+              onClick={() => router.visit(route('standar.master.index'))}
+              className="cursor-pointer inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 transition-colors"
+            >
+              <ArrowLeft size={14} />
+              Kembali
+            </button>
           </div>
         </div>
 
@@ -250,8 +263,8 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
                           </button>
                           <button
                             onClick={() => setDeletingTahap(row)}
-                            title="Hapus"
-                            className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+                            title={row.canDelete ? "Hapus" : "Tidak bisa dihapus"}
+                            className={`cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg ${row.canDelete ? 'text-red-600 hover:bg-red-50' : 'text-muted-foreground opacity-60' } transition-colors`}
                           >
                             <Trash2 size={16} />
                           </button>
@@ -306,22 +319,62 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
                 </span>
 
                 {editTahap ? (
-                  <div className="w-full rounded-xl border border-border bg-muted px-3 py-2.5 text-sm text-muted-foreground">
-                    {editTahap.tahap_pekerjaan} ({formatRange(editTahap)})
-                  </div>
-                ) : (
-                  <select
+                  <input
+                    type="text"
                     value={tahapForm.data.tahap_pekerjaan}
                     onChange={(e) => tahapForm.setData("tahap_pekerjaan", e.target.value)}
+                    placeholder="Nama tahap pekerjaan..."
                     className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-                  >
-                    <option value="">— Pilih tahap pekerjaan —</option>
-                    {tahapOptions.map((t) => (
-                      <option key={t.tahap_pekerjaan} value={t.tahap_pekerjaan}>
-                        {t.tahap_pekerjaan} ({t.range_progress}%)
-                      </option>
-                    ))}
-                  </select>
+                    autoComplete="off"
+                  />
+                ) : (
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={tahapForm.data.tahap_pekerjaan}
+                    onChange={(e) => {
+                      tahapForm.setData("tahap_pekerjaan", e.target.value);
+                      if (deletedStages.length > 0) setDeletedDropdownOpen(true);
+                    }}
+                    onClick={() => { if (deletedStages.length > 0) setDeletedDropdownOpen(true); }}
+                    onBlur={() => setTimeout(() => setDeletedDropdownOpen(false), 200)}
+                    placeholder="Cari atau pilih nama tahap..."
+                    className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                    autoComplete="off"
+                  />
+
+                  {deletedDropdownOpen && deletedStages.length > 0 && (
+                    <div className="absolute z-10 mt-1 max-h-40 w-full overflow-y-auto rounded-xl border border-border bg-white shadow-lg">
+                      <div className="bg-secondary/40 px-3 py-1 text-[10px] font-bold text-muted-foreground uppercase">
+                        Pulihkan Tahap yang Dihapus
+                      </div>
+                      {deletedStages
+                        .filter((s) =>
+                          s.tahap_pekerjaan
+                            .toLowerCase()
+                            .includes(tahapForm.data.tahap_pekerjaan.toLowerCase())
+                        )
+                        .map((s) => (
+                          <button
+                            type="button"
+                            key={s.id}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              tahapForm.setData({
+                                tahap_pekerjaan: s.tahap_pekerjaan,
+                                batas_atas: s.batas_atas,
+                              });
+                              setDeletedDropdownOpen(false);
+                            }}
+                            className="block w-full px-3 py-2 text-left text-xs hover:bg-primary/5 hover:text-primary transition-colors border-b border-border last:border-b-0"
+                          >
+                            <span className="font-semibold text-slate-800">{s.tahap_pekerjaan}</span>{" "}
+                            <span className="text-muted-foreground">(Semula: {s.batas_atas}%)</span>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
                 )}
 
                 {tahapForm.errors.tahap_pekerjaan && (
@@ -329,8 +382,26 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
                 )}
               </label>
 
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Batas Atas Progres (%)
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={tahapForm.data.batas_atas}
+                  onChange={(e) => tahapForm.setData("batas_atas", e.target.value)}
+                  placeholder="Contoh: 25 (artinya tahap ini selesai di 25%)"
+                  className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                />
+                {tahapForm.errors.batas_atas && (
+                  <span className="mt-1 block text-xs text-red-600">{tahapForm.errors.batas_atas}</span>
+                )}
+              </label>
+
               <p className="text-xs text-muted-foreground">
-                Batas atas & range progres mengikuti standar baku tahap yang dipilih.
+                Nama tahap dan batas atas bisa ditentukan sendiri sesuai kebutuhan standar ini.
               </p>
 
               <div className="mt-2 flex gap-2">
@@ -431,8 +502,8 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
                           </button>
                           <button
                             onClick={() => setDeletingDetail(d)}
-                            title="Hapus"
-                            className="cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg text-red-600 hover:bg-red-50"
+                            title={d.canDelete ? "Hapus" : "Tidak bisa dihapus"}
+                            className={`cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg ${d.canDelete ? 'text-red-600 hover:bg-red-50' : 'text-muted-foreground opacity-60'}`}
                           >
                             <Trash2 size={13} />
                           </button>
@@ -527,26 +598,46 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
           onClick={() => setDeletingTahap(null)}
         >
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="mb-2 text-lg font-semibold text-slate-900">Hapus Tahap?</h2>
-            <p className="mb-6 text-sm text-slate-500">
-              Tahap <span className="font-medium text-slate-700">{deletingTahap.tahap_pekerjaan}</span> beserta{" "}
-              <span className="font-medium text-slate-700">{deletingTahap.details.length} standar material</span> di
-              dalamnya akan dihapus permanen.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setDeletingTahap(null)}
-                className="cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm"
-              >
-                Batal
-              </button>
-              <button
-                onClick={confirmDeleteTahap}
-                className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-              >
-                Ya, Hapus
-              </button>
-            </div>
+            {deletingTahap.canDelete ? (
+              <>
+                <h2 className="mb-2 text-lg font-semibold text-slate-900">Hapus Tahap?</h2>
+                <p className="mb-6 text-sm text-slate-500">
+                  Tahap <span className="font-medium text-slate-700">{deletingTahap.tahap_pekerjaan}</span> beserta{" "}
+                  <span className="font-medium text-slate-700">{deletingTahap.details.length} standar material</span> di
+                  dalamnya akan dihapus permanen.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => setDeletingTahap(null)}
+                    className="cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    onClick={confirmDeleteTahap}
+                    className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                  >
+                    Ya, Hapus
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 className="mb-2 text-lg font-semibold text-slate-900">Tidak bisa dihapus</h2>
+                <p className="mb-6 text-sm text-slate-500">
+                  Tahap <span className="font-medium text-slate-700">{deletingTahap.tahap_pekerjaan}</span> tidak dapat dihapus karena
+                  sedang digunakan di data progres.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => setDeletingTahap(null)}
+                    className="cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -558,25 +649,45 @@ export default function StandarProgressIndex({ matrixRows, materials, canEdit, t
           onClick={() => setDeletingDetail(null)}
         >
           <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="mb-2 text-lg font-semibold text-slate-900">Hapus Standar Material?</h2>
-            <p className="mb-6 text-sm text-slate-500">
-              Standar <span className="font-medium text-slate-700">{deletingDetail.nama_material}</span> pada tahap
-              ini akan dihapus.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setDeletingDetail(null)}
-                className="cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm"
-              >
-                Batal
-              </button>
-              <button
-                onClick={confirmDeleteDetail}
-                className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-              >
-                Ya, Hapus
-              </button>
-            </div>
+            {deletingDetail.canDelete ? (
+              <>
+                <h2 className="mb-2 text-lg font-semibold text-slate-900">Hapus Standar Material?</h2>
+                <p className="mb-6 text-sm text-slate-500">
+                  Standar <span className="font-medium text-slate-700">{deletingDetail.nama_material}</span> pada tahap
+                  ini akan dihapus.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => setDeletingDetail(null)}
+                    className="cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    onClick={confirmDeleteDetail}
+                    className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                  >
+                    Ya, Hapus
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 className="mb-2 text-lg font-semibold text-slate-900">Tidak bisa dihapus</h2>
+                <p className="mb-6 text-sm text-slate-500">
+                  Standar <span className="font-medium text-slate-700">{deletingDetail.nama_material}</span> tidak dapat dihapus karena
+                  sedang digunakan di data progres.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => setDeletingDetail(null)}
+                    className="cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

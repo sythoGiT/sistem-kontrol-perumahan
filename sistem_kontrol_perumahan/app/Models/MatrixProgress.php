@@ -5,15 +5,25 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
+
 class MatrixProgress extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'matrix_progress';
 
     protected $fillable = [
         'tahap_pekerjaan',
+        'master_standar_id',
+        'batas_atas',
+        'range_progress',
     ];
+
+    public function masterStandar()
+    {
+        return $this->belongsTo(MasterStandarProgress::class, 'master_standar_id');
+    }
 
     protected $casts = [
         'batas_atas' => 'integer',
@@ -45,12 +55,23 @@ class MatrixProgress extends Model
     }
     protected static function booted()
     {
-         static::saving(function ($matrix) {
-            $master = self::findMaster($matrix->tahap_pekerjaan);
-
-            if ($master) {
-                $matrix->batas_atas = $master['batas_atas'];
-                $matrix->range_progress = $master['range_progress'];
+        static::saving(function ($matrix) {
+            // Gunakan batas_atas dari input jika ada
+            if ($matrix->batas_atas) {
+                // Hitung batas bawah: cari batas_atas terdekat yang lebih kecil di standar yang sama
+                $prevBatas = static::where('master_standar_id', $matrix->master_standar_id)
+                    ->where('batas_atas', '<', $matrix->batas_atas)
+                    ->when($matrix->id, fn($q) => $q->where('id', '!=', $matrix->id))
+                    ->max('batas_atas');
+                $batasBawah = $prevBatas ? $prevBatas + 1 : 0;
+                $matrix->range_progress = "{$batasBawah}-{$matrix->batas_atas}";
+            } else {
+                // Fallback ke MASTER_TAHAP jika batas_atas kosong (seharusnya tidak terjadi karena required)
+                $master = self::findMaster($matrix->tahap_pekerjaan);
+                if ($master) {
+                    $matrix->batas_atas     = $master['batas_atas'];
+                    $matrix->range_progress = $master['range_progress'];
+                }
             }
         });
     }

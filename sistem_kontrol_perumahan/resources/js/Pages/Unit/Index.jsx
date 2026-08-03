@@ -54,7 +54,7 @@ function formatDateString(value) {
     });
 }
 
-export default function UnitIndex({ units }) {
+export default function UnitIndex({ units, masterStandards = [] }) {
     const { flash } = usePage().props;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editingUnit, setEditingUnit] = useState(null);
@@ -175,6 +175,7 @@ export default function UnitIndex({ units }) {
         tukang: '',
         tanggal_mulai: '',
         keterangan: '',
+        master_standar_id: '',
     });
 
     function openAdd() {
@@ -186,6 +187,7 @@ export default function UnitIndex({ units }) {
             tukang: '',
             tanggal_mulai: '',
             keterangan: '',
+            master_standar_id: masterStandards[0]?.id ?? '',
         });
         setDrawerOpen(true);
     }
@@ -199,6 +201,7 @@ export default function UnitIndex({ units }) {
             tukang: unit.tukang,
             tanggal_mulai: unit.tanggal_mulai ?? '',
             keterangan: unit.keterangan ?? '',
+            master_standar_id: unit.master_standar_id ?? '',
         });
         setDrawerOpen(true);
     }
@@ -365,6 +368,7 @@ export default function UnitIndex({ units }) {
                                         )}
                                         <SortableHeader label="Unit" column="nama_unit" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
                                         <SortableHeader label="Zona" column="zona" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
+                                        <th className="px-4 py-3 text-left font-semibold">Standar Progress</th>
                                         <SortableHeader label="Kepala Tukang" column="tukang" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
                                         <th className="px-4 py-3 text-left font-semibold">Status</th>
                                         <SortableHeader label="Tgl Mulai" column="tanggal_mulai" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
@@ -397,6 +401,9 @@ export default function UnitIndex({ units }) {
                                                 <span className="rounded-full bg-sky-600/10 px-2.5 py-0.5 text-xs font-bold text-sky-600">
                                                     {highlightText(unit.zona, search)}
                                                 </span>
+                                            </td>
+                                            <td className="px-4 py-3 text-xs font-semibold text-slate-700">
+                                                {unit.nama_standar}
                                             </td>
                                             <td className="px-4 py-3 text-xs font-semibold text-slate-700">
                                                 {highlightText(unit.tukang, search)}
@@ -439,7 +446,7 @@ export default function UnitIndex({ units }) {
                                     ))}
                                     {paginatedUnits.length === 0 && (
                                         <tr>
-                                            <td colSpan={selectMode ? 8 : 7} className="px-4 py-6 text-center text-slate-400">
+                                            <td colSpan={selectMode ? 9 : 8} className="px-4 py-6 text-center text-slate-400">
                                                 Belum ada data unit.
                                             </td>
                                         </tr>
@@ -539,6 +546,31 @@ export default function UnitIndex({ units }) {
                                             <option value="Aktif">Aktif</option>
                                             <option value="Non-aktif">Non-aktif</option>
                                         </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                            Standar Progress
+                                        </label>
+                                        <select
+                                            className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-600 disabled:bg-slate-100 disabled:text-slate-500"
+                                            value={data.master_standar_id}
+                                            onChange={(e) => setData('master_standar_id', e.target.value)}
+                                            disabled={editingUnit !== null && !editingUnit.can_change_standar}
+                                        >
+                                            <option value="">Pilih Standar...</option>
+                                            {masterStandards.map((std) => (
+                                                <option key={std.id} value={std.id}>
+                                                    {std.nama_standar}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {editingUnit !== null && !editingUnit.can_change_standar && (
+                                            <p className="mt-1 text-xs text-amber-600">
+                                                Standar tidak bisa diubah karena progres unit sudah berjalan.
+                                            </p>
+                                        )}
+                                        {errors.master_standar_id && <p className="mt-1 text-xs text-red-600">{errors.master_standar_id}</p>}
                                     </div>
 
                                     <div>
