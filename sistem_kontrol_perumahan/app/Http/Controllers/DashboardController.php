@@ -199,12 +199,12 @@ class DashboardController extends Controller
 
         $totalMaterialKeluar = (float) LogKeluarHarian::sum('total');
 
-        // ===== Tren Cashflow Mingguan (dari kas_masuks / kas_keluars, bulan berjalan) =====
+        // ===== Tren Cashflow Mingguan (8 minggu terakhir dari hari ini, bukan bulan kalender) =====
 
-        $startOfMonth = $bulanIni->copy()->startOfMonth();
-        $endOfMonth = $bulanIni->copy()->endOfMonth();
+        $endDate = $today->copy()->endOfWeek(Carbon::MONDAY);
+        $startDate = $endDate->copy()->subWeeks(7)->startOfWeek(Carbon::MONDAY);
 
-        $masukPerWeek = KasMasuk::whereBetween('tanggal', [$startOfMonth, $endOfMonth])
+        $masukPerWeek = KasMasuk::whereBetween('tanggal', [$startDate, $endDate])
             ->get(['tanggal', 'nominal'])
             ->groupBy(function ($item) {
                 return Carbon::parse($item->tanggal)->startOfWeek(Carbon::MONDAY)->format('Y-m-d');
@@ -212,7 +212,7 @@ class DashboardController extends Controller
             ->map(fn ($items) => $items->sum(fn ($item) => (float) $item->nominal))
             ->toArray();
 
-        $keluarPerWeek = KasKeluar::whereBetween('tanggal', [$startOfMonth, $endOfMonth])
+        $keluarPerWeek = KasKeluar::whereBetween('tanggal', [$startDate, $endDate])
             ->get(['tanggal', 'total'])
             ->groupBy(function ($item) {
                 return Carbon::parse($item->tanggal)->startOfWeek(Carbon::MONDAY)->format('Y-m-d');
@@ -220,12 +220,12 @@ class DashboardController extends Controller
             ->map(fn ($items) => $items->sum(fn ($item) => (float) $item->total))
             ->toArray();
 
-        $weekKeys = collect(array_keys($masukPerWeek))
-            ->merge(array_keys($keluarPerWeek))
-            ->unique()
-            ->sort()
-            ->values()
-            ->all();
+        $weekKeys = [];
+        $cursor = $startDate->copy();
+        while ($cursor->lte($endDate)) {
+            $weekKeys[] = $cursor->format('Y-m-d');
+            $cursor->addWeek();
+        }
 
         $cashflowWeekly = array_map(function ($weekStart) use ($masukPerWeek, $keluarPerWeek) {
             $start = Carbon::parse($weekStart);
