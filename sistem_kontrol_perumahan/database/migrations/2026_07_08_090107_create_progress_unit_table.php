@@ -6,22 +6,50 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    
+    /**
+     * Run the migrations.
+     * Membuat tabel progress_unit dengan semua kolom dalam kondisi final
+     * (termasuk kolom yang sebelumnya ditambahkan via migration terpisah).
+     */
     public function up(): void
     {
-       DB::table('progress_unit')->update([
-            'progress_percent' => DB::raw('ROUND(progress_percent)'),
-        ]);
- 
-        Schema::table('progress_unit', function (Blueprint $table) {
-            $table->unsignedTinyInteger('progress_percent')->change();
+        Schema::create('progress_unit', function (Blueprint $table) {
+            $table->id();
+
+            // Relasi ke unit
+            $table->foreignId('unit_id')
+                  ->constrained('units')
+                  ->cascadeOnUpdate()
+                  ->cascadeOnDelete();
+
+            // Progress dalam persentase (0–100), sudah integer final
+            $table->unsignedTinyInteger('progress_percent')->default(0);
+
+            // Tanggal update progress
+            $table->date('tanggal_update')->nullable();
+
+            // Status progress (e.g. 'Berjalan', 'Selesai')
+            $table->string('status')->nullable();
+
+            // Info material (ditambahkan via migration 2026_07_14, digabung di sini)
+            $table->string('status_material')->nullable();
+            $table->json('detail_material')->nullable();
+
+            // Relasi ke user yang mengupdate
+            $table->foreignId('updated_by')
+                  ->nullable()
+                  ->constrained('users')
+                  ->nullOnDelete();
+
+            $table->timestamps();
         });
     }
-     
+
+    /**
+     * Reverse the migrations.
+     */
     public function down(): void
     {
-        Schema::table('progress_unit', function (Blueprint $table) {
-            $table->decimal('progress_percent', 5, 2)->change();
-        });
-            }
+        Schema::dropIfExists('progress_unit');
+    }
 };
