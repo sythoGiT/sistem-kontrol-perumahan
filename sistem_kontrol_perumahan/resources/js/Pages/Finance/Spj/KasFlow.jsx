@@ -41,29 +41,14 @@ export default function KasFlow({ dokumen = [], summary = {}, startDate: initial
         });
     }, [dokumen, search, filterJenis, startDate, endDate]);
 
-    // Fungsi Export PDF (memanggil endpoint server untuk PDF resmi)
-    const handleExportPDF = async () => {
-        try {
-            const d = startDate ? new Date(startDate) : new Date();
-            const bulan = d.getMonth() + 1;
-            const tahun = d.getFullYear();
+    // Fungsi Export PDF (Buka di tab baru untuk preview)
+    const handleExportPDF = () => {
+        const d = startDate ? new Date(startDate) : new Date();
+        const bulan = d.getMonth() + 1;
+        const tahun = d.getFullYear();
 
-            const url = route('finance.kas-flow.export', { bulan, tahun });
-            const res = await fetch(url, { headers: { Accept: 'application/pdf' }, credentials: 'include' });
-            if (!res.ok) throw new Error('Gagal mengunduh PDF');
-            const blob = await res.blob();
-            const filename = `SPJ-${tahun}-${String(bulan).padStart(2, '0')}.pdf`;
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            URL.revokeObjectURL(link.href);
-        } catch (e) {
-            console.error(e);
-            alert('Gagal mengekspor PDF: ' + (e.message || e));
-        }
+        const url = route('finance.kas-flow.export', { bulan, tahun });
+        window.open(url, '_blank');
     };
 
     return (
