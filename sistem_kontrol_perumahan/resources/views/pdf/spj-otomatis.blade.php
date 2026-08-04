@@ -23,7 +23,7 @@
 </head>
 <body>
     <div class="header">
-        <h1>Surat Pertanggungjawaban (SPJ) Otomatis</h1>
+        <h1>Kas Flow</h1>
         <p>Periode: {{ $periode }}</p>
     </div>
     <div class="garis"></div>

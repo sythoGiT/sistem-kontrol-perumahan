@@ -152,24 +152,26 @@ export default function AuthenticatedLayout({ children }) {
                 : "Operasional Gudang & Unit";
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
-           <div className="min-h-screen">
+        <div className="min-h-screen bg-background text-foreground print:min-h-0">
+        <div className="min-h-screen print:min-h-0">
+                 <div className="print:hidden">
                 <Sidebar
                     collapsed={collapsed}
                     onToggle={toggleSidebar}
                     mobileOpen={mobileOpen}
                     onCloseMobile={() => setMobileOpen(false)}
                 />
+            </div>
 
                 {mobileOpen && (
                     <div
-                        className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+                        className="fixed inset-0 z-30 bg-black/50 lg:hidden print:hidden"
                         onClick={() => setMobileOpen(false)}
                     />
                 )}
 
-               <div className={`flex min-h-screen min-w-0 flex-col transition-[margin-left] duration-200 ${collapsed ? "lg:ml-20" : "lg:ml-72"}`}>
-                  <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b border-border bg-white/90 px-4 backdrop-blur sm:px-6">
+               <div className={`flex min-h-screen min-w-0 flex-col transition-[margin-left] duration-200 print:ml-0 print:min-h-0 print:h-auto ${collapsed ? "lg:ml-20" : "lg:ml-72"}`}>
+                  <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b border-border bg-white/90 px-4 backdrop-blur sm:px-6 print:hidden">
                         <div className="flex items-center gap-3">
                             <button
                                 type="button"
@@ -212,7 +214,7 @@ export default function AuthenticatedLayout({ children }) {
                         </div>
                     </header>
 
-                    <main className="flex-1 overflow-auto p-4 md:p-6">
+                    <main className="flex-1 overflow-auto p-4 md:p-6 print:overflow-visible print:h-auto">
                         {children}
                     </main>
                 </div>

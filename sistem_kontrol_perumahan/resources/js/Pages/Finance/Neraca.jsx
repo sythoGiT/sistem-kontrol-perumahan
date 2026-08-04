@@ -31,10 +31,29 @@ export default function Neraca({ neraca, perTanggal, startDate: initialStartDate
         requestDateRange(newDate, endDate);
     }
 
-    // Fungsi Export PDF (Menggunakan browser print dialog)
-    function handleExportPDF() {
-        window.print();
-    }
+    // Fungsi Export PDF (Mengambil dari backend route)
+    const handleExportPDF = async () => {
+        try {
+            const url = route("finance.neraca.export", {
+                start_date: startDate,
+                end_date: endDate,
+            });
+            const res = await fetch(url, { headers: { Accept: "application/pdf" }, credentials: "include" });
+            if (!res.ok) throw new Error("Gagal mengunduh PDF");
+            const blob = await res.blob();
+            const filename = `Neraca-${startDate || "all"}-${endDate || "all"}.pdf`;
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(link.href);
+        } catch (e) {
+            console.error(e);
+            alert("Gagal mengekspor PDF: " + (e.message || e));
+        }
+    };
 
     const aset = neraca?.aset ?? { kas_setara_kas: 0, persediaan_material: 0, total: 0 };
     const liabilitas = neraca?.liabilitas ?? { details: [], total: 0 };

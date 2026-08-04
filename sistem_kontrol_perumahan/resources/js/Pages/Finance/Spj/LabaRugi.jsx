@@ -44,8 +44,27 @@ const LabaRugi = ({ pendapatan = [], beban = [], summary = {}, filters = {} }) =
     }).format(date);
   };
 
-  const handleExportPDF = () => {
-    window.print();
+  const handleExportPDF = async () => {
+    try {
+        const url = route('finance.laba-rugi.export', {
+            start_date: startDate,
+            end_date: endDate,
+        });
+        const res = await fetch(url, { headers: { Accept: 'application/pdf' }, credentials: 'include' });
+        if (!res.ok) throw new Error('Gagal mengunduh PDF');
+        const blob = await res.blob();
+        const filename = `LabaRugi-${startDate || 'all'}-${endDate || 'all'}.pdf`;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(link.href);
+    } catch (e) {
+        console.error(e);
+        alert('Gagal mengekspor PDF: ' + (e.message || e));
+    }
   };
 
   const data = {

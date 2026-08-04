@@ -41,9 +41,29 @@ export default function KasFlow({ dokumen = [], summary = {}, startDate: initial
         });
     }, [dokumen, search, filterJenis, startDate, endDate]);
 
-    // Fungsi Export PDF (Menggunakan browser print dialog)
-    const handleExportPDF = () => {
-        window.print();
+    // Fungsi Export PDF (memanggil endpoint server untuk PDF resmi)
+    const handleExportPDF = async () => {
+        try {
+            const d = startDate ? new Date(startDate) : new Date();
+            const bulan = d.getMonth() + 1;
+            const tahun = d.getFullYear();
+
+            const url = route('finance.kas-flow.export', { bulan, tahun });
+            const res = await fetch(url, { headers: { Accept: 'application/pdf' }, credentials: 'include' });
+            if (!res.ok) throw new Error('Gagal mengunduh PDF');
+            const blob = await res.blob();
+            const filename = `SPJ-${tahun}-${String(bulan).padStart(2, '0')}.pdf`;
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(link.href);
+        } catch (e) {
+            console.error(e);
+            alert('Gagal mengekspor PDF: ' + (e.message || e));
+        }
     };
 
     return (
@@ -178,30 +198,30 @@ export default function KasFlow({ dokumen = [], summary = {}, startDate: initial
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
+                    <div className="overflow-x-auto print:overflow-visible">
+                        <table className="w-full text-sm print:w-full print:table-fixed print:text-[9px]">
                             <thead>
                                 <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-                                    <th className="px-6 py-3">No SPJ/BPT</th>
-                                    <th className="px-6 py-3">Tanggal</th>
-                                    <th className="px-6 py-3">Jenis</th>
-                                    <th className="px-6 py-3">Akun / Termin</th>
-                                    <th className="px-6 py-3">Unit</th>
-                                    <th className="px-6 py-3">Penerima</th>
-                                    <th className="px-6 py-3">Debit</th>
-                                    <th className="px-6 py-3">Kredit</th>
-                                    <th className="px-6 py-3">Metode</th>
-                                    <th className="px-6 py-3">Saldo</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">No SPJ/BPT</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">Tanggal</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">Jenis</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">Akun / Termin</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">Unit</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">Penerima</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">Debit</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">Kredit</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">Metode</th>
+                                    <th className="px-6 py-3 print:px-1.5 print:py-1.5">Saldo</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filtered.map((item) => (
                                     <tr key={item.no_dokumen} className="border-b border-border last:border-0">
-                                        <td className="px-6 py-4 font-mono text-xs text-primary">
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5 font-mono text-xs text-primary">
                                             {item.no_dokumen}
                                         </td>
-                                        <td className="px-6 py-4">{formatTanggal(item.tanggal)}</td>
-                                        <td className="px-6 py-4">
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5">{formatTanggal(item.tanggal)}</td>
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5">
                                             <span
                                                 className={
                                                     "rounded-full px-2 py-1 text-xs font-medium " +
@@ -213,17 +233,17 @@ export default function KasFlow({ dokumen = [], summary = {}, startDate: initial
                                                 {item.jenis}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 font-medium">{item.akun}</td>
-                                        <td className="px-6 py-4 text-primary">{item.unit || "-"}</td>
-                                        <td className="px-6 py-4">{item.penerima || "-"}</td>
-                                        <td className="px-6 py-4 text-emerald-600">
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5 font-medium">{item.akun}</td>
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5 text-primary">{item.unit || "-"}</td>
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5">{item.penerima || "-"}</td>
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5 text-emerald-600">
                                             {item.debit > 0 ? formatRupiah(item.debit) : "-"}
                                         </td>
-                                        <td className="px-6 py-4 text-red-600">
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5 text-red-600">
                                             {item.kredit > 0 ? formatRupiah(item.kredit) : "-"}
                                         </td>
-                                        <td className="px-6 py-4">{item.metode}</td>
-                                        <td className="px-6 py-4 font-semibold">{formatRupiah(item.saldo)}</td>
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5">{item.metode}</td>
+                                        <td className="px-6 py-4 print:px-1.5 print:py-1.5 font-semibold">{formatRupiah(item.saldo)}</td>
                                     </tr>
                                 ))}
                                 {filtered.length === 0 && (
