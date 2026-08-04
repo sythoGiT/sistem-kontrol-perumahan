@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, router, usePage } from "@inertiajs/react";
 import ConfirmDialog from "@/Components/ConfirmDialog";
@@ -10,6 +10,7 @@ import {
     ShieldCheck,
     Eye,
     LayoutGrid,
+    Search,
 } from "lucide-react";
 import UserFormModal from "@/Components/UserFormModal";
 import MenuOverrideModal from "@/Components/MenuOverrideModal";
@@ -91,9 +92,21 @@ function StatusToggle({ user }) {
     );
 }
 
-export default function Index({ users, roles }) {
+export default function Index({ users, roles, filters }) {
     const { auth, flash, errors } = usePage().props;
     const currentUserId = auth.user.id;
+    const [roleFilter, setRoleFilter] = useState(filters?.role ?? "");
+    const [statusFilter, setStatusFilter] = useState(filters?.status ?? "");
+    const [searchTerm, setSearchTerm] = useState(filters?.search ?? "");
+    const [orderedIds, setOrderedIds] = useState(() => users.map((u) => u.id));
+    const filterKeyRef = useRef(`${roleFilter}|${statusFilter}|${searchTerm}`);
+    // Signature ini sengaja TIDAK melibatkan is_active, supaya toggle status
+    // tidak memicu re-sort. Hanya id & role yang dipantau (edit role, tambah/hapus user).
+    const usersSignature = useMemo(
+        () => users.map((u) => `${u.id}:${u.role}`).join("|"),
+        [users],
+    );
+    const signatureRef = useRef(usersSignature);
     const [modalOpen, setModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState("create");
     const [selectedUser, setSelectedUser] = useState(null);
@@ -106,6 +119,70 @@ export default function Index({ users, roles }) {
         setSelectedUser(null);
         setModalOpen(true);
     };
+
+    // Urutan tampilan di-refresh kalau: filter diganti, ATAU ada perubahan
+    // yang mempengaruhi posisi selain status (role berubah, user baru/dihapus).
+    // Toggle status TIDAK memicu re-sort — posisi baru berubah setelah reload.
+    useEffect(() => {
+        const filterKey = `${roleFilter}|${statusFilter}|${searchTerm}`;
+        const filterChanged = filterKey !== filterKeyRef.current;
+        const rolesChanged = usersSignature !== signatureRef.current;
+
+        if (filterChanged || rolesChanged) {
+            filterKeyRef.current = filterKey;
+            signatureRef.current = usersSignature;
+            setOrderedIds(users.map((u) => u.id));
+        }
+    }, [roleFilter, statusFilter, searchTerm, usersSignature, users]);
+
+    // Susun data terbaru (status, dsb) mengikuti urutan yang sudah dibekukan.
+    const displayedUsers = useMemo(() => {
+        const byId = new Map(users.map((u) => [u.id, u]));
+        const inOrder = orderedIds.map((id) => byId.get(id)).filter(Boolean);
+        const newOnes = users.filter((u) => !orderedIds.includes(u.id));
+        return [...inOrder, ...newOnes];
+    }, [orderedIds, users]);
+
+    const applyFilters = (nextRole, nextStatus, nextSearch) => {
+        router.get(
+            route("users.index"),
+            {
+                role: nextRole || undefined,
+                status: nextStatus || undefined,
+                search: nextSearch || undefined,
+            },
+            { preserveScroll: true, preserveState: true, replace: true },
+        );
+    };
+
+    const handleRoleFilterChange = (e) => {
+        const value = e.target.value;
+        setRoleFilter(value);
+        applyFilters(value, statusFilter, searchTerm);
+    };
+
+    const handleStatusFilterChange = (e) => {
+        const value = e.target.value;
+        setStatusFilter(value);
+        applyFilters(roleFilter, value, searchTerm);
+    };
+
+    // Debounce supaya tidak request ke server di setiap ketikan
+    const handleSearchChange = (e) => {
+        const value = e.target.value;
+        setSearchTerm(value);
+    };
+
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            if (searchTerm !== (filters?.search ?? "")) {
+                applyFilters(roleFilter, statusFilter, searchTerm);
+            }
+        }, 400);
+
+        return () => clearTimeout(timeout);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchTerm]);
 
     const openEdit = (user) => {
         setModalMode("edit");
@@ -171,10 +248,49 @@ export default function Index({ users, roles }) {
                 )}
 
                 <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-                    <div className="border-b border-border px-5 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
                         <h2 className="font-bold">
-                            Daftar Pengguna ({users.length})
+                            Daftar Pengguna ({displayedUsers.length})
                         </h2>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="relative">
+                                <Search
+                                    size={14}
+                                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                                />
+                                <input
+                                    type="text"
+                                    value={searchTerm}
+                                    onChange={handleSearchChange}
+                                    placeholder="Cari nama, username, email..."
+                                    className="rounded-xl border border-border bg-card py-2 pl-9 pr-3 text-sm font-medium w-64"
+                                />
+                            </div>
+
+                            <select
+                                value={roleFilter}
+                                onChange={handleRoleFilterChange}
+                                className="rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium"
+                            >
+                                <option value="">Semua Role</option>
+                                {roles.map((r) => (
+                                    <option key={r} value={r}>
+                                        {r}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <select
+                                value={statusFilter}
+                                onChange={handleStatusFilterChange}
+                                className="rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium"
+                            >
+                                <option value="">Semua Status</option>
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Nonaktif</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div className="overflow-x-auto">
@@ -200,7 +316,7 @@ export default function Index({ users, roles }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {users.map((u) => (
+                                {displayedUsers.map((u) => (
                                     <tr
                                         key={u.id}
                                         className="border-t border-border hover:bg-secondary/50"
@@ -254,7 +370,9 @@ export default function Index({ users, roles }) {
                                                     <button
                                                         type="button"
                                                         onClick={() =>
-                                                            setMenuOverrideTarget(u)
+                                                            setMenuOverrideTarget(
+                                                                u,
+                                                            )
                                                         }
                                                         title="Atur visibilitas menu"
                                                         className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg border border-border text-violet-600 hover:bg-violet-50"
@@ -267,8 +385,12 @@ export default function Index({ users, roles }) {
                                                     onClick={() =>
                                                         handleDelete(u)
                                                     }
-                                                    className={`cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg border border-border ${u.canDelete ? 'text-red-500 hover:bg-red-50' : 'text-slate-500 hover:bg-slate-100'}`}
-                                                    title={u.canDelete ? 'Hapus pengguna' : 'User ini sudah memiliki referensi, tidak bisa dihapus'}
+                                                    className={`cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg border border-border ${u.canDelete ? "text-red-500 hover:bg-red-50" : "text-slate-500 hover:bg-slate-100"}`}
+                                                    title={
+                                                        u.canDelete
+                                                            ? "Hapus pengguna"
+                                                            : "User ini sudah memiliki referensi, tidak bisa dihapus"
+                                                    }
                                                 >
                                                     <Trash2 size={14} />
                                                 </button>
@@ -276,7 +398,7 @@ export default function Index({ users, roles }) {
                                         </td>
                                     </tr>
                                 ))}
-                                {users.length === 0 && (
+                                {displayedUsers.length === 0 && (
                                     <tr>
                                         <td
                                             colSpan={7}
@@ -308,7 +430,11 @@ export default function Index({ users, roles }) {
 
             <ConfirmDialog
                 open={!!deleteTarget}
-                title={deleteTarget?.canDelete ? "Hapus Pengguna Ini?" : "Tidak Bisa Dihapus"}
+                title={
+                    deleteTarget?.canDelete
+                        ? "Hapus Pengguna Ini?"
+                        : "Tidak Bisa Dihapus"
+                }
                 message={
                     deleteTarget
                         ? deleteTarget.canDelete

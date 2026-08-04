@@ -13,9 +13,40 @@ use Spatie\Permission\Models\Role;
 
 class UserRoleController extends Controller
 {
+    private const ROLE_PRIORITY = [
+        'Super Admin'    => 1,
+        'Owner'          => 2,
+        'Admin'          => 3,
+        'Admin Keuangan' => 4,
+    ];
+
     public function index(Request $request)
     {
-        $users = User::with(['roles', 'menuOverrides'])->orderBy('name')->get();
+        $users = User::with(['roles', 'menuOverrides'])
+            ->when($request->filled('role'), function ($q) use ($request) {
+                $q->whereHas('roles', fn ($r) => $r->where('name', $request->input('role')));
+            })
+            ->when($request->filled('status'), function ($q) use ($request) {
+                $q->where('is_active', $request->input('status') === 'aktif');
+            })
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%' . $request->input('search') . '%';
+                $q->where(function ($sub) use ($term) {
+                    $sub->where('name', 'ILIKE', $term)
+                        ->orWhere('username', 'ILIKE', $term)
+                        ->orWhere('email', 'ILIKE', $term);
+                });
+            })
+            ->orderBy('name')
+            ->get()
+            ->sortBy([
+                fn ($a, $b) => (self::ROLE_PRIORITY[$a->roles->pluck('name')->first()] ?? 99)
+                    <=> (self::ROLE_PRIORITY[$b->roles->pluck('name')->first()] ?? 99),
+                fn ($a, $b) => (int) $b->is_active <=> (int) $a->is_active,
+                fn ($a, $b) => strcmp($a->name, $b->name),
+            ])
+            ->values();
+
         $userIds = $users->pluck('id')->all();
 
         $relatedUserIds = array_merge(
@@ -47,6 +78,11 @@ class UserRoleController extends Controller
             'users'      => $users,
             'roles'      => Role::pluck('name'),
             'authUserId' => $request->user()->id,
+            'filters'    => [
+                'role'   => $request->input('role', ''),
+                'status' => $request->input('status', ''),
+                'search' => $request->input('search', ''),
+            ],
         ]);
     }
 
