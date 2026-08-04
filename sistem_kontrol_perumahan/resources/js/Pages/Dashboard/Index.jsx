@@ -6,7 +6,7 @@ import {
     CheckCircle, AlertTriangle,
         } from "lucide-react";
 import {
-    LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+    LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid,
     Tooltip, ResponsiveContainer, Legend,
         } from "recharts";  
 
@@ -49,6 +49,8 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
     const [stokVisible, setStokVisible] = useState(STOK_LIMIT);
     const [stokSortBy, setStokSortBy] = useState("");
     const [stokSortDir, setStokSortDir] = useState("desc");
+
+    const STATUS_COLORS = { Aman: "#10b981", Warning: "#f59e0b", Boros: "#ef4444", Selesai: "#0ea5e9" };
 
     const statusOptions = ["Semua Status", "Aktif", "Non-aktif", "Aman", "Warning", "Boros", "Selesai"];
 
@@ -97,6 +99,16 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
             row.statusMaterial === statusFilter;
         return matchesQuery && matchesStatus;
     });
+
+    const statusDistribution = useMemo(() => {
+        const counts = { Aman: 0, Warning: 0, Boros: 0, Selesai: 0 };
+        filteredRows.forEach((r) => {
+            if (counts[r.statusMaterial] !== undefined) counts[r.statusMaterial] += 1;
+        });
+        return Object.entries(counts)
+            .map(([name, value]) => ({ name, value }))
+            .filter((d) => d.value > 0);
+    }, [filteredRows]);
 
     const cards = [
         { title: "Total Unit", value: `${kpiOperasional.totalUnit ?? 0} Unit`, meta: "Unit terdaftar", icon: <Building2 size={18} /> },
@@ -334,6 +346,75 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                                 </p>
                             )}
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid gap-5 xl:grid-cols-3">
+                <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                    <h3 className="font-bold">Distribusi Status Unit</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">Sebaran status pemakaian material unit terfilter.</p>
+                    <div className="mt-4 h-56 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                                <Pie data={statusDistribution} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
+                                    {statusDistribution.map((entry) => (
+                                        <Cell key={entry.name} fill={STATUS_COLORS[entry.name]} />
+                                    ))}
+                                </Pie>
+                                <Tooltip />
+                                <Legend wrapperStyle={{ fontSize: 12 }} />
+                            </PieChart>
+                        </ResponsiveContainer>
+                        {statusDistribution.length === 0 && (
+                            <p className="text-center text-xs text-muted-foreground">Tidak ada unit yang cocok.</p>
+                        )}
+                    </div>
+                </div>
+
+                <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                    <h3 className="font-bold">Progress Tiap Unit</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">Persentase progress pembangunan per unit.</p>
+                    <div className="mt-4 h-56 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={filteredRows} margin={{ left: -20, bottom: 10 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                                <XAxis dataKey="nama_unit" tick={{ fontSize: 10 }} interval={0} angle={-30} textAnchor="end" height={40} />
+                                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
+                                <Tooltip formatter={(v) => `${v}%`} />
+                                <Bar dataKey="progress" radius={[6, 6, 0, 0]}>
+                                    {filteredRows.map((row) => (
+                                        <Cell key={row.id} fill={STATUS_COLORS[row.statusMaterial] ?? "#10b981"} />
+                                    ))}
+                                </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                        {filteredRows.length === 0 && (
+                            <p className="text-center text-xs text-muted-foreground">Tidak ada unit yang cocok.</p>
+                        )}
+                    </div>
+                </div>
+
+                <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                    <h3 className="font-bold">Level Stok Gudang</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">Sisa stok material teratas (mengikuti pencarian).</p>
+                    <div className="mt-4 h-56 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={filteredStok.slice(0, 8)} layout="vertical" margin={{ left: 10 }}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                                <XAxis type="number" tick={{ fontSize: 11 }} />
+                                <YAxis type="category" dataKey="nama" tick={{ fontSize: 10 }} width={80} />
+                                <Tooltip />
+                                <Bar dataKey="sisaStok" radius={[0, 6, 6, 0]}>
+                                    {filteredStok.slice(0, 8).map((s) => (
+                                        <Cell key={s.nama} fill={s.persen > 50 ? "#10b981" : s.persen > 25 ? "#f59e0b" : "#ef4444"} />
+                                    ))}
+                                </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                        {filteredStok.length === 0 && (
+                            <p className="text-center text-xs text-muted-foreground">Belum ada data stok gudang.</p>
+                        )}
                     </div>
                 </div>
             </div>

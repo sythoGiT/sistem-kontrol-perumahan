@@ -9,29 +9,32 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('progress_unit', function (Blueprint $table) {
-            // Primary Key
             $table->id();
 
-            // Unit yang dipantau
+            // Relasi ke unit
             $table->foreignId('unit_id')
-                ->constrained('units')
-                ->cascadeOnUpdate()
-                ->cascadeOnDelete();
+                  ->constrained('units')
+                  ->cascadeOnUpdate()
+                  ->cascadeOnDelete();
 
-            // Progress pembangunan (%) — integer, sesuai fix rounding
+            // Progress dalam persentase (0–100), sudah integer final
             $table->unsignedTinyInteger('progress_percent')->default(0);
 
             // Tanggal update progress
-            $table->date('tanggal_update');
+            $table->date('tanggal_update')->nullable();
 
-            // Status pembangunan
+            // Status progress (e.g. 'Berjalan', 'Selesai')
             $table->enum('status', [
                 'NOT STARTED',
                 'ON PROGRESS',
                 'DONE'
             ])->default('NOT STARTED');
 
-            // User yang menginput progress
+            // Info material (ditambahkan via migration 2026_07_14, digabung di sini)
+            $table->string('status_material')->nullable();
+            $table->json('detail_material')->nullable();
+
+            // Relasi ke user yang mengupdate
             $table->foreignId('updated_by')
                 ->constrained('users')
                 ->cascadeOnUpdate()
