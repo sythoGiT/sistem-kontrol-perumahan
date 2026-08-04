@@ -55,6 +55,6 @@ RUN composer dump-autoload --optimize \
     && chown -R www-data:www-data /var/www \
     && chmod -R 775 storage bootstrap/cache
 
-EXPOSE 10000
+EXPOSE 8080
 
 CMD sh -c "php artisan migrate --force && php artisan config:cache && php artisan route:cache && supervisord -c /etc/supervisord.conf"
