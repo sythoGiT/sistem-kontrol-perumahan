@@ -146,6 +146,8 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
         ->name('hpp-per-unit');
     Route::get('neraca', [NeracaController::class, 'index'])
         ->name('neraca.index');
+    Route::get('neraca/export', [NeracaController::class, 'export'])->name('neraca.export');
+    Route::get('laba-rugi/export', [FinanceController::class, 'exportLabaRugi'])->name('laba-rugi.export');
     });
 
     // Halaman stok gudang terpisah (pagination, search, sorting)
