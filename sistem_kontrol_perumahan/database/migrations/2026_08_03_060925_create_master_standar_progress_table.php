@@ -32,7 +32,7 @@ return new class extends Migration
         });
 
         Schema::table('units', function (Blueprint $table) use ($defaultId) {
-            $table->foreignId('master_standar_id')->default($defaultId)->after('tipe')
+            $table->foreignId('master_standar_id')->default($defaultId)->after('keterangan')
                   ->constrained('master_standar_progress')->cascadeOnUpdate()->restrictOnDelete();
         });
     }

@@ -54,27 +54,28 @@ class FinanceTransactionTest extends TestCase
         $akun = AkunReferensi::create([
             'kode_akun' => '5001',
             'nama_akun' => 'Belanja Material',
-            'kategori' => 'Biaya',
+            'kategori' => 'HPP',
             'jenis' => 'keluar',
             'created_by' => $user->id,
         ]);
 
         $this->actingAs($user)
             ->post(route('finance.kas-keluar.store'), [
-                'tanggal' => '2026-07-22',
-                'akun_id' => $akun->id,
-                'unit_id' => 'A1',
-                'nominal' => '75000',
-                'no_spj' => 'SPJ-001',
-                'keterangan' => 'Pembelian',
+                'tanggal'          => '2026-07-22',
+                'akun_referensi_id' => $akun->id,
+                'unit'             => 'A1',
+                'nominal_per_unit' => '75000',
+                'penerima'         => 'SPJ-001',
+                'metode_bayar'     => 'tunai',
+                'keterangan'       => 'Pembelian',
             ])
             ->assertRedirect();
 
         $this->assertDatabaseHas(KasKeluar::class, [
             'akun_referensi_id' => $akun->id,
-            'unit' => 'A1',
-            'penerima' => 'SPJ-001',
-            'total' => '75000.00',
+            'unit'              => 'A1',
+            'penerima'          => 'SPJ-001',
+            'total'             => '75000.00',
         ]);
     }
 }

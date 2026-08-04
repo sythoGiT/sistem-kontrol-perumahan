@@ -83,6 +83,9 @@ export default function Index({ rows = {}, summary = {}, filters = {} }) {
             <p className="mt-1 text-sm text-muted-foreground">
               Akumulasi biaya material, upah, dan operasional per unit
             </p>
+            <p className="mt-1 text-sm text-slate-500">
+              Biaya material dihitung dari log keluar gudang. Kategori akun <strong>HPP</strong> digunakan untuk menandai biaya upah, sementara kategori lain masuk sebagai operasional.
+            </p>
           </div>
         </div>
 

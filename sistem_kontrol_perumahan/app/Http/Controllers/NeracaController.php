@@ -13,12 +13,15 @@ class NeracaController extends Controller
      */
     public function index(Request $request, NeracaService $service)
     {
-        $perTanggal = $request->get('per_tanggal', now()->format('Y-m-d'));
-        $data = $service->calculate($perTanggal);
+        $startDate = $request->get('start_date', now()->format('Y-m-d'));
+        $endDate = $request->get('end_date', now()->format('Y-m-d'));
+        $data = $service->calculateRange($startDate, $endDate);
 
         return Inertia::render('Finance/Neraca', [
             'neraca' => $data,
-            'perTanggal' => $perTanggal,
+            'perTanggal' => $endDate,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
         ]);
     }
 }

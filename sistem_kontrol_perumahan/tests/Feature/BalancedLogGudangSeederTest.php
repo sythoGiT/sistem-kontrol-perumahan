@@ -38,7 +38,16 @@ class BalancedLogGudangSeederTest extends TestCase
         foreach ($materials as $material) {
             $masuk = (float) $material->logMasuk()->sum('qty');
             $keluar = (float) $material->logKeluar()->sum('qty');
+            $sisa = $masuk - $keluar;
 
+            if ($sisa < 0) {
+                dump([
+                    'material' => $material->nama_material,
+                    'masuk' => $masuk,
+                    'keluar' => $keluar,
+                    'sisa' => $sisa,
+                ]);
+        }
             $this->assertGreaterThanOrEqual(
                 0.0,
                 $masuk - $keluar,

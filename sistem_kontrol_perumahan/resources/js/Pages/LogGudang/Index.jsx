@@ -283,23 +283,41 @@ export default function LogGudangIndex({
     }
 
     function handleDelete(row) {
+        // Jika row sudah dihapus (soft-deleted oleh SA lain), ini adalah konfirmasi hapus permanen
         setDeleteTarget(row);
     }
 
     function confirmDelete() {
         if (!deleteTarget) return;
         setDeleting(true);
-        const routeName =
-            tab === "masuk"
-                ? "log-gudang.masuk.destroy"
-                : "log-gudang.keluar.destroy";
-        router.delete(route(routeName, deleteTarget.id), {
-            preserveScroll: true,
-            onFinish: () => {
-                setDeleting(false);
-                setDeleteTarget(null);
-            },
-        });
+
+        if (deleteTarget.deleted_at) {
+            // Hapus permanen (force delete) — untuk baris yang sudah di-soft-delete oleh SA lain
+            const routeName =
+                tab === "masuk"
+                    ? "log-gudang.masuk.force-destroy"
+                    : "log-gudang.keluar.force-destroy";
+            router.delete(route(routeName, deleteTarget.id), {
+                preserveScroll: true,
+                onFinish: () => {
+                    setDeleting(false);
+                    setDeleteTarget(null);
+                },
+            });
+        } else {
+            // Hapus biasa (soft delete)
+            const routeName =
+                tab === "masuk"
+                    ? "log-gudang.masuk.destroy"
+                    : "log-gudang.keluar.destroy";
+            router.delete(route(routeName, deleteTarget.id), {
+                preserveScroll: true,
+                onFinish: () => {
+                    setDeleting(false);
+                    setDeleteTarget(null);
+                },
+            });
+        }
     }
 
     return (
@@ -457,7 +475,7 @@ export default function LogGudangIndex({
                                                     {r.keterangan}
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    {canEdit && (
+                                                    {canEdit && !r.deleted_at && (
                                                         <div className="flex gap-2 text-muted-foreground">
                                                             <Edit3
                                                                 size={14}
@@ -475,6 +493,19 @@ export default function LogGudangIndex({
                                                                     )
                                                                 }
                                                             />
+                                                        </div>
+                                                    )}
+                                                    {/* Tombol hapus permanen — hanya untuk SA lain yang lihat baris terhapus */}
+                                                    {r.deleted_at && userRole === "Super Admin" && (
+                                                        <div className="flex gap-1">
+                                                            <button
+                                                                onClick={() => handleDelete(r)}
+                                                                className="flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-200 transition"
+                                                                title="Konfirmasi hapus permanen"
+                                                            >
+                                                                <Trash2 size={11} />
+                                                                Hapus Permanen
+                                                            </button>
                                                         </div>
                                                     )}
                                                 </td>
@@ -641,7 +672,7 @@ export default function LogGudangIndex({
                                                     {r.keterangan}
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    {canEdit && (
+                                                    {canEdit && !r.deleted_at && (
                                                         <div className="flex gap-2 text-muted-foreground">
                                                             <Edit3
                                                                 size={14}
@@ -659,6 +690,19 @@ export default function LogGudangIndex({
                                                                     )
                                                                 }
                                                             />
+                                                        </div>
+                                                    )}
+                                                    {/* Tombol hapus permanen — hanya untuk SA lain yang lihat baris terhapus */}
+                                                    {r.deleted_at && userRole === "Super Admin" && (
+                                                        <div className="flex gap-1">
+                                                            <button
+                                                                onClick={() => handleDelete(r)}
+                                                                className="flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-200 transition"
+                                                                title="Konfirmasi hapus permanen"
+                                                            >
+                                                                <Trash2 size={11} />
+                                                                Hapus Permanen
+                                                            </button>
                                                         </div>
                                                     )}
                                                 </td>
@@ -1259,15 +1303,21 @@ export default function LogGudangIndex({
 
                 <ConfirmDialog
                     open={!!deleteTarget}
-                    title="Hapus data log gudang?"
+                    title={
+                        deleteTarget?.deleted_at
+                            ? "Hapus permanen data ini?"
+                            : "Hapus data log gudang?"
+                    }
                     message={
                         deleteTarget
-                            ? `Data ${
-                                  tab === "masuk" ? "masuk" : "keluar"
-                              } untuk ${deleteTarget?.material?.nama_material ?? "material ini"} akan dihapus.`
+                            ? deleteTarget.deleted_at
+                                ? `Data ${tab === "masuk" ? "masuk" : "keluar"} untuk ${deleteTarget?.material?.nama_material ?? "material ini"} sudah dihapus sebelumnya. Apakah Anda ingin menghapusnya secara permanen? Tindakan ini tidak bisa dibatalkan.`
+                                : `Data ${tab === "masuk" ? "masuk" : "keluar"} untuk ${deleteTarget?.material?.nama_material ?? "material ini"} akan dihapus.`
                             : ""
                     }
-                    confirmText="Ya, Hapus"
+                    confirmText={
+                        deleteTarget?.deleted_at ? "Ya, Hapus Permanen" : "Ya, Hapus"
+                    }
                     cancelText="Batal"
                     danger
                     processing={deleting}

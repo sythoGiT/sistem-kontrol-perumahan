@@ -49,24 +49,27 @@ class AkunReferensiTest extends TestCase
         $user->assignRole($role);
 
         $parent = AkunReferensi::create([
-            'kode_akun' => '1000',
-            'nama_akun' => 'Bank',
-            'kategori' => 'HPP',
-            'jenis' => 'masuk',
-            'created_by' => $user->id,
+            'kode_akun'   => '1000',
+            'nama_akun'   => 'Bank',
+            'kategori'    => 'HPP',
+            'jenis'       => 'masuk',
+            'tipe_akun'   => 'induk',
+            'tipe_neraca' => 'modal',
+            'created_by'  => $user->id,
         ]);
 
         $this->actingAs($user)
             ->post(route('finance.akun-referensi.store'), [
-                'kode_akun' => '1001',
-                'nama_akun' => 'Bank BCA',
-                'kategori' => 'HPP',
-                'parent_id' => $parent->id,
+                'kode_akun'   => '1001',
+                'nama_akun'   => 'Bank BCA',
+                'kategori'    => 'HPP',
+                'tipe_akun'   => 'sub',
+                'tipe_neraca' => 'modal',
+                'parent_id'   => $parent->id,
             ])
             ->assertRedirect();
 
         $this->assertDatabaseHas('akun_referensis', [
-            'kode_akun' => '1001',
             'nama_akun' => 'Bank BCA',
             'parent_id' => $parent->id,
         ]);

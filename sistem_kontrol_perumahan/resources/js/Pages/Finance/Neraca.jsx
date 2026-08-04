@@ -7,25 +7,28 @@ function formatRupiah(value) {
     return "Rp " + new Intl.NumberFormat("id-ID").format(Math.round(value ?? 0));
 }
 
-export default function Neraca({ neraca, perTanggal }) {
-    const [startDate, setStartDate] = useState(perTanggal);
-    const [endDate, setEndDate] = useState(perTanggal);
+export default function Neraca({ neraca, perTanggal, startDate: initialStartDate, endDate: initialEndDate }) {
+    const [startDate, setStartDate] = useState(initialStartDate || perTanggal);
+    const [endDate, setEndDate] = useState(initialEndDate || perTanggal);
 
-    // Neraca adalah laporan per satu titik waktu, jadi yang benar-benar
-    // menentukan data adalah endDate (dikirim sebagai per_tanggal).
-    // startDate dipakai untuk label periode saja (mis. saat di-export PDF).
-    function handleEndDateChange(e) {
-        const newDate = e.target.value;
-        setEndDate(newDate);
+    function requestDateRange(newStartDate, newEndDate) {
         router.get(
             route("finance.neraca.index"),
-            { per_tanggal: newDate },
+            { start_date: newStartDate, end_date: newEndDate },
             { preserveState: true, preserveScroll: true }
         );
     }
 
+    function handleEndDateChange(e) {
+        const newDate = e.target.value;
+        setEndDate(newDate);
+        requestDateRange(startDate, newDate);
+    }
+
     function handleStartDateChange(e) {
-        setStartDate(e.target.value);
+        const newDate = e.target.value;
+        setStartDate(newDate);
+        requestDateRange(newDate, endDate);
     }
 
     // Fungsi Export PDF (Menggunakan browser print dialog)

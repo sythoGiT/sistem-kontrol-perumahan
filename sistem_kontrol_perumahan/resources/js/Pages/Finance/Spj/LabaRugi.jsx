@@ -1,34 +1,30 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Calendar, Download, TrendingUp, TrendingDown, DollarSign, Minus } from 'lucide-react';
 
-const LabaRugi = () => {
-  // State untuk Filter Tanggal (Default: 1 Mei 2026 - 31 Mei 2026)
-  const [startDate, setStartDate] = useState('2026-05-01');
-  const [endDate, setEndDate] = useState('2026-05-31');
+const LabaRugi = ({ pendapatan = [], beban = [], summary = {}, filters = {} }) => {
+  const [startDate, setStartDate] = useState(filters.start_date || '');
+  const [endDate, setEndDate] = useState(filters.end_date || '');
 
-  // Dummy data disesuaikan dengan gambar referensi
-  const data = {
-    summary: {
-      totalPendapatan: 335000000,
-      sumberPendapatan: 2,
-      totalBeban: 2120000,
-      akunBeban: 2,
-      labaKotor: 332880000,
-      margin: 99.4
-    },
-    pendapatan: [
-      { id: 'P-001', uraian: 'Termin 1', keterangan: 'Pencairan modal pembangunan zona A', nominal: 250000000 },
-      { id: 'P-002', uraian: 'Penjualan Unit', keterangan: 'DP unit A3', nominal: 85000000 },
-    ],
-    beban: [
-      { akun: 'Upah Tukang Harian', transaksi: 'Upah tim pondasi', unit: 'A1', nominal: 1080000 },
-      { akun: 'Transportasi & BBM', transaksi: 'Solar alat berat', unit: 'Infrastruktur', nominal: 1040000 },
-    ]
+  const handleApplyFilter = (newStartDate, newEndDate) => {
+    setStartDate(newStartDate);
+    setEndDate(newEndDate);
+    router.get(
+      route('finance.laba-rugi'),
+      { start_date: newStartDate, end_date: newEndDate },
+      { preserveState: true, preserveScroll: true }
+    );
   };
 
-  // Format IDR
+  const handleStartDateChange = (e) => {
+    handleApplyFilter(e.target.value, endDate);
+  };
+
+  const handleEndDateChange = (e) => {
+    handleApplyFilter(startDate, e.target.value);
+  };
+
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -38,20 +34,31 @@ const LabaRugi = () => {
     }).format(value).replace('Rp', 'Rp ');
   };
 
-  // Format Tanggal untuk Header Laporan (Contoh: 1 Mei 2026)
   const formatTanggal = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return new Intl.DateTimeFormat('id-ID', { 
-      day: 'numeric', 
-      month: 'long', 
-      year: 'numeric' 
+    return new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
     }).format(date);
   };
 
-  // Fungsi Export PDF (Menggunakan browser print dialog)
   const handleExportPDF = () => {
     window.print();
+  };
+
+  const data = {
+    summary: {
+      totalPendapatan: summary.totalPendapatan ?? 0,
+      sumberPendapatan: summary.sumberPendapatan ?? 0,
+      totalBeban: summary.totalBeban ?? 0,
+      akunBeban: summary.akunBeban ?? 0,
+      labaKotor: summary.labaKotor ?? 0,
+      margin: summary.margin ?? 0,
+    },
+    pendapatan,
+    beban,
   };
 
   return (
@@ -73,7 +80,7 @@ const LabaRugi = () => {
               <input 
                 type="date" 
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={handleStartDateChange}
                 className="border-none bg-transparent p-0 text-sm focus:ring-0 text-gray-700 cursor-pointer"
                 title="Tanggal Awal"
               />
@@ -81,7 +88,7 @@ const LabaRugi = () => {
               <input 
                 type="date" 
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={handleEndDateChange}
                 className="border-none bg-transparent p-0 text-sm focus:ring-0 text-gray-700 cursor-pointer"
                 title="Tanggal Akhir"
               />

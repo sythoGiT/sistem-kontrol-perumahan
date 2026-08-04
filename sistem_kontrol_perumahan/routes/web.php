@@ -68,6 +68,13 @@ Route::middleware(['auth', 'role:Super Admin|Admin'])->prefix('log-gudang')->nam
     Route::delete('/keluar/{logKeluar}', [LogGudangController::class, 'destroyKeluar'])->name('keluar.destroy');
 });
 
+// Force delete (hapus permanen) — hanya Super Admin, untuk mengonfirmasi penghapusan oleh SA lain
+Route::middleware(['auth', 'role:Super Admin'])->prefix('log-gudang')->name('log-gudang.')->group(function () {
+    Route::delete('/masuk/{id}/force', [LogGudangController::class, 'forceDestroyMasuk'])->name('masuk.force-destroy');
+    Route::delete('/keluar/{id}/force', [LogGudangController::class, 'forceDestroyKeluar'])->name('keluar.force-destroy');
+});
+
+
 Route::middleware(['auth', 'verified', 'check.menu'])->group(function () {
     Route::get('/progress', [ProgressController::class, 'index'])->name('progress.index');
     Route::post('/progress', [ProgressController::class, 'store'])->name('progress.store');
