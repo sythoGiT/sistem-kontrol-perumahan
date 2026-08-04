@@ -9,7 +9,7 @@ function formatRupiah(value) {
 
 function formatRibuan(value) {
     if (value === "" || value === null || value === undefined) return "";
-    const angka = String(value).replace(/\D/g, ""); 
+    const angka = String(value).replace(/\D/g, "");
     if (angka === "") return "";
     return new Intl.NumberFormat("id-ID").format(Number(angka));
 }
@@ -41,7 +41,8 @@ function TipeNeracaBadge({ tipeNeraca }) {
     return (
         <span
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                TIPE_NERACA_STYLES[tipeNeraca] ?? "bg-slate-100 text-slate-600 border-slate-200"
+                TIPE_NERACA_STYLES[tipeNeraca] ??
+                "bg-slate-100 text-slate-600 border-slate-200"
             }`}
         >
             {TIPE_NERACA_LABELS[tipeNeraca] ?? tipeNeraca}
@@ -49,19 +50,24 @@ function TipeNeracaBadge({ tipeNeraca }) {
     );
 }
 
-export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions = [] }) {
+export default function KasMasuk({
+    kasMasuk = [],
+    totalBulanIni = 0,
+    akunOptions = [],
+}) {
     const [showForm, setShowForm] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
     const [deletingItem, setDeletingItem] = useState(null);
 
-    const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
-        tanggal: "",
-        akun_referensi_id: "",
-        keterangan: "",
-        nominal: "",
-        dari: "",
-        untuk: "Kas Proyek SiteFlow",
-    });
+    const { data, setData, post, put, processing, errors, reset, clearErrors } =
+        useForm({
+            tanggal: "",
+            akun_referensi_id: "",
+            keterangan: "",
+            nominal: "",
+            dari: "",
+            untuk: "",
+        });
 
     function openCreateForm() {
         setEditingItem(null);
@@ -277,7 +283,9 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                             </div>
 
                             <div>
-                                <label className="text-sm font-medium">Akun</label>
+                                <label className="text-sm font-medium">
+                                    Akun
+                                </label>
                                 <select
                                     className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.akun_referensi_id}
@@ -288,7 +296,9 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                                         )
                                     }
                                 >
-                                    <option value="">Pilih akun / sumber dana</option>
+                                    <option value="">
+                                        Pilih akun / sumber dana
+                                    </option>
                                     {akunOptions.map((akun) => (
                                         <option key={akun.id} value={akun.id}>
                                             {akun.nama_akun}
@@ -302,11 +312,17 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                                 )}
                                 {data.akun_referensi_id && (
                                     <div className="mt-2 flex items-center gap-2">
-                                        <span className="text-xs text-muted-foreground">Tipe Neraca:</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            Tipe Neraca:
+                                        </span>
                                         <TipeNeracaBadge
                                             tipeNeraca={
                                                 akunOptions.find(
-                                                    (a) => String(a.id) === String(data.akun_referensi_id)
+                                                    (a) =>
+                                                        String(a.id) ===
+                                                        String(
+                                                            data.akun_referensi_id,
+                                                        ),
                                                 )?.tipe_neraca
                                             }
                                         />
@@ -397,6 +413,7 @@ export default function KasMasuk({ kasMasuk = [], totalBulanIni = 0, akunOptions
                                     onChange={(e) =>
                                         setData("untuk", e.target.value)
                                     }
+                                    placeholder="Contoh: Kas Proyek SiteFlow"
                                 />
                                 {errors.untuk && (
                                     <p className="text-xs text-red-500 mt-1">
