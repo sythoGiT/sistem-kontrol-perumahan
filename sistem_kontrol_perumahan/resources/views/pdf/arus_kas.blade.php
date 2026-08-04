@@ -23,4 +23,8 @@
         </tbody>
     </table>
 
+    <div style="margin-top:16px;">
+        <strong>Arus Kas Bersih: </strong> {{ number_format($summary['arusBersih'] ?? 0, 0, ',', '.') }}
+    </div>
 @endsection
+

@@ -261,7 +261,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                 },
                 {
                     key: "finance.spj-otomatis",
-                    title: "SPJ Otomatis",
+                    title: "Laporan Keuangan",
                     route: "finance.spj-otomatis",
                     icon: TrendingUp,
                     roles: ["Super Admin", "Admin Keuangan"],

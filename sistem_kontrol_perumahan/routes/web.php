@@ -112,6 +112,9 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
     // Route Laba Rugi sudah dipindahkan ke sini
     Route::get('laba-rugi', [FinanceController::class, 'labaRugi'])->name('laba-rugi');
 
+    Route::get('arus-kas', [FinanceController::class, 'arusKas'])->name('arus-kas');
+    Route::get('arus-kas/export', [FinanceController::class, 'exportArusKas'])->name('arus-kas.export');
+
     Route::get('kas-flow', [SpjController::class, 'index'])->name('kas-flow');
     Route::get('kas-flow/export', [SpjController::class, 'export'])->name('kas-flow.export');
 

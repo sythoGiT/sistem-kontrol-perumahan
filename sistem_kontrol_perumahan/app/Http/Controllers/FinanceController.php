@@ -213,4 +213,86 @@ class FinanceController extends Controller
 
         return $pdf->download('LabaRugi-' . now()->format('Y-m') . '.pdf');
     }
+
+    /**
+     * Menampilkan halaman Arus Kas
+     */
+    public function arusKas(Request $request)
+    {
+        $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
+        $endDate = $request->get('end_date', now()->endOfMonth()->toDateString());
+
+        $data = $this->buildArusKasData($startDate, $endDate);
+
+        return Inertia::render('Finance/ArusKas', [
+            'items' => $data['items'],
+            'summary' => $data['summary'],
+            'filters' => [
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+        ]);
+    }
+
+    /**
+     * Export PDF Arus Kas
+     */
+    public function exportArusKas(Request $request)
+    {
+        $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
+        $endDate = $request->get('end_date', now()->endOfMonth()->toDateString());
+
+        $data = $this->buildArusKasData($startDate, $endDate);
+        $periode = Carbon::createFromFormat('Y-m-d', $endDate)->translatedFormat('F Y');
+
+        $pdf = Pdf::loadView('pdf.arus_kas', [
+            'items' => $data['items'],
+            'summary' => $data['summary'],
+            'periode' => $periode,
+            'createdBy' => auth()->user()?->name ?? null,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('ArusKas-' . now()->format('Y-m') . '.pdf');
+    }
+
+    /**
+     * Helper: build arus kas data grouped by akun referensi
+     */
+    private function buildArusKasData(string $startDate, string $endDate): array
+    {
+        // Masuk: group by akun
+        $masukByAkun = KasMasuk::with('akunReferensi')
+            ->whereBetween('tanggal', [$startDate, $endDate])
+            ->get()
+            ->groupBy(fn ($item) => $item->akunReferensi?->nama_akun ?? 'Lain-lain')
+            ->map(fn ($group) => $group->sum('nominal'));
+
+        // Keluar: group by akun
+        $keluarByAkun = KasKeluar::with('akunReferensi')
+            ->whereBetween('tanggal', [$startDate, $endDate])
+            ->get()
+            ->groupBy(fn ($item) => $item->akunReferensi?->nama_akun ?? 'Lain-lain')
+            ->map(fn ($group) => $group->sum('total'));
+
+        // Gabungkan semua nama akun
+        $allAkun = $masukByAkun->keys()->merge($keluarByAkun->keys())->unique()->sort()->values();
+
+        $items = $allAkun->map(fn ($akun) => [
+            'uraian' => $akun,
+            'masuk' => (float) ($masukByAkun[$akun] ?? 0),
+            'keluar' => (float) ($keluarByAkun[$akun] ?? 0),
+        ])->values()->toArray();
+
+        $totalMasuk = array_sum(array_column($items, 'masuk'));
+        $totalKeluar = array_sum(array_column($items, 'keluar'));
+
+        return [
+            'items' => $items,
+            'summary' => [
+                'totalMasuk' => $totalMasuk,
+                'totalKeluar' => $totalKeluar,
+                'arusBersih' => $totalMasuk - $totalKeluar,
+            ],
+        ];
+    }
 }

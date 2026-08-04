@@ -27,7 +27,7 @@ const ALL_MENUS = [
             { key: "finance.akun-referensi", label: "Akun Referensi" },
             { key: "finance.kas-masuk", label: "Kas Masuk" },
             { key: "finance.kas-keluar", label: "Kas Keluar" },
-            { key: "finance.spj-otomatis", label: "SPJ Otomatis" },
+            { key: "finance.spj-otomatis", label: "Laporan Keuangan" },
         ],
     },
 ];
