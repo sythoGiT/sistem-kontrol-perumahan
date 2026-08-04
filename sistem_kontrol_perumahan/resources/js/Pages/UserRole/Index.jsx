@@ -341,7 +341,14 @@ export default function Index({ users, roles, filters }) {
                                             <RoleBadge role={u.role} />
                                         </td>
                                         <td className="px-4 py-3">
-                                            <StatusToggle user={u} />
+                                            {u.id !== currentUserId ? (
+                                                <StatusToggle user={u} />
+                                            ) : (
+                                                <span
+                                                    className="text-xs text-muted-foreground/60"
+                                                    title="Tidak bisa mengubah status akun sendiri"
+                                                ></span>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
                                             {u.lastLogin}

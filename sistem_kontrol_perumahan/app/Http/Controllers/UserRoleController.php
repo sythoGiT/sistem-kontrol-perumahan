@@ -22,6 +22,8 @@ class UserRoleController extends Controller
 
     public function index(Request $request)
     {
+        $currentUserId = $request->user()->id;
+
         $users = User::with(['roles', 'menuOverrides'])
             ->when($request->filled('role'), function ($q) use ($request) {
                 $q->whereHas('roles', fn ($r) => $r->where('name', $request->input('role')));
@@ -40,6 +42,7 @@ class UserRoleController extends Controller
             ->orderBy('name')
             ->get()
             ->sortBy([
+                fn ($a, $b) => (int) ($b->id === $currentUserId) <=> (int) ($a->id === $currentUserId),
                 fn ($a, $b) => (self::ROLE_PRIORITY[$a->roles->pluck('name')->first()] ?? 99)
                     <=> (self::ROLE_PRIORITY[$b->roles->pluck('name')->first()] ?? 99),
                 fn ($a, $b) => (int) $b->is_active <=> (int) $a->is_active,
