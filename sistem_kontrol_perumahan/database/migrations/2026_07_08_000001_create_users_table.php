@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('username',50)->unique();
             $table->string('email',150)->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password',255);
             $table->boolean('is_active')->default(true);
             $table->timestamp('last_login_at')->nullable();
 
@@ -25,9 +25,11 @@ return new class extends Migration
             $table->rememberToken();
             $table->timestamps();
 
-            // Index
-            $table->index('username');
-            $table->index('email');
+            $table->string('avatar')->nullable();
+            $table->string('photo')->nullable();
+
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+$table->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
 
         });
     }
