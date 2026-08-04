@@ -26,8 +26,8 @@ class MaterialController extends Controller
         if ($request->filled('q')) {
             $search = $request->q;
             $query->where(function ($q) use ($search) {
-                $q->where('kode_material', 'like', "%{$search}%")
-                  ->orWhere('nama_material', 'like', "%{$search}%");
+                $q->where('kode_material', 'ilike', "%{$search}%")
+                  ->orWhere('nama_material', 'ilike', "%{$search}%");
             });
         }
 
