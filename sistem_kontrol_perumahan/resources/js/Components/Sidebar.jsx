@@ -14,6 +14,18 @@ import {
     Briefcase,
     Landmark,
     Circle,
+    BanknoteArrowUp,
+    BanknoteArrowDown,
+    BrickWall,
+    Scale,
+    CreditCard,
+    Toolbox,
+    Building,
+    ChartCandlestick,
+    NotebookText,
+    FileCheck,
+    ChartColumn,
+    Wallet,
 } from "lucide-react";
 import RoleBadge from "@/Components/RoleBadge";
 import ConfirmDialog from "@/Components/ConfirmDialog";
@@ -21,7 +33,12 @@ import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import logo from "@/assets/logo.png";
 
-function MenuItem({ menu, collapsed, openSubMenus = {}, toggleSubMenu = () => {} }) {
+function MenuItem({
+    menu,
+    collapsed,
+    openSubMenus = {},
+    toggleSubMenu = () => {},
+}) {
     const Icon = menu.icon;
     const routeExists = route().has(menu.route);
     const href = routeExists ? route(menu.route) : "#";
@@ -29,7 +46,11 @@ function MenuItem({ menu, collapsed, openSubMenus = {}, toggleSubMenu = () => {}
     const hasChildren = menu.children && menu.children.length > 0;
     const isSubMenuOpen = openSubMenus[menu.key];
 
-    const isChildActive = hasChildren && menu.children.some(child => route().has(child.route) && route().current(child.route));
+    const isChildActive =
+        hasChildren &&
+        menu.children.some(
+            (child) => route().has(child.route) && route().current(child.route),
+        );
     const isCurrentlyActive = isActive || isChildActive;
 
     if (hasChildren) {
@@ -39,42 +60,71 @@ function MenuItem({ menu, collapsed, openSubMenus = {}, toggleSubMenu = () => {}
                     onClick={(e) => toggleSubMenu(menu.key, e)}
                     title={collapsed ? menu.title : undefined}
                     className={`flex h-11 w-full items-center justify-between rounded-2xl px-4 transition-all
-                        ${isCurrentlyActive
-                            ? "bg-primary text-white shadow-md"
-                            : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"
+                        ${
+                            isCurrentlyActive
+                                ? "bg-primary text-white shadow-md"
+                                : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"
                         }`}
                 >
                     <div className="flex items-center gap-3 truncate">
                         <Icon size={16} className="shrink-0" />
-                        {!collapsed && <span className="truncate">{menu.title}</span>}
+                        {!collapsed && (
+                            <span className="truncate">{menu.title}</span>
+                        )}
                     </div>
                     {!collapsed && (
-                        <ChevronDown size={14} className={`transition-transform duration-200 ${isSubMenuOpen ? "rotate-180" : ""}`} />
+                        <ChevronDown
+                            size={14}
+                            className={`transition-transform duration-200 ${isSubMenuOpen ? "rotate-180" : ""}`}
+                        />
                     )}
                 </button>
-                
+
                 {!collapsed && isSubMenuOpen && (
                     <div className="mt-1 space-y-1 pl-9 pr-2">
-                        {menu.children.map(child => {
+                        {menu.children.map((child) => {
                             const childRouteExists = route().has(child.route);
-                            const childHref = childRouteExists ? route(child.route) : "#";
-                            const isChildCurrent = childRouteExists && route().current(child.route);
-                            
+                            const childHref = childRouteExists
+                                ? route(child.route)
+                                : "#";
+                            const isChildCurrent =
+                                childRouteExists &&
+                                route().current(child.route);
+
+                            const ChildIcon = child.icon;
+
                             return (
                                 <Link
                                     key={child.key}
                                     href={childHref}
                                     className={`flex h-9 w-full items-center gap-3 rounded-xl px-3 transition-all text-sm
-                                        ${isChildCurrent
-                                            ? "bg-primary/20 text-white font-medium"
-                                            : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-white"
+                                        ${
+                                            isChildCurrent
+                                                ? "bg-primary/20 text-white font-medium"
+                                                : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-white"
                                         }
                                         ${!childRouteExists ? "opacity-50 cursor-not-allowed" : ""}`}
                                 >
-                                    <Circle size={8} className={isChildCurrent ? "fill-white" : ""} />
-                                    <span className="truncate">{child.title}</span>
+                                    <Circle
+                                        size={8}
+                                        className={
+                                            isChildCurrent
+                                                ? "fill-white shrink-0"
+                                                : "shrink-0"
+                                        }
+                                    />
+
+                                    {ChildIcon && (
+                                        <ChildIcon
+                                            size={14}
+                                            className="shrink-0"
+                                        />
+                                    )}
+                                    <span className="truncate">
+                                        {child.title}
+                                    </span>
                                 </Link>
-                            )
+                            );
                         })}
                     </div>
                 )}
@@ -87,9 +137,10 @@ function MenuItem({ menu, collapsed, openSubMenus = {}, toggleSubMenu = () => {}
             href={href}
             title={collapsed ? menu.title : undefined}
             className={`flex h-11 w-full items-center gap-3 rounded-2xl px-4 transition-all
-                ${isActive
-                    ? "bg-primary text-white shadow-md"
-                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"
+                ${
+                    isActive
+                        ? "bg-primary text-white shadow-md"
+                        : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"
                 }
                 ${!routeExists ? "opacity-50 cursor-not-allowed" : ""}`}
         >
@@ -99,7 +150,12 @@ function MenuItem({ menu, collapsed, openSubMenus = {}, toggleSubMenu = () => {}
     );
 }
 
-export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile }) {
+export default function Sidebar({
+    collapsed,
+    onToggle,
+    mobileOpen,
+    onCloseMobile,
+}) {
     const { auth } = usePage().props;
     const role = auth.user.roles?.[0] ?? "";
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -109,18 +165,23 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
 
     const [openGroups, setOpenGroups] = useState(() => {
         try {
-            return JSON.parse(localStorage.getItem("sidebar-groups")) || { operasional: true, keuangan: true };
+            return (
+                JSON.parse(localStorage.getItem("sidebar-groups")) || {
+                    operasional: true,
+                    keuangan: true,
+                }
+            );
         } catch {
             return { operasional: true, keuangan: true };
         }
     });
 
     const [openSubMenus, setOpenSubMenus] = useState(() => {
-         try {
-             return JSON.parse(localStorage.getItem("sidebar-submenus")) || {};
-         } catch {
-             return {};
-         }
+        try {
+            return JSON.parse(localStorage.getItem("sidebar-submenus")) || {};
+        } catch {
+            return {};
+        }
     });
 
     const toggleGroup = (key) => {
@@ -142,17 +203,24 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
 
     useEffect(() => {
         function handleClickOutside(e) {
-            if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+            if (
+                accountMenuRef.current &&
+                !accountMenuRef.current.contains(e.target)
+            ) {
                 setShowAccountMenu(false);
             }
         }
         document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        return () =>
+            document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
     // Buat map dari menuOverrides: { menu_key: boolean }
     const overridesMap = Object.fromEntries(
-        (auth.user.menuOverrides ?? []).map(({ menu_key, visible }) => [menu_key, visible])
+        (auth.user.menuOverrides ?? []).map(({ menu_key, visible }) => [
+            menu_key,
+            visible,
+        ]),
     );
 
     const handleLogout = () => {
@@ -173,7 +241,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
             route: "dashboard",
             icon: Home,
             roles: ["Super Admin", "Admin", "Owner", "Admin Keuangan"],
-        }
+        },
     ];
 
     const menuGroups = [
@@ -186,7 +254,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                     key: "unit.index",
                     title: "Mengelola Unit",
                     route: "unit.index",
-                    icon: Building2,
+                    icon: Building,
                     roles: ["Super Admin", "Admin"],
                 },
                 {
@@ -214,17 +282,17 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                     key: "material.index",
                     title: "Master Material",
                     route: "material.index",
-                    icon: Database,
+                    icon: Toolbox,
                     roles: ["Super Admin", "Admin"],
                 },
                 {
                     key: "finance.kartu-material-unit",
                     title: "Kartu Material Unit",
                     route: "finance.kartu-material-unit",
-                    icon: ClipboardList,
+                    icon: BrickWall,
                     roles: ["Super Admin", "Admin"],
                 },
-            ]
+            ],
         },
         {
             key: "keuangan",
@@ -235,44 +303,59 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                     key: "finance.hpp-per-unit",
                     title: "HPP per Unit",
                     route: "finance.hpp-per-unit",
-                    icon: Database,
+                    icon: Building2,
                     roles: ["Super Admin", "Admin Keuangan"],
                 },
                 {
                     key: "finance.akun-referensi",
                     title: "Akun Referensi",
                     route: "finance.akun-referensi",
-                    icon: Users,
+                    icon: CreditCard,
                     roles: ["Super Admin", "Admin Keuangan"],
                 },
                 {
                     key: "finance.kas-masuk",
                     title: "Kas Masuk",
                     route: "finance.kas-masuk",
-                    icon: Home,
+                    icon: BanknoteArrowUp,
                     roles: ["Super Admin", "Admin Keuangan"],
                 },
                 {
                     key: "finance.kas-keluar",
                     title: "Kas Keluar",
                     route: "finance.kas-keluar",
-                    icon: Home,
+                    icon: BanknoteArrowDown,
                     roles: ["Super Admin", "Admin Keuangan"],
                 },
                 {
                     key: "finance.spj-otomatis",
                     title: "SPJ Otomatis",
                     route: "finance.spj-otomatis",
-                    icon: TrendingUp,
+                    icon: FileCheck,
                     roles: ["Super Admin", "Admin Keuangan"],
                     children: [
-                        { key: "finance.neraca", title: "Neraca", route: "finance.neraca.index" },
-                        { key: "finance.laba-rugi", title: "Laba Rugi", route: "finance.laba-rugi" },
-                        { key: "finance.kas-flow", title: "Kas Flow", route: "finance.kas-flow" },
-                    ]
+                        {
+                            key: "finance.neraca",
+                            title: "Neraca",
+                            route: "finance.neraca.index",
+                            icon: Scale,
+                        },
+                        {
+                            key: "finance.laba-rugi",
+                            title: "Laba Rugi",
+                            route: "finance.laba-rugi",
+                            icon: ChartColumn,
+                        },
+                        {
+                            key: "finance.kas-flow",
+                            title: "Kas Flow",
+                            route: "finance.kas-flow",
+                            icon: Wallet,
+                        },
+                    ],
                 },
-            ]
-        }
+            ],
+        },
     ];
 
     const bottomMenus = [
@@ -282,7 +365,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
             route: "users.index",
             icon: Users,
             roles: ["Super Admin"],
-        }
+        },
     ];
 
     const isMenuVisible = (menu) => {
@@ -293,10 +376,12 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
     };
 
     const visibleStandalone = standaloneMenus.filter(isMenuVisible);
-    const visibleGroups = menuGroups.map(group => {
-        const visibleItems = group.items.filter(isMenuVisible);
-        return { ...group, items: visibleItems };
-    }).filter(group => group.items.length > 0);
+    const visibleGroups = menuGroups
+        .map((group) => {
+            const visibleItems = group.items.filter(isMenuVisible);
+            return { ...group, items: visibleItems };
+        })
+        .filter((group) => group.items.length > 0);
     const visibleBottom = bottomMenus.filter(isMenuVisible);
 
     const initials = auth.user.name
