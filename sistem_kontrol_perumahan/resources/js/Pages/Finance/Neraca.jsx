@@ -31,10 +31,14 @@ export default function Neraca({ neraca, perTanggal, startDate: initialStartDate
         requestDateRange(newDate, endDate);
     }
 
-    // Fungsi Export PDF (Menggunakan browser print dialog)
-    function handleExportPDF() {
-        window.print();
-    }
+    // Fungsi Export PDF (Membuka di tab baru untuk preview)
+    const handleExportPDF = () => {
+        const url = route("finance.neraca.export", {
+            start_date: startDate,
+            end_date: endDate,
+        });
+        window.open(url, '_blank');
+    };
 
     const aset = neraca?.aset ?? { kas_setara_kas: 0, persediaan_material: 0, total: 0 };
     const liabilitas = neraca?.liabilitas ?? { details: [], total: 0 };

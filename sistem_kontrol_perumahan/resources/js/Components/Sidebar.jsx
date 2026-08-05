@@ -329,7 +329,7 @@ export default function Sidebar({
                 },
                 {
                     key: "finance.spj-otomatis",
-                    title: "SPJ Otomatis",
+                    title: "Laporan Keuangan",
                     route: "finance.spj-otomatis",
                     icon: FileCheck,
                     roles: ["Super Admin", "Admin Keuangan"],

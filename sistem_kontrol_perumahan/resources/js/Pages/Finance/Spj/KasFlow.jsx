@@ -41,9 +41,14 @@ export default function KasFlow({ dokumen = [], summary = {}, startDate: initial
         });
     }, [dokumen, search, filterJenis, startDate, endDate]);
 
-    // Fungsi Export PDF (Menggunakan browser print dialog)
+    // Fungsi Export PDF (Buka di tab baru untuk preview)
     const handleExportPDF = () => {
-        window.print();
+        const d = startDate ? new Date(startDate) : new Date();
+        const bulan = d.getMonth() + 1;
+        const tahun = d.getFullYear();
+
+        const url = route('finance.kas-flow.export', { bulan, tahun });
+        window.open(url, '_blank');
     };
 
     return (
@@ -55,7 +60,7 @@ export default function KasFlow({ dokumen = [], summary = {}, startDate: initial
                     <div>
                         <h1 className="text-2xl font-bold">Kas Flow</h1>
                         <p className="text-sm text-muted-foreground">
-                            Surat pertanggungjawaban dibuat otomatis dari setiap transaksi kas masuk dan keluar
+                            Surat pertanggungjawaban otomatis dari setiap transaksi
                         </p>
                     </div>
 
@@ -98,7 +103,7 @@ export default function KasFlow({ dokumen = [], summary = {}, startDate: initial
 
                         <button
                             onClick={handleExportPDF}
-                            className="flex items-center gap-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+                            className="cursor-pointer flex items-center gap-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
                         >
                             <Download size={16} />
                             Export PDF

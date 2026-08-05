@@ -34,6 +34,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::post('/profile/email/send-otp', [ProfileController::class, 'sendEmailOtp'])->name('profile.email.send-otp');
+    Route::post('/profile/email/verify-old-otp', [ProfileController::class, 'verifyOldEmailOtp'])->name('profile.email.verify-old-otp');
+    Route::post('/profile/email/send-new-otp', [ProfileController::class, 'sendNewEmailOtp'])->name('profile.email.send-new-otp');
+    Route::post('/profile/email/verify-new-otp', [ProfileController::class, 'verifyNewEmailOtp'])->name('profile.email.verify-new-otp');
+    Route::post('/profile/password/send-otp', [ProfileController::class, 'sendPasswordOtp'])->name('profile.password.send-otp');
+    Route::post('/profile/password/verify-otp', [ProfileController::class, 'verifyPasswordOtp'])->name('profile.password.verify-otp');
+    Route::post('/profile/password/reset', [ProfileController::class, 'resetPasswordWithOtp'])->name('profile.password.reset');
 });
 
 Route::middleware(['auth', 'role:Super Admin|Admin'])->group(function () {
@@ -112,6 +120,9 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
     // Route Laba Rugi sudah dipindahkan ke sini
     Route::get('laba-rugi', [FinanceController::class, 'labaRugi'])->name('laba-rugi');
 
+    Route::get('arus-kas', [FinanceController::class, 'arusKas'])->name('arus-kas');
+    Route::get('arus-kas/export', [FinanceController::class, 'exportArusKas'])->name('arus-kas.export');
+
     Route::get('kas-flow', [SpjController::class, 'index'])->name('kas-flow');
     Route::get('kas-flow/export', [SpjController::class, 'export'])->name('kas-flow.export');
 
@@ -146,6 +157,8 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
         ->name('hpp-per-unit');
     Route::get('neraca', [NeracaController::class, 'index'])
         ->name('neraca.index');
+    Route::get('neraca/export', [NeracaController::class, 'export'])->name('neraca.export');
+    Route::get('laba-rugi/export', [FinanceController::class, 'exportLabaRugi'])->name('laba-rugi.export');
     });
 
     // Halaman stok gudang terpisah (pagination, search, sorting)

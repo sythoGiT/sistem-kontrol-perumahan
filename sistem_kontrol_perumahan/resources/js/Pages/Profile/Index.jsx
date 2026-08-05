@@ -42,155 +42,140 @@ export default function Index() {
         .toUpperCase();
 
     const permissions = user.permissions ?? [];
+    const lastLogin = user.last_login
+        ? user.last_login.replace("T", " ").substring(0, 16)
+        : "-";
 
     const menuIcons = {
-        dashboard: <LayoutDashboard />,
-        unit: <Building2 />,
-        gudang: <Boxes />,
-        progress: <TrendingUp />,
-        standar: <ClipboardList />,
-        material: <Database />,
-        user: <Users />,
+        dashboard: <LayoutDashboard size={18} />,
+        unit: <Building2 size={18} />,
+        gudang: <Boxes size={18} />,
+        progress: <TrendingUp size={18} />,
+        standar: <ClipboardList size={18} />,
+        material: <Database size={18} />,
+        user: <Users size={18} />,
     };
 
     return (
         <AuthenticatedLayout>
             <Head title="Profil Saya" />
 
-            <div className="space-y-6">
+            <div className="space-y-5">
                 {/* ================= HEADER ================= */}
-
-                <div className="overflow-hidden rounded-3xl border border-border bg-white shadow-sm">
-                    <div className="h-36 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-400" />
-
-                    <div className="relative px-8 pb-8">
-                        <div className="absolute -top-12 flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-white bg-primary text-4xl font-bold text-white shadow-lg">
-                            {initials}
-                        </div>
-
-                        <div className="ml-32 flex flex-wrap items-start justify-between pt-4">
+                <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-lg font-bold text-primary">
+                                {initials}
+                            </div>
                             <div>
-                                <h1 className="text-4xl font-extrabold">
+                                <h1 className="text-xl font-bold">
                                     {user.name}
                                 </h1>
-
-                                <p className="text-lg text-slate-500">
+                                <p className="text-sm text-muted-foreground">
                                     @{user.username}
                                 </p>
                             </div>
-
-                            <div className="flex gap-3">
-                                <span className="rounded-full border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-600">
-                                    🔑 {user.role}
-                                </span>
-
-                                <span className="rounded-full border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-600">
-                                    {user.is_active === false
-                                        ? "Non Active"
-                                        : "Active"}
-                                </span>
-                            </div>
                         </div>
 
-                        <div className="mt-8 grid grid-cols-3 overflow-hidden rounded-2xl border">
-                            <Stat title="Role" value={user.role} />
-
-                            <Stat
-                                title="Hak Akses"
-                                value={`${permissions.length} Permission`}
-                                border
-                            />
-
-                            <Stat
-                                title="Login Terakhir"
-                                value={user.last_login ?? "-"}
-                            />
+                        <div className="flex gap-2">
+                            <span className="inline-flex items-center rounded-lg border border-border bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
+                                {user.role}
+                            </span>
+                            <span
+                                className={`inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                                    user.is_active === false
+                                        ? "border-red-200 bg-red-50 text-red-600"
+                                        : "border-emerald-200 bg-emerald-50 text-emerald-600"
+                                }`}
+                            >
+                                {user.is_active === false
+                                    ? "Non Aktif"
+                                    : "Aktif"}
+                            </span>
                         </div>
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-3 divide-x divide-border rounded-xl border border-border">
+                        <Stat title="Role" value={user.role} />
+                        <Stat
+                            title="Hak Akses"
+                            value={`${permissions.length} Permission`}
+                        />
+                        <Stat
+                            title="Login Terakhir"
+                            value={lastLogin}
+                        />
                     </div>
                 </div>
 
                 {/* ================= CARD ================= */}
-
-                <div className="grid gap-6 lg:grid-cols-2">
-                    <div className="rounded-3xl border bg-white p-7 shadow-sm">
-                        <div className="mb-8 flex items-center justify-between">
-                            <h2 className="text-3xl font-bold">
-                                Informasi Akun
-                            </h2>
-
+                <div className="grid gap-5 lg:grid-cols-2">
+                    <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                        <div className="mb-5 flex items-center justify-between">
+                            <h2 className="font-bold">Informasi Akun</h2>
                             <button
                                 onClick={openProfileModal}
-                                className="flex items-center gap-2 rounded-full border px-5 py-2 font-semibold hover:bg-slate-50"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary/50"
                             >
-                                <Pencil size={18} />
+                                <Pencil size={14} />
                                 Edit
                             </button>
                         </div>
 
-                        <div className="space-y-5">
+                        <div className="space-y-4">
                             <Field label="Nama Lengkap" value={user.name} />
-
-                            <Field label="Email" value={user.email} />
-
                             <Field label="Username" value={user.username} />
-
+                            <Field label="Email" value={user.email} />
                             <div>
-                                <label className="text-sm uppercase tracking-wider text-slate-500">
+                                <label className="text-xs font-semibold px-1.5 py-1.5 uppercase tracking-wider text-muted-foreground">
                                     Role
                                 </label>
-
-                                <div className="mt-2 inline-flex rounded-full border border-orange-300 bg-orange-50 px-4 py-2 font-semibold text-orange-600">
-                                    🔑 {user.role}
+                                <div className="mt-1.5 inline-flex rounded-lg border border-border bg-muted px-2 py-1.5 text-sm font-semibold">
+                                    {user.role}
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div className="rounded-3xl border bg-white p-7 shadow-sm">
-                        <div className="mb-8 flex items-center justify-between">
-                            <h2 className="text-3xl font-bold">Keamanan</h2>
-
+                    <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                        <div className="mb-5 flex items-center justify-between">
+                            <h2 className="font-bold">Keamanan</h2>
                             <button
                                 onClick={openPasswordModal}
-                                className="flex items-center gap-2 rounded-full border px-5 py-2 font-semibold hover:bg-slate-50"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary/50"
                             >
-                                <KeyRound size={18} />
+                                <KeyRound size={14} />
                                 Ganti Password
                             </button>
                         </div>
 
-                        <div className="rounded-2xl border p-6">
-                            <div className="flex items-center gap-5">
-                                <div className="rounded-2xl bg-emerald-50 p-4">
-                                    <KeyRound className="text-emerald-600" />
-                                </div>
-
-                                <div>
-                                    <h3 className="text-xl font-bold">
-                                        Password
-                                    </h3>
-
-                                    <p className="text-slate-500">
-                                        Password terenkripsi
-                                    </p>
-                                </div>
-
-                                <div className="ml-auto text-3xl tracking-[6px]">
-                                    ••••••••
-                                </div>
+                        <div className="flex items-center gap-4 rounded-xl border border-border p-4">
+                            <div className="rounded-lg bg-muted p-2.5">
+                                <KeyRound size={18} className="text-muted-foreground" />
+                            </div>
+                            <div>
+                                <h3 className="text-sm font-semibold">
+                                    Password
+                                </h3>
+                                <p className="text-xs text-muted-foreground">
+                                    Password terenkripsi
+                                </p>
+                            </div>
+                            <div className="ml-auto text-lg tracking-[4px] text-muted-foreground">
+                                ••••••••
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* ================= PERMISSION ================= */}
+                <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                    <h2 className="mb-5 font-bold">Hak Akses</h2>
 
-                <div className="rounded-3xl border bg-white p-7 shadow-sm">
-                    <h2 className="mb-6 text-3xl font-bold">Hak Akses</h2>
-
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                         {permissions.length === 0 && (
-                            <p className="text-slate-500">
+                            <p className="text-sm text-muted-foreground">
                                 Tidak ada permission.
                             </p>
                         )}
@@ -198,7 +183,7 @@ export default function Index() {
                         {permissions.map((permission) => (
                             <Permission
                                 key={permission}
-                                icon={menuIcons[permission] ?? <Check />}
+                                icon={menuIcons[permission] ?? <Check size={18} />}
                                 text={permission}
                             />
                         ))}
@@ -209,6 +194,7 @@ export default function Index() {
             <UpdatePasswordModal
                 show={showPasswordModal}
                 onClose={() => setShowPasswordModal(false)}
+                user={user}
             />
 
             <UpdateProfileModal
@@ -220,11 +206,11 @@ export default function Index() {
     );
 }
 
-function Stat({ title, value, border = false }) {
+function Stat({ title, value }) {
     return (
-        <div className={`${border ? "border-x" : ""} py-4 text-center`}>
-            <p className="text-slate-500">{title}</p>
-            <p className="text-2xl font-bold">{value}</p>
+        <div className="px-4 py-3 text-center">
+            <p className="text-xs text-muted-foreground">{title}</p>
+            <p className="mt-0.5 text-sm font-bold">{value}</p>
         </div>
     );
 }
@@ -232,11 +218,10 @@ function Stat({ title, value, border = false }) {
 function Field({ label, value }) {
     return (
         <div>
-            <label className="text-sm uppercase tracking-wider text-slate-500">
+            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {label}
             </label>
-
-            <div className="mt-2 rounded-2xl bg-slate-100 px-5 py-4 text-lg">
+            <div className="mt-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm">
                 {value}
             </div>
         </div>
@@ -245,12 +230,12 @@ function Field({ label, value }) {
 
 function Permission({ icon, text }) {
     return (
-        <div className="flex items-center rounded-2xl border p-5">
-            <div className="rounded-xl bg-sky-100 p-3 text-sky-700">{icon}</div>
-
-            <span className="ml-4 text-lg font-medium">{text}</span>
-
-            <Check size={20} className="ml-auto text-emerald-500" />
+        <div className="flex items-center gap-3 rounded-xl border border-border p-3.5">
+            <div className="rounded-lg bg-muted p-2 text-muted-foreground">
+                {icon}
+            </div>
+            <span className="text-sm font-medium">{text}</span>
+            <Check size={16} className="ml-auto text-emerald-500" />
         </div>
     );
 }

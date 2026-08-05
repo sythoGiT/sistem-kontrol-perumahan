@@ -1,5 +1,5 @@
 import GuestLayout from "@/Layouts/GuestLayout";
-import { Head, useForm } from "@inertiajs/react";
+import { Head, Link, useForm } from "@inertiajs/react";
 import { Building2, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import logo from "@/assets/logo.png";

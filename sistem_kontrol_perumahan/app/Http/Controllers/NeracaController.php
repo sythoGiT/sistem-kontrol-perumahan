@@ -5,6 +5,8 @@ use App\Http\Controllers\Controller;
 use App\Services\NeracaService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 
 class NeracaController extends Controller
 {
@@ -23,5 +25,22 @@ class NeracaController extends Controller
             'startDate' => $startDate,
             'endDate' => $endDate,
         ]);
+    }
+
+    public function export(Request $request, NeracaService $service)
+    {
+        $startDate = $request->get('start_date', now()->format('Y-m-d'));
+        $endDate = $request->get('end_date', now()->format('Y-m-d'));
+
+        $data = $service->calculateRange($startDate, $endDate);
+        $periode = Carbon::createFromFormat('Y-m-d', $endDate)->translatedFormat('F Y');
+
+        $pdf = Pdf::loadView('pdf.neraca', [
+            'neraca' => $data,
+            'periode' => $periode,
+            'createdBy' => auth()->user()?->name ?? null,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Neraca-' . now()->format('Y-m-d') . '.pdf');
     }
 }

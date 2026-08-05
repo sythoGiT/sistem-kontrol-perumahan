@@ -45,7 +45,11 @@ const LabaRugi = ({ pendapatan = [], beban = [], summary = {}, filters = {} }) =
   };
 
   const handleExportPDF = () => {
-    window.print();
+    const url = route('finance.laba-rugi.export', {
+        start_date: startDate,
+        end_date: endDate,
+    });
+    window.open(url, '_blank');
   };
 
   const data = {
