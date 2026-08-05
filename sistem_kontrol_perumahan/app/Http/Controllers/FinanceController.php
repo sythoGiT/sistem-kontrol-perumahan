@@ -211,7 +211,7 @@ class FinanceController extends Controller
             'createdBy' => auth()->user()?->name ?? null,
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download('LabaRugi-' . now()->format('Y-m') . '.pdf');
+        return $pdf->stream('LabaRugi-' . now()->format('Y-m') . '.pdf');
     }
 
     /**
@@ -252,7 +252,7 @@ class FinanceController extends Controller
             'createdBy' => auth()->user()?->name ?? null,
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download('ArusKas-' . now()->format('Y-m') . '.pdf');
+        return $pdf->stream('ArusKas-' . now()->format('Y-m') . '.pdf');
     }
 
     /**

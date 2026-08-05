@@ -40,30 +40,12 @@ export default function ArusKas({ items = [], summary = {}, filters = {} }) {
         );
     };
 
-    const handleExportPDF = async () => {
-        try {
-            const url = route("finance.arus-kas.export", {
-                start_date: startDate,
-                end_date: endDate,
-            });
-            const res = await fetch(url, {
-                headers: { Accept: "application/pdf" },
-                credentials: "include",
-            });
-            if (!res.ok) throw new Error("Gagal mengunduh PDF");
-            const blob = await res.blob();
-            const filename = `ArusKas-${startDate || "all"}-${endDate || "all"}.pdf`;
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            URL.revokeObjectURL(link.href);
-        } catch (e) {
-            console.error(e);
-            alert("Gagal mengekspor PDF: " + (e.message || e));
-        }
+    const handleExportPDF = () => {
+        const url = route("finance.arus-kas.export", {
+            start_date: startDate,
+            end_date: endDate,
+        });
+        window.open(url, '_blank');
     };
 
     const arusBersih = summary.arusBersih ?? 0;

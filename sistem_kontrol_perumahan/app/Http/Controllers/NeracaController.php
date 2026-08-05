@@ -41,6 +41,6 @@ class NeracaController extends Controller
             'createdBy' => auth()->user()?->name ?? null,
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download('Neraca-' . now()->format('Y-m-d') . '.pdf');
+        return $pdf->stream('Neraca-' . now()->format('Y-m-d') . '.pdf');
     }
 }
