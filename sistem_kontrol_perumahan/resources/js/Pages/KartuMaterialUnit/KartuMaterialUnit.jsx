@@ -72,7 +72,7 @@ export default function KartuMaterialUnit({
 
     const handleExportExcel = async () => {
         if (rows.length === 0) return;
-
+        const { default: ExcelJS } = await import("exceljs");
         const workbook = new ExcelJS.Workbook();
         workbook.creator = "SiteFlow";
         workbook.created = new Date();
