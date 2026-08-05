@@ -510,6 +510,7 @@ export default function UnitIndex({ units, masterStandards = [] }) {
                                             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-600"
                                             value={data.nama_unit}
                                             maxLength={4}
+                                            placeholder="Contoh: A1"
                                             onChange={(e) => setData('nama_unit', normalizeUnitCode(e.target.value, 4))}
                                         />
                                         {errors.nama_unit && <p className="mt-1 text-xs text-red-600">{errors.nama_unit}</p>}
@@ -523,6 +524,7 @@ export default function UnitIndex({ units, masterStandards = [] }) {
                                             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-600"
                                             value={data.zona}
                                             maxLength={2}
+                                            placeholder="Contoh: A"
                                             onChange={(e) => setData('zona', normalizeUnitCode(e.target.value, 2))}
                                         />
                                         {errors.zona && <p className="mt-1 text-xs text-red-600">{errors.zona}</p>}
@@ -574,6 +576,7 @@ export default function UnitIndex({ units, masterStandards = [] }) {
                                         <input
                                             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-600"
                                             value={data.tukang}
+                                            placeholder="Contoh: Pak Slamet"
                                             onChange={(e) => setData('tukang', e.target.value)}
                                         />
                                         {errors.tukang && <p className="mt-1 text-xs text-red-600">{errors.tukang}</p>}
@@ -599,6 +602,7 @@ export default function UnitIndex({ units, masterStandards = [] }) {
                                             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-sky-600"
                                             rows={3}
                                             value={data.keterangan}
+                                            placeholder="Contoh: Progress terhambat cuaca hujan"
                                             onChange={(e) => setData('keterangan', e.target.value)}
                                         />
                                     </div>

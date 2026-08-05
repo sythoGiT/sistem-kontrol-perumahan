@@ -1,6 +1,10 @@
 <div align="center">
 
+<<<<<<< HEAD
 # 🏘️ EstateControl
+=======
+# 🏘️ SiteFlow
+>>>>>>> d23036895d5916ed43e939a90cfaa20760944293
 ### Sistem Kontrol Perumahan
 
 Platform manajemen konstruksi perumahan berbasis web — mendigitalisasi seluruh alur kerja yang sebelumnya dikelola manual lewat Excel, mulai dari gudang material, keuangan proyek, hingga monitoring progres pembangunan unit.
