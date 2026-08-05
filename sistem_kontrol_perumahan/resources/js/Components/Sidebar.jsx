@@ -240,8 +240,14 @@ export default function Sidebar({
             title: "Dashboard",
             route: "dashboard",
             icon: Home,
-            roles: ["Super Admin", "Admin", "Owner", "Admin Keuangan", "Pengguna"],
-        }
+            roles: [
+                "Super Admin",
+                "Admin",
+                "Owner",
+                "Admin Keuangan",
+                "Pengguna",
+            ],
+        },
     ];
 
     const menuGroups = [
@@ -406,6 +412,7 @@ export default function Sidebar({
 
                 <button
                     type="button"
+                    aria-label={collapsed ? "Buka Sidebar" : "Tutup Sidebar"}
                     onClick={onToggle}
                     title={collapsed ? "Buka sidebar" : "Tutup sidebar"}
                     className={`hidden lg:flex h-6 w-6 shrink-0 items-center justify-center rounded-full
@@ -497,6 +504,7 @@ export default function Sidebar({
                 <div className="flex items-center justify-between rounded-xl bg-sidebar-accent/60 px-3 py-2.5">
                     <button
                         type="button"
+                        aria-label="Menu Akun"
                         onClick={() =>
                             collapsed && setShowAccountMenu((v) => !v)
                         }
@@ -517,6 +525,7 @@ export default function Sidebar({
                     {!collapsed && (
                         <button
                             type="button"
+                            aria-label="Keluar"
                             onClick={() => setShowLogoutConfirm(true)}
                             className="cursor-pointer rounded-lg p-1.5 text-sidebar-foreground/50 hover:bg-red-500/20 hover:text-red-300"
                             title="Keluar"
@@ -535,6 +544,7 @@ export default function Sidebar({
                         </div>
                         <button
                             type="button"
+                            aria-label="Keluar"
                             onClick={() => {
                                 setShowAccountMenu(false);
                                 setShowLogoutConfirm(true);

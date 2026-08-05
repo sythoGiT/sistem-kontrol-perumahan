@@ -1,7 +1,13 @@
 import { Link, usePage, router } from "@inertiajs/react";
 import Sidebar from "@/Components/Sidebar";
 import RoleBadge from "@/Components/RoleBadge";
-import { Bell, AlertTriangle, AlertCircle, CheckCheck, Menu } from "lucide-react";
+import {
+    Bell,
+    AlertTriangle,
+    AlertCircle,
+    CheckCheck,
+    Menu,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 function timeAgo(dateString) {
@@ -38,28 +44,42 @@ function NotificationDropdown() {
 
     useEffect(() => {
         function handleClickOutside(e) {
-            if (containerRef.current && !containerRef.current.contains(e.target)) {
+            if (
+                containerRef.current &&
+                !containerRef.current.contains(e.target)
+            ) {
                 setOpen(false);
             }
         }
         document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        return () =>
+            document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
     function markRead(log) {
         if (log.read_at) return;
-        router.post(route("notifications.read", log.id), {}, { preserveScroll: true });
+        router.post(
+            route("notifications.read", log.id),
+            {},
+            { preserveScroll: true },
+        );
     }
 
     function markAllRead() {
-        router.post(route("notifications.readAll"), {}, { preserveScroll: true });
+        router.post(
+            route("notifications.readAll"),
+            {},
+            { preserveScroll: true },
+        );
     }
 
     return (
         <div className="relative" ref={containerRef}>
             <button
+                type="button"
+                aria-label="Buka Notifikasi"
                 onClick={() => setOpen((v) => !v)}
-                className="relative text-muted-foreground hover:text-foreground"
+                className="relative text-slate-600 hover:text-slate-900"
             >
                 <Bell size={18} />
                 {unreadCount > 0 && (
@@ -93,8 +113,9 @@ function NotificationDropdown() {
                             <button
                                 key={log.id}
                                 onClick={() => markRead(log)}
-                                className={`flex w-full items-start gap-3 border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-secondary/50 ${!log.read_at ? "bg-sky-50/60" : ""
-                                    }`}
+                                className={`flex w-full items-start gap-3 border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-secondary/50 ${
+                                    !log.read_at ? "bg-sky-50/60" : ""
+                                }`}
                             >
                                 <span className="mt-0.5 shrink-0">
                                     <NotificationIcon action={log.action} />
@@ -104,7 +125,8 @@ function NotificationDropdown() {
                                         {log.description}
                                     </span>
                                     <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                                        {log.user?.name ?? "Sistem"} · {timeAgo(log.created_at)}
+                                        {log.user?.name ?? "Sistem"} ·{" "}
+                                        {timeAgo(log.created_at)}
                                     </span>
                                 </span>
                                 {!log.read_at && (
@@ -125,7 +147,6 @@ export default function AuthenticatedLayout({ children }) {
         return localStorage.getItem("sidebar-collapsed") === "true";
     });
     const [mobileOpen, setMobileOpen] = useState(false);
-    
 
     function toggleSidebar() {
         setCollapsed((prev) => {
@@ -148,20 +169,20 @@ export default function AuthenticatedLayout({ children }) {
         role === "Owner"
             ? "Monitoring Eksekutif"
             : role === "Super Admin"
-                ? "Administrasi Sistem Penuh"
-                : "Operasional Gudang & Unit";
+              ? "Administrasi Sistem Penuh"
+              : "Operasional Gudang & Unit";
 
     return (
         <div className="min-h-screen bg-background text-foreground print:min-h-0">
-        <div className="min-h-screen print:min-h-0">
-                 <div className="print:hidden">
-                <Sidebar
-                    collapsed={collapsed}
-                    onToggle={toggleSidebar}
-                    mobileOpen={mobileOpen}
-                    onCloseMobile={() => setMobileOpen(false)}
-                />
-            </div>
+            <div className="min-h-screen print:min-h-0">
+                <div className="print:hidden">
+                    <Sidebar
+                        collapsed={collapsed}
+                        onToggle={toggleSidebar}
+                        mobileOpen={mobileOpen}
+                        onCloseMobile={() => setMobileOpen(false)}
+                    />
+                </div>
 
                 {mobileOpen && (
                     <div
@@ -170,11 +191,14 @@ export default function AuthenticatedLayout({ children }) {
                     />
                 )}
 
-               <div className={`flex min-h-screen min-w-0 flex-col transition-[margin-left] duration-200 print:ml-0 print:min-h-0 print:h-auto ${collapsed ? "lg:ml-20" : "lg:ml-72"}`}>
-                  <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b border-border bg-white/90 px-4 backdrop-blur sm:px-6 print:hidden">
+                <div
+                    className={`flex min-h-screen min-w-0 flex-col transition-[margin-left] duration-200 print:ml-0 print:min-h-0 print:h-auto ${collapsed ? "lg:ml-20" : "lg:ml-72"}`}
+                >
+                    <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b border-border bg-white/90 px-4 backdrop-blur sm:px-6 print:hidden">
                         <div className="flex items-center gap-3">
                             <button
                                 type="button"
+                                aria-label="Buka Menu"
                                 onClick={() => setMobileOpen(true)}
                                 className="cursor-pointer text-foreground lg:hidden"
                                 title="Buka menu"
@@ -186,7 +210,7 @@ export default function AuthenticatedLayout({ children }) {
                                 <h1 className="text-base font-extrabold leading-tight">
                                     SiteFlow
                                 </h1>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-[11px] text-slate-700">
                                     {subtitle}
                                 </p>
                             </div>
