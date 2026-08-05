@@ -26,7 +26,6 @@ function StatusBadge({ value }) {
 }
 
 function progressBarColor(statusMaterial) {
-    if (statusMaterial === "Selesai") return "bg-sky-500";
     if (statusMaterial === "Boros") return "bg-red-500";
     if (statusMaterial === "Warning") return "bg-amber-400";
     return "bg-emerald-500";
@@ -52,7 +51,7 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
 
     const STATUS_COLORS = { Aman: "#10b981", Warning: "#f59e0b", Boros: "#ef4444", Selesai: "#0ea5e9" };
 
-    const statusOptions = ["Semua Status", "Aktif", "Non-aktif", "Aman", "Warning", "Boros", "Selesai"];
+    const statusOptions = ["Semua Status", "Aktif", "Non-aktif", "Aman", "Warning", "Boros"];
 
     const normalizedStok = (stokGudang ?? []).map((s) => {
         const totalMasuk = Number(s.total_masuk ?? s.totalMasuk ?? 1) || 1;
@@ -114,7 +113,6 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
         { title: "Total Unit", value: `${kpiOperasional.totalUnit ?? 0} Unit`, meta: "Seluruh unit terdaftar", icon: <Building2 size={18} /> },
         { title: "Unit Sudah Diinput", value: `${kpiOperasional.unitDiinput ?? 0} Unit`, meta: "Sudah memiliki progress terinput", icon: <ClipboardList size={18} /> },
         { title: "Unit Aktif", value: `${kpiOperasional.unitAktif ?? 0} Unit`, meta: "Status aktif saat ini", icon: <TrendingUp size={18} /> },
-        { title: "Unit Selesai", value: `${kpiOperasional.unitSelesai ?? 0} Unit`, meta: "Progress 100%", icon: <CheckCircle size={18} />, tone: "up" },
         { title: "Unit Warning", value: `${kpiOperasional.unitWarning ?? 0} Unit`, meta: "Mendekati batas standar", icon: <AlertTriangle size={18} />, tone: "warn" },
         { title: "Unit Boros Material", value: `${kpiOperasional.unitBoros ?? 0} Unit`, meta: "Pemakaian over standar", icon: <AlertTriangle size={18} />, tone: "down" },
     ];
