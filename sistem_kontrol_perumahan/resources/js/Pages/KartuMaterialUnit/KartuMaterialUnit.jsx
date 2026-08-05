@@ -230,6 +230,7 @@ export default function KartuMaterialUnit({
                                 className="w-36 rounded-xl border border-border bg-white px-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
                             />
                             <select
+                                aria-label="Filter zona"
                                 value={zone}
                                 onChange={(e) => setZone(e.target.value)}
                                 className="rounded-xl border border-border bg-white px-3 text-xs font-semibold"
@@ -240,6 +241,7 @@ export default function KartuMaterialUnit({
                                 ))}
                             </select>
                             <select
+                                aria-label="Filter progress"
                                 value={progressRangeLabel}
                                 onChange={(e) =>
                                     setProgressRangeLabel(e.target.value)
@@ -253,11 +255,11 @@ export default function KartuMaterialUnit({
                                 ))}
                             </select>
                             <select
+                                aria-label="Jumlah data per halaman"
                                 value={pageSize}
                                 onChange={(e) =>
                                     setPageSize(Number(e.target.value))
                                 }
-                                title="Baris per halaman"
                                 className="rounded-xl border border-border bg-white px-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
                             >
                                 {PAGE_SIZE_OPTIONS.map((size) => (
@@ -270,7 +272,7 @@ export default function KartuMaterialUnit({
                                 type="button"
                                 onClick={() => handleExportExcel()}
                                 disabled={rows.length === 0}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 hover:bg-emerald-700"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:bg-emerald-500 disabled:text-white disabled:cursor-not-allowed"
                             >
                                 <FileSpreadsheet size={14} />
                                 Export Excel
@@ -368,6 +370,8 @@ export default function KartuMaterialUnit({
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"
+                                    aria-label="Halaman sebelumnya"
+                                    title="Halaman sebelumnya"
                                     onClick={() =>
                                         setPage((currentPage) =>
                                             Math.max(1, currentPage - 1),
@@ -376,13 +380,15 @@ export default function KartuMaterialUnit({
                                     disabled={page <= 1}
                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                 >
-                                    <ChevronLeft size={14} />
+                                    <ChevronLeft aria-hidden="true" size={14} />
                                 </button>
                                 <span className="font-semibold text-foreground">
                                     Halaman {page} / {totalPages}
                                 </span>
                                 <button
                                     type="button"
+                                    aria-label="Halaman berikutnya"
+                                    title="Halaman berikutnya"
                                     onClick={() =>
                                         setPage((currentPage) =>
                                             Math.min(
@@ -394,7 +400,10 @@ export default function KartuMaterialUnit({
                                     disabled={page >= totalPages}
                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-secondary/50"
                                 >
-                                    <ChevronRight size={14} />
+                                    <ChevronRight
+                                        aria-hidden="true"
+                                        size={14}
+                                    />
                                 </button>
                             </div>
                         </div>
