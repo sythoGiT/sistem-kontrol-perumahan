@@ -28,7 +28,7 @@ Route::middleware('auth')->group(function () {
 
 Route::get('/', function () {
     return redirect()->route('login');
-}); 
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
@@ -50,7 +50,8 @@ Route::middleware(['auth', 'role:Super Admin|Admin'])->group(function () {
         ->parameters(['material' => 'material']);
 });
 
-Route::middleware(['auth', 'verified', 'check.menu'])->group(function () {
+// Unit — dikunci hanya untuk role operasional, "Pengguna" tidak boleh masuk
+Route::middleware(['auth', 'verified', 'role:Super Admin|Admin|Owner', 'check.menu'])->group(function () {
     Route::get('/unit', [UnitController::class, 'index'])->name('unit.index');
     Route::post('/unit', [UnitController::class, 'store'])->name('unit.store');
     Route::put('/unit/{unit}', [UnitController::class, 'update'])->name('unit.update');
@@ -58,7 +59,8 @@ Route::middleware(['auth', 'verified', 'check.menu'])->group(function () {
     Route::delete('/unit/{unit}', [UnitController::class, 'destroy'])->name('unit.destroy');
 });
 
-Route::middleware(['auth', 'role:Super Admin|Admin|Admin Keuangan|Owner', 'check.menu'])->group(function () {
+// Dashboard — SATU-SATUNYA definisi, sudah termasuk role "Pengguna"
+Route::middleware(['auth', 'role:Super Admin|Admin|Admin Keuangan|Owner|Pengguna', 'check.menu'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });
 
@@ -82,14 +84,14 @@ Route::middleware(['auth', 'role:Super Admin'])->prefix('log-gudang')->name('log
     Route::delete('/keluar/{id}/force', [LogGudangController::class, 'forceDestroyKeluar'])->name('keluar.force-destroy');
 });
 
-
-Route::middleware(['auth', 'verified', 'check.menu'])->group(function () {
+// Progress — dikunci, "Pengguna" tidak boleh masuk
+Route::middleware(['auth', 'verified', 'role:Super Admin|Admin', 'check.menu'])->group(function () {
     Route::get('/progress', [ProgressController::class, 'index'])->name('progress.index');
     Route::post('/progress', [ProgressController::class, 'store'])->name('progress.store');
-    // TODO: middleware role -> ->middleware('role:Admin|Super Admin')
 });
 
-Route::middleware(['auth', 'check.menu'])->group(function () {
+// Standar — dikunci, "Pengguna" tidak boleh masuk
+Route::middleware(['auth', 'role:Super Admin|Admin', 'check.menu'])->group(function () {
     Route::get('/standar', [\App\Http\Controllers\MasterStandarProgressController::class, 'index'])->name('standar.master.index');
     Route::post('/standar/master', [\App\Http\Controllers\MasterStandarProgressController::class, 'store'])->name('standar.master.store');
     Route::put('/standar/master/{master}', [\App\Http\Controllers\MasterStandarProgressController::class, 'update'])->name('standar.master.update');
@@ -134,13 +136,6 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
     Route::post('kas-masuk', [KasMasukController::class, 'store'])->name('kas-masuk.store');
     Route::put('kas-masuk/{kasMasuk}', [KasMasukController::class, 'update'])->name('kas-masuk.update');
     Route::delete('kas-masuk/{kasMasuk}', [KasMasukController::class, 'destroy'])->name('kas-masuk.destroy');
-    Route::put('kas-keluar/{kasKeluar}', [KasKeluarController::class, 'update'])->name('kas-keluar.update');
-    Route::delete('kas-keluar/{kasKeluar}', [KasKeluarController::class, 'destroy'])->name('kas-keluar.destroy');
-
-    Route::get('kas-masuk', [KasMasukController::class, 'index'])->name('kas-masuk');
-    Route::post('kas-masuk', [KasMasukController::class, 'store'])->name('kas-masuk.store');
-    Route::put('kas-masuk/{kasMasuk}', [KasMasukController::class, 'update'])->name('kas-masuk.update');
-    Route::delete('kas-masuk/{kasMasuk}', [KasMasukController::class, 'destroy'])->name('kas-masuk.destroy');
 
     Route::get('akun-referensi', [AkunReferensiController::class, 'index'])
         ->name('akun-referensi');
@@ -156,13 +151,14 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
         ->name('neraca.index');
     Route::get('neraca/export', [NeracaController::class, 'export'])->name('neraca.export');
     Route::get('laba-rugi/export', [FinanceController::class, 'exportLabaRugi'])->name('laba-rugi.export');
-    });
+});
 
-    // Halaman stok gudang terpisah (pagination, search, sorting)
-    Route::middleware(['auth', 'check.menu'])->group(function () {
-        Route::get('/stok-gudang', [LogGudangController::class, 'stokIndex'])->name('stok.index');
-    });
-    Route::middleware(['auth', 'role:Super Admin|Admin|Admin Keuangan', 'check.menu'])
+// Halaman stok gudang terpisah (pagination, search, sorting)
+Route::middleware(['auth', 'check.menu'])->group(function () {
+    Route::get('/stok-gudang', [LogGudangController::class, 'stokIndex'])->name('stok.index');
+});
+
+Route::middleware(['auth', 'role:Super Admin|Admin|Admin Keuangan', 'check.menu'])
     ->prefix('finance')->name('finance.')->group(function () {
         Route::get('kartu-material-unit', [KartuMaterialUnitController::class, 'index'])
             ->name('kartu-material-unit');
