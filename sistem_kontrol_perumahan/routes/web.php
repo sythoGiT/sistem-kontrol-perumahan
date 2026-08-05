@@ -166,6 +166,8 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
     Route::middleware(['auth', 'role:Super Admin'])->prefix('finance')->name('finance.')->group(function () {
         Route::delete('akun-referensi/{akunReferensi}/force-destroy', [AkunReferensiController::class, 'forceDestroy'])
             ->name('akun-referensi.force-destroy');
+        Route::post('akun-referensi/{akunReferensi}/restore', [AkunReferensiController::class, 'restore'])
+            ->name('akun-referensi.restore');
     });
 
     // Halaman stok gudang terpisah (pagination, search, sorting)

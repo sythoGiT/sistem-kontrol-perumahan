@@ -564,6 +564,7 @@ export default function Index({
     const [deleting, setDeleting] = useState(false);
     const [forceDeleteTarget, setForceDeleteTarget] = useState(null);
     const [forceDeleting, setForceDeleting] = useState(false);
+    const [restoring, setRestoring] = useState(null);
     const [notification, setNotification] = useState(() => {
         const message = flash?.error ?? flash?.info;
         return message
@@ -613,6 +614,21 @@ export default function Index({
 
     function openForceDelete(akun) {
         setForceDeleteTarget(akun);
+    }
+
+    function handleRestore(akun) {
+        setRestoring(akun.id);
+        router.post(
+            route("finance.akun-referensi.restore", {
+                akunReferensi: akun.id,
+            }),
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onFinish: () => setRestoring(null),
+            },
+        );
     }
 
     function handleForceDeleteConfirm() {
@@ -691,7 +707,7 @@ export default function Index({
                     <button
                         type="button"
                         onClick={openAdd}
-                        className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white"
                     >
                         <Plus size={16} />
                         Tambah Akun
@@ -776,43 +792,60 @@ export default function Index({
                                         <td className="px-6 py-4">
                                             <div className="flex items-center justify-end gap-3">
                                                 {!akun.is_deleted ? (
-                                                    <>
-                                                        <button
-                                                            type="button"
+                                                    <div className="flex gap-2 text-muted-foreground">
+                                                        <Pencil
+                                                            size={16}
+                                                            className="cursor-pointer hover:text-primary"
                                                             onClick={() =>
                                                                 openEdit(akun)
                                                             }
-                                                            className="text-teal-600 hover:text-teal-800"
-                                                            aria-label="Edit akun"
-                                                        >
-                                                            <Pencil size={16} />
-                                                        </button>
-                                                        <button
-                                                            type="button"
+                                                        />
+                                                        <Trash2
+                                                            size={16}
+                                                            className="cursor-pointer hover:text-red-500"
                                                             onClick={() =>
                                                                 openDelete(akun)
                                                             }
-                                                            className="text-red-500 hover:text-red-700"
-                                                            aria-label="Hapus akun"
-                                                        >
-                                                            <Trash2 size={16} />
-                                                        </button>
-                                                    </>
+                                                        />
+                                                    </div>
                                                 ) : (
                                                     isSuperAdmin && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                openForceDelete(
-                                                                    akun,
-                                                                )
-                                                            }
-                                                            className="flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-200 transition"
-                                                            title="Konfirmasi hapus permanen"
-                                                        >
-                                                            <Trash2 size={11} />
-                                                            Hapus Permanen
-                                                        </button>
+                                                        <>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    handleRestore(
+                                                                        akun,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    restoring ===
+                                                                    akun.id
+                                                                }
+                                                                className="flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-200 transition disabled:opacity-60"
+                                                                title="Batalkan penghapusan"
+                                                            >
+                                                                {restoring ===
+                                                                akun.id
+                                                                    ? "Memulihkan..."
+                                                                    : "Pulihkan"}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    openForceDelete(
+                                                                        akun,
+                                                                    )
+                                                                }
+                                                                className="flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-200 transition"
+                                                                title="Konfirmasi hapus permanen"
+                                                            >
+                                                                <Trash2
+                                                                    size={11}
+                                                                />
+                                                                Hapus Permanen
+                                                            </button>
+                                                        </>
                                                     )
                                                 )}
                                             </div>
