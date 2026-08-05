@@ -434,11 +434,11 @@ export default function LogGudangIndex({
                                     {canEdit && (
                                         <button
                                             onClick={openAdd}
-                                            className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white"
+                                            className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
                                         >
                                             <Plus
                                                 size={14}
-                                                className="inline"
+                                                className="inline mr-1"
                                             />{" "}
                                             Tambah
                                         </button>
@@ -549,25 +549,23 @@ export default function LogGudangIndex({
                                                 <td className="px-4 py-3">
                                                     {canEdit &&
                                                         !r.deleted_at && (
-                                                            <div className="flex gap-2 text-muted-foreground">
-                                                                <Edit3
-                                                                    size={14}
-                                                                    className="cursor-pointer hover:text-primary"
-                                                                    onClick={() =>
-                                                                        openEdit(
-                                                                            r,
-                                                                        )
-                                                                    }
-                                                                />
-                                                                <Trash2
-                                                                    size={14}
-                                                                    className="cursor-pointer hover:text-red-500"
-                                                                    onClick={() =>
-                                                                        handleDelete(
-                                                                            r,
-                                                                        )
-                                                                    }
-                                                                />
+                                                            <div className="flex gap-2">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openEdit(r)}
+                                                                    title="Edit"
+                                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
+                                                                >
+                                                                    <Edit3 size={15} />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleDelete(r)}
+                                                                    title="Hapus"
+                                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"
+                                                                >
+                                                                    <Trash2 size={15} />
+                                                                </button>
                                                             </div>
                                                         )}
                                                     {/* Tombol hapus permanen — hanya untuk SA lain yang lihat baris terhapus */}
@@ -1443,14 +1441,14 @@ export default function LogGudangIndex({
                                             !editTarget &&
                                             selectedUnitIds.length === 0)
                                     }
-                                    className="cursor-pointer flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white disabled:opacity-60"
+                                    className="cursor-pointer flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-60 transition-colors"
                                 >
                                     {editTarget ? "Simpan Perubahan" : "Tambah"}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setModalOpen(false)}
-                                    className="cursor-pointer rounded-xl border border-border px-5 py-3 text-sm"
+                                    className="cursor-pointer rounded-xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                                 >
                                     Batal
                                 </button>

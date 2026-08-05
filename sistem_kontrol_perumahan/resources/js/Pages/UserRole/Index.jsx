@@ -229,7 +229,7 @@ export default function Index({ users, roles, filters }) {
                     <button
                         type="button"
                         onClick={openCreate}
-                        className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-sm hover:bg-primary/90"
+                        className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary/90 transition-colors"
                     >
                         <UserPlus size={16} />
                         Tambah User
@@ -358,48 +358,42 @@ export default function Index({ users, roles, filters }) {
                                                 {u.id !== currentUserId ? (
                                                     <button
                                                         type="button"
-                                                        onClick={() =>
-                                                            openEdit(u)
-                                                        }
-                                                        className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg border border-border hover:bg-secondary"
+                                                        onClick={() => openEdit(u)}
+                                                        title="Edit"
+                                                        className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
                                                     >
-                                                        <Pencil size={14} />
+                                                        <Pencil size={15} />
                                                     </button>
                                                 ) : (
                                                     <span
-                                                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/50 text-muted-foreground/40"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-300"
                                                         title="Tidak bisa mengedit akun sendiri"
                                                     >
-                                                        <Pencil size={14} />
+                                                        <Pencil size={15} />
                                                     </span>
                                                 )}
                                                 {u.id !== currentUserId && (
                                                     <button
                                                         type="button"
-                                                        onClick={() =>
-                                                            setMenuOverrideTarget(
-                                                                u,
-                                                            )
-                                                        }
+                                                        onClick={() => setMenuOverrideTarget(u)}
                                                         title="Atur visibilitas menu"
-                                                        className="cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg border border-border text-violet-600 hover:bg-violet-50"
+                                                        className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-violet-600 hover:bg-violet-50 transition-colors"
                                                     >
-                                                        <LayoutGrid size={14} />
+                                                        <LayoutGrid size={15} />
                                                     </button>
                                                 )}
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        handleDelete(u)
-                                                    }
-                                                    className={`cursor-pointer flex h-8 w-8 items-center justify-center rounded-lg border border-border ${u.canDelete ? "text-red-500 hover:bg-red-50" : "text-slate-500 hover:bg-slate-100"}`}
+                                                    onClick={() => handleDelete(u)}
+                                                    className={`cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 transition-colors ${u.canDelete ? "text-red-600 hover:bg-red-50" : "text-slate-300 cursor-not-allowed"}`}
                                                     title={
                                                         u.canDelete
                                                             ? "Hapus pengguna"
                                                             : "User ini sudah memiliki referensi, tidak bisa dihapus"
                                                     }
+                                                    disabled={!u.canDelete}
                                                 >
-                                                    <Trash2 size={14} />
+                                                    <Trash2 size={15} />
                                                 </button>
                                             </div>
                                         </td>

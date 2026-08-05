@@ -207,21 +207,23 @@ export default function KasMasuk({
                                             Minggu ke-{item.minggu_ke}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-right">
-                                            <div className="flex justify-end gap-3 text-muted-foreground">
-                                                <Edit3
-                                                    size={16}
-                                                    className="cursor-pointer hover:text-primary transition-colors"
-                                                    onClick={() =>
-                                                        openEditForm(item)
-                                                    }
-                                                />
-                                                <Trash2
-                                                    size={16}
-                                                    className="cursor-pointer hover:text-red-500 transition-colors"
-                                                    onClick={() =>
-                                                        setDeletingItem(item)
-                                                    }
-                                                />
+                                            <div className="flex justify-end gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openEditForm(item)}
+                                                    title="Edit"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
+                                                >
+                                                    <Edit3 size={15} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDeletingItem(item)}
+                                                    title="Hapus"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"
+                                                >
+                                                    <Trash2 size={15} />
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
@@ -431,16 +433,16 @@ export default function KasMasuk({
                                 <button
                                     type="button"
                                     onClick={closeForm}
-                                    className="cursor-pointer rounded-xl border border-border bg-card hover:bg-muted px-4 py-2 text-sm font-medium transition-colors"
+                                    className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                                 >
                                     Batal
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="cursor-pointer rounded-xl bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-70"
+                                    className="cursor-pointer rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors disabled:opacity-70"
                                 >
-                                    {processing ? "Menyimpan..." : "✓ Simpan"}
+                                    {processing ? "Menyimpan..." : "Simpan"}
                                 </button>
                             </div>
                         </form>
@@ -472,13 +474,13 @@ export default function KasMasuk({
                         <div className="mt-6 flex justify-center gap-3">
                             <button
                                 onClick={() => setDeletingItem(null)}
-                                className="rounded-xl border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
+                                className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                             >
                                 Batal
                             </button>
                             <button
                                 onClick={handleDelete}
-                                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors"
+                                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition-colors"
                             >
                                 Ya, Hapus Data
                             </button>

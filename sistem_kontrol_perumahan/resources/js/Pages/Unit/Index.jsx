@@ -318,7 +318,7 @@ export default function UnitIndex({ units, masterStandards = [] }) {
 
                                 <button
                                     onClick={openAdd}
-                                    className="cursor-pointer whitespace-nowrap rounded-xl bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-600/90"
+                                    className="cursor-pointer whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
                                 >
                                     + Tambah Unit
                                 </button>
@@ -421,18 +421,20 @@ export default function UnitIndex({ units, masterStandards = [] }) {
                                             <td className="px-4 py-3">
                                                 <div className="flex gap-2">
                                                     <button
+                                                        type="button"
                                                         onClick={() => openEdit(unit)}
                                                         title="Edit"
-                                                        className="cursor-pointer rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-sky-600 hover:text-sky-600"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
                                                     >
-                                                        <Pencil size={13} />
+                                                        <Pencil size={15} />
                                                     </button>
                                                     <button
+                                                        type="button"
                                                         onClick={() => handleDelete(unit)}
                                                         title="Hapus"
-                                                        className="cursor-pointer rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-red-400 hover:text-red-500"
+                                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"
                                                     >
-                                                        <Trash2 size={13} />
+                                                        <Trash2 size={15} />
                                                     </button>
                                                 </div>
                                             </td>
@@ -611,14 +613,14 @@ export default function UnitIndex({ units, masterStandards = [] }) {
                                         <button
                                             type="submit"
                                             disabled={processing}
-                                            className="cursor-pointer flex-1 rounded-xl bg-sky-600 py-3 text-sm font-bold text-white hover:bg-sky-600/90 disabled:opacity-50"
+                                            className="cursor-pointer flex-1 rounded-xl bg-primary py-3 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50 transition-colors"
                                         >
                                             {editingUnit ? 'Simpan Perubahan' : 'Tambah Unit'}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setDrawerOpen(false)}
-                                            className="cursor-pointer rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                                            className="cursor-pointer rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                                         >
                                             Batal
                                         </button>
@@ -646,13 +648,13 @@ export default function UnitIndex({ units, masterStandards = [] }) {
                                 <div className="flex justify-end gap-2">
                                     <button
                                         onClick={() => setDeletingUnit(null)}
-                                        className="cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm"
+                                        className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                                     >
                                         Batal
                                     </button>
                                     <button
                                         onClick={confirmDelete}
-                                        className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-600/90"
+                                        className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 transition-colors"
                                     >
                                         Ya, Hapus
                                     </button>
@@ -682,14 +684,14 @@ export default function UnitIndex({ units, masterStandards = [] }) {
                                     <button
                                         onClick={() => setBulkDeleteOpen(false)}
                                         disabled={bulkDeleting}
-                                        className="cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm disabled:opacity-50"
+                                        className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 transition-colors"
                                     >
                                         Batal
                                     </button>
                                     <button
                                         onClick={confirmBulkDelete}
                                         disabled={bulkDeleting}
-                                        className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-600/90 disabled:opacity-50"
+                                        className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
                                     >
                                         {bulkDeleting ? 'Menghapus...' : `Ya, Hapus ${selectedIds.length} Unit`}
                                     </button>
