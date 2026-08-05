@@ -72,7 +72,7 @@ function getOverallStatus(unitId, monitoring) {
     }, null);
 }
 
-export default function ProgressIndex({ units, monitoring, pagination, filters }) {
+export default function ProgressIndex({ units, masterStandars, monitoring, pagination, filters }) {
     const [selectedUnit, setSelectedUnit] = useState(null);
     const [expandedUnitId, setExpandedUnitId] = useState(null);
     const [historyUnit, setHistoryUnit] = useState(null);
@@ -83,6 +83,7 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
             {
                 per_page: filters.per_page,
                 status: filters.status,
+                standar: filters.standar,
                 page: pagination?.current_page ?? 1,
                 ...overrides,
             },
@@ -152,19 +153,72 @@ export default function ProgressIndex({ units, monitoring, pagination, filters }
                                     Daftar Unit ({units.length}
                                     {pagination ? ` / ${pagination.total}` : ""})
                                 </h2>
-                                <div className="flex gap-1.5">
-                                  <button
-                                        onClick={() =>
-                                            setSelectedStatusFilter(null)
+                                <div className="flex flex-wrap gap-2 items-center">
+                                    <div className="flex gap-1.5">
+                                        <button
+                                            onClick={() =>
+                                                setSelectedStatusFilter(null)
+                                            }
+                                            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                                                filters.status === null
+                                                    ? "bg-slate-900 text-white"
+                                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                            }`}
+                                        >
+                                            Semua Status
+                                        </button>
+                                        <button
+                                            onClick={() =>
+                                                setSelectedStatusFilter('AMAN')
+                                            }
+                                            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                                                filters.status === 'AMAN'
+                                                    ? "bg-emerald-600 text-white"
+                                                    : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                            }`}
+                                        >
+                                            Aman
+                                        </button>
+                                        <button
+                                            onClick={() =>
+                                                setSelectedStatusFilter('WARNING')
+                                            }
+                                            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                                                filters.status === 'WARNING'
+                                                    ? "bg-amber-500 text-white"
+                                                    : "bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                            }`}
+                                        >
+                                            Warning
+                                        </button>
+                                        <button
+                                            onClick={() =>
+                                                setSelectedStatusFilter('BOROS')
+                                            }
+                                            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                                                filters.status === 'BOROS'
+                                                    ? "bg-red-600 text-white"
+                                                    : "bg-red-50 text-red-700 hover:bg-red-100"
+                                            }`}
+                                        >
+                                            Boros
+                                        </button>
+                                    </div>
+                                    <div className="h-4 w-px bg-slate-300 hidden sm:block"></div>
+                                    <select
+                                        value={filters.standar || ""}
+                                        onChange={(e) =>
+                                            goToServer({ standar: e.target.value || null, page: 1 })
                                         }
-                                        className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
-                                            filters.status === null
-                                                ? "bg-slate-900 text-white"
-                                                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                        }`}
+                                        className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none hover:bg-slate-100 focus:border-sky-600"
                                     >
-                                        Semua
-                                    </button>
+                                        <option value="">Semua Standar</option>
+                                        {masterStandars.map((std) => (
+                                            <option key={std.id} value={std.id}>
+                                                {std.nama_standar}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </div>
                             </div>
                            <select
