@@ -1,6 +1,10 @@
 <div align="center">
 
+<<<<<<< HEAD
+# 🏘️ EstateControl
+=======
 # 🏘️ SiteFlow
+>>>>>>> d23036895d5916ed43e939a90cfaa20760944293
 ### Sistem Kontrol Perumahan
 
 Platform manajemen konstruksi perumahan berbasis web — mendigitalisasi seluruh alur kerja yang sebelumnya dikelola manual lewat Excel, mulai dari gudang material, keuangan proyek, hingga monitoring progres pembangunan unit.
@@ -20,7 +24,7 @@ Platform manajemen konstruksi perumahan berbasis web — mendigitalisasi seluruh
 
 Sebelumnya, seluruh pendataan proyek perumahan — mulai dari stok material, keluar-masuk barang gudang, hingga progres pembangunan unit — dikelola manual menggunakan file Excel (`Sistem_Kontrol_Perumahan.xlsx`) dengan belasan sheet saling terhubung lewat rumus manual. Proses ini rawan human error, sulit diaudit, dan tidak bisa diakses banyak pengguna secara bersamaan secara real-time.
 
-**EstateControl** dibangun untuk menggantikan alur kerja tersebut dengan sistem web terpusat yang:
+**SiteFlow** dibangun untuk menggantikan alur kerja tersebut dengan sistem web terpusat yang:
 - Mengotomatisasi seluruh perhitungan yang sebelumnya berupa rumus Excel (stok gudang, rata-rata harga, pemakaian material vs standar, dsb) menjadi logika di level backend.
 - Menyediakan kontrol akses berbasis peran, sehingga tiap aktor hanya bisa melakukan aksi sesuai wewenangnya.
 - Memberi visibilitas real-time atas kondisi proyek — baik dari sisi operasional gudang & progres lapangan, maupun sisi keuangan.
@@ -32,9 +36,9 @@ Sebelumnya, seluruh pendataan proyek perumahan — mulai dari stok material, kel
 | Peran | Deskripsi |
 |---|---|
 | **Super Admin** | Kontrol penuh atas sistem, termasuk manajemen user & role. |
-| **Admin** | Mengelola operasional harian: pendataan master data, transaksi gudang, keuangan, serta mengubah parameter sistem (mis. standar rata-rata pemakaian material per unit, status unit, dll). |
+| **Admin** | Mengelola operasional harian: pendataan master data, transaksi gudang, serta mengubah parameter sistem (mis. standar rata-rata pemakaian material per unit, status unit, dll). |
 | **Owner** | Akses monitoring — melihat rekap progres, laporan keuangan, dan dashboard tanpa hak input transaksi. |
-
+| **AdminKeuangan**| Mengelola kas keuangan harian: pendataan kas masuk, pendataan kas keluar, mengatur alur keuangan disistem 
 ---
 
 ## 🧩 Modul Sistem
@@ -129,7 +133,7 @@ docker compose exec node npm install
 docker compose exec node npm run dev
 ```
 
-Aplikasi dapat diakses melalui `http://localhost` (atau port yang dikonfigurasi pada `docker-compose.yml`).
+Aplikasi dapat diakses melalui `[http://localhost](https://sistem-kontrol-perumahan-production.up.railway.app/login)` (atau port yang dikonfigurasi pada `docker-compose.yml`).
 
 > **Catatan:** Semua perintah Artisan/Composer/NPM wajib dijalankan melalui `docker compose exec ...`, bukan langsung di host.
 

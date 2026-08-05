@@ -198,7 +198,7 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
             {canEdit && (
               <button
                 onClick={openAddTahap}
-                className="cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary/95 transition-colors"
+                className="cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
               >
                 + Tambah Tahap
               </button>
@@ -248,7 +248,7 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                       <button
                         onClick={() => openDetailPanel(row)}
                         title={canEdit ? "Kelola Material" : "Lihat Material"}
-                        className="cursor-pointer mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
+                        className="cursor-pointer mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-emerald-600 hover:bg-emerald-50 transition-colors"
                       >
                         <ListChecks size={16} />
                       </button>
@@ -257,14 +257,14 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                           <button
                             onClick={() => openEditTahap(row)}
                             title="Edit"
-                            className="cursor-pointer mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-sky-600 hover:bg-sky-50 transition-colors"
+                            className="cursor-pointer mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
                           >
                             <Pencil size={16} />
                           </button>
                           <button
                             onClick={() => setDeletingTahap(row)}
                             title={row.canDelete ? "Hapus" : "Tidak bisa dihapus"}
-                            className={`cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg ${row.canDelete ? 'text-red-600 hover:bg-red-50' : 'text-muted-foreground opacity-60' } transition-colors`}
+                            className={`cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 ${row.canDelete ? 'text-red-600 hover:bg-red-50' : 'text-muted-foreground opacity-60' } transition-colors`}
                           >
                             <Trash2 size={16} />
                           </button>
@@ -496,14 +496,14 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                           <button
                             onClick={() => startEditQty(d)}
                             title="Edit qty"
-                            className="cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg text-sky-600 hover:bg-sky-50"
+                            className="cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
                           >
                             <Pencil size={13} />
                           </button>
                           <button
                             onClick={() => setDeletingDetail(d)}
                             title={d.canDelete ? "Hapus" : "Tidak bisa dihapus"}
-                            className={`cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg ${d.canDelete ? 'text-red-600 hover:bg-red-50' : 'text-muted-foreground opacity-60'}`}
+                            className={`cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 transition-colors ${d.canDelete ? 'text-red-600 hover:bg-red-50' : 'text-muted-foreground opacity-60'}`}
                           >
                             <Trash2 size={13} />
                           </button>

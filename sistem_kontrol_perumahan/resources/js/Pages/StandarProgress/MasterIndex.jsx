@@ -103,16 +103,20 @@ export default function MasterIndex({ masters, canEdit }) {
                   </button>
                   {canEdit && (
                     <>
-                      <button onClick={() => openEdit(m)} className="cursor-pointer inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border text-sky-600 hover:bg-sky-50" title="Edit">
-                        <Pencil size={14} />
+                      <button
+                        onClick={() => openEdit(m)}
+                        className="cursor-pointer inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
+                        title="Edit"
+                      >
+                        <Pencil size={15} />
                       </button>
                       <button
                         onClick={() => m.units_count === 0 && setDeletingMaster(m)}
                         disabled={m.units_count > 0}
-                        className={`cursor-pointer inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border transition ${m.units_count > 0 ? "text-muted-foreground opacity-50 cursor-not-allowed" : "text-red-600 hover:bg-red-50"}`}
-                        title={m.units_count > 0 ? "Tidak bisa dihapus � ada unit terhubung" : "Hapus"}
+                        className={`cursor-pointer inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 transition-colors ${m.units_count > 0 ? "text-slate-300 cursor-not-allowed" : "text-red-600 hover:bg-red-50"}`}
+                        title={m.units_count > 0 ? "Tidak bisa dihapus – ada unit terhubung" : "Hapus"}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={15} />
                       </button>
                     </>
                   )}
@@ -142,10 +146,10 @@ export default function MasterIndex({ masters, canEdit }) {
                 {form.errors.deskripsi && <span className="mt-1 block text-xs text-red-600">{form.errors.deskripsi}</span>}
               </label>
               <div className="flex gap-2 pt-1">
-                <button type="submit" disabled={form.processing || !form.data.nama_standar} className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white disabled:opacity-60">
+                <button type="submit" disabled={form.processing || !form.data.nama_standar} className="flex-1 rounded-xl bg-primary py-3 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60 transition-colors">
                   {form.processing ? "Menyimpan..." : "Simpan"}
                 </button>
-                <button type="button" onClick={closeForm} className="rounded-xl border border-border px-4 py-3 text-sm">Batal</button>
+                <button type="button" onClick={closeForm} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">Batal</button>
               </div>
             </form>
           </div>

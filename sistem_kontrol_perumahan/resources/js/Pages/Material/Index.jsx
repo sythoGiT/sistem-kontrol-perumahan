@@ -240,7 +240,7 @@ export default function MaterialIndex({ materials, kategoriOptions, satuanOption
               </select>
               <button
                 onClick={openAdd}
-                className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white"
+                className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
               >
                 + Tambah Material
               </button>
@@ -304,14 +304,14 @@ export default function MaterialIndex({ materials, kategoriOptions, satuanOption
                       <button
                           onClick={() => openEdit(m)}
                           title="Edit"
-                          className="mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-sky-600 hover:bg-sky-50 transition-colors"
+                          className="mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
                       >
                           <Pencil size={16} />
                       </button>
                       <button
                           onClick={() => handleDelete(m)}
                           title="Hapus"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"
                       >
                           <Trash2 size={16} />
                       </button>
@@ -486,14 +486,14 @@ export default function MaterialIndex({ materials, kategoriOptions, satuanOption
                 <button
                   type="submit"
                   disabled={form.processing}
-                  className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white disabled:opacity-60"
+                  className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-60 transition-colors"
                 >
                   {form.processing ? "Menyimpan..." : "Simpan"}
                 </button>
                 <button
                   type="button"
                   onClick={closeDrawer}
-                  className="rounded-xl border border-border px-4 py-3 text-sm"
+                  className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                 >
                   Batal
                 </button>
@@ -526,13 +526,13 @@ export default function MaterialIndex({ materials, kategoriOptions, satuanOption
             <div className="flex justify-end gap-2">
                 <button
                     onClick={() => setDeletingMaterial(null)}
-                    className="rounded-lg border border-slate-200 px-4 py-2 text-sm"
+                    className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                 >
                     Batal
                 </button>
                 <button
                     onClick={confirmDelete}
-                    className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                    className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 transition-colors"
                 >
                     Ya, Hapus
                 </button>
