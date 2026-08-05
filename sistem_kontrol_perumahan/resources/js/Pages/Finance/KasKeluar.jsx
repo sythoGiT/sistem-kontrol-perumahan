@@ -7,7 +7,7 @@ function formatRupiah(value) {
     return "Rp " + new Intl.NumberFormat("id-ID").format(value ?? 0);
 }
 
-export default function KasKeluar({ kasKeluar = [], akunOptions = [] }) {
+export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOptions = [] }) {
     const [showForm, setShowForm] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
     const [deletingItem, setDeletingItem] = useState(null);
@@ -298,15 +298,20 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [] }) {
                                         (Opsional)
                                     </span>
                                 </label>
-                                <input
-                                    type="text"
-                                    placeholder="A1 / Infrastruktur"
+                                <select
                                     className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.unit}
                                     onChange={(e) =>
                                         setData("unit", e.target.value)
                                     }
-                                />
+                                >
+                                    <option value="">Pilih unit</option>
+                                    {unitOptions.map((unit) => (
+                                        <option key={unit.id} value={unit.nama_unit}>
+                                            {unit.nama_unit}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
                             <div>
