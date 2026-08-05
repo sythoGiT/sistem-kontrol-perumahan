@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
@@ -57,12 +56,16 @@ class RegisteredUserController extends Controller
             'username' => $username,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'is_active' => false, // tetap butuh aktivasi Super Admin
         ]);
+
+        $user->assignRole('Pengguna');      
 
         event(new Registered($user));
 
-        Auth::login($user);
-
-        return redirect(route('dashboard', absolute: false));
+        return redirect()->route('login')->with(
+        'info',
+        'Registrasi berhasil! Akun Anda akan diaktifkan oleh administrator sebelum bisa digunakan.'
+        );
     }
 }
