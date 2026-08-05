@@ -33,6 +33,7 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
   const [materialDropdownOpen, setMaterialDropdownOpen] = useState(false);
   const [editingDetailId, setEditingDetailId] = useState(null);
   const [editingQty, setEditingQty] = useState(0);
+  const [isAddingMaterial, setIsAddingMaterial] = useState(false);
 
   // Selalu diturunkan dari sortedRows (bukan snapshot) -> otomatis ikut
   // ter-refresh begitu Inertia reload props setelah add/edit/delete detail.
@@ -59,8 +60,9 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
   }
 
   function openEditTahap(row) {
-    setDetailPanelTahapId(null);
     setEditTahap(row);
+    setDetailPanelTahapId(row.id);
+    setIsAddingMaterial(false);
     tahapForm.clearErrors();
     tahapForm.setData({
       tahap_pekerjaan: row.tahap_pekerjaan,
@@ -72,6 +74,8 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
   function closeTahapDrawer() {
     setTahapDrawerOpen(false);
     setEditTahap(null);
+    setDetailPanelTahapId(null);
+    setIsAddingMaterial(false);
     tahapForm.clearErrors();
   }
 
@@ -109,6 +113,7 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
     setMaterialQuery("");
     setMaterialDropdownOpen(false);
     setEditingDetailId(null);
+    setIsAddingMaterial(false);
     detailForm.reset();
     detailForm.clearErrors();
   }
@@ -149,6 +154,7 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
         detailForm.reset();
         setMaterialQuery("");
         setMaterialDropdownOpen(false);
+        setIsAddingMaterial(false);
       },
     });
   }
@@ -245,18 +251,20 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => openDetailPanel(row)}
-                        title={canEdit ? "Kelola Material" : "Lihat Material"}
-                        className="cursor-pointer mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-emerald-600 hover:bg-emerald-50 transition-colors"
-                      >
-                        <ListChecks size={16} />
-                      </button>
+                      {!canEdit && (
+                        <button
+                          onClick={() => openDetailPanel(row)}
+                          title="Lihat Material"
+                          className="cursor-pointer mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-emerald-600 hover:bg-emerald-50 transition-colors"
+                        >
+                          <ListChecks size={16} />
+                        </button>
+                      )}
                       {canEdit && (
                         <>
                           <button
                             onClick={() => openEditTahap(row)}
-                            title="Edit"
+                            title="Edit Tahap & Material"
                             className="cursor-pointer mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
                           >
                             <Pencil size={16} />
@@ -297,12 +305,12 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
           onClick={closeTahapDrawer}
         >
           <div
-            className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+            className={`w-full ${editTahap ? "max-w-2xl" : "max-w-md"} rounded-xl bg-white p-6 shadow-xl max-h-[90vh] flex flex-col`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-5 flex items-center justify-between">
+            <div className="mb-5 flex items-center justify-between shrink-0">
               <h2 className="text-lg font-semibold text-slate-900">
-                {editTahap ? "Edit Tahap" : "Tambah Tahap Baru"}
+                {editTahap ? "Edit Tahap & Kelola Material" : "Tambah Tahap Baru"}
               </h2>
               <button
                 onClick={closeTahapDrawer}
@@ -312,121 +320,340 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
               </button>
             </div>
 
-            <form onSubmit={handleSaveTahap} className="space-y-4">
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tahap Pekerjaan
-                </span>
-
-                {editTahap ? (
-                  <input
-                    type="text"
-                    value={tahapForm.data.tahap_pekerjaan}
-                    onChange={(e) => tahapForm.setData("tahap_pekerjaan", e.target.value)}
-                    placeholder="Nama tahap pekerjaan..."
-                    className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-                    autoComplete="off"
-                  />
-                ) : (
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={tahapForm.data.tahap_pekerjaan}
-                    onChange={(e) => {
-                      tahapForm.setData("tahap_pekerjaan", e.target.value);
-                      if (deletedStages.length > 0) setDeletedDropdownOpen(true);
-                    }}
-                    onClick={() => { if (deletedStages.length > 0) setDeletedDropdownOpen(true); }}
-                    onBlur={() => setTimeout(() => setDeletedDropdownOpen(false), 200)}
-                    placeholder="Cari atau pilih nama tahap..."
-                    className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-                    autoComplete="off"
-                  />
-
-                  {deletedDropdownOpen && deletedStages.length > 0 && (
-                    <div className="absolute z-10 mt-1 max-h-40 w-full overflow-y-auto rounded-xl border border-border bg-white shadow-lg">
-                      <div className="bg-secondary/40 px-3 py-1 text-[10px] font-bold text-muted-foreground uppercase">
-                        Pulihkan Tahap yang Dihapus
+            <div className="overflow-y-auto flex-1 pr-2 space-y-8">
+            {editTahap ? (
+              /* ── Mode Edit: layout compact inline ── */
+              <div>
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="flex-1 min-w-[180px]">
+                    <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Tahap Pekerjaan
+                    </span>
+                    <input
+                      type="text"
+                      value={tahapForm.data.tahap_pekerjaan}
+                      onChange={(e) => tahapForm.setData("tahap_pekerjaan", e.target.value)}
+                      placeholder="Nama tahap pekerjaan..."
+                      className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                      autoComplete="off"
+                    />
+                  </label>
+                  <label className="w-32">
+                    <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Batas Atas (%)
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={tahapForm.data.batas_atas}
+                      onChange={(e) => tahapForm.setData("batas_atas", e.target.value)}
+                      placeholder="25"
+                      className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                    />
+                  </label>
+                </div>
+                {(tahapForm.errors.tahap_pekerjaan || tahapForm.errors.batas_atas) && (
+                  <div className="mt-2 flex gap-4 text-xs text-red-600">
+                    {tahapForm.errors.tahap_pekerjaan && <span>{tahapForm.errors.tahap_pekerjaan}</span>}
+                    {tahapForm.errors.batas_atas && <span>{tahapForm.errors.batas_atas}</span>}
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* ── Mode Tambah: layout vertikal (original) ── */
+              <form onSubmit={handleSaveTahap} className="space-y-4">
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Tahap Pekerjaan
+                  </span>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={tahapForm.data.tahap_pekerjaan}
+                      onChange={(e) => {
+                        tahapForm.setData("tahap_pekerjaan", e.target.value);
+                        if (deletedStages.length > 0) setDeletedDropdownOpen(true);
+                      }}
+                      onClick={() => { if (deletedStages.length > 0) setDeletedDropdownOpen(true); }}
+                      onBlur={() => setTimeout(() => setDeletedDropdownOpen(false), 200)}
+                      placeholder="Cari atau pilih nama tahap..."
+                      className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                      autoComplete="off"
+                    />
+                    {deletedDropdownOpen && deletedStages.length > 0 && (
+                      <div className="absolute z-10 mt-1 max-h-40 w-full overflow-y-auto rounded-xl border border-border bg-white shadow-lg">
+                        <div className="bg-secondary/40 px-3 py-1 text-[10px] font-bold text-muted-foreground uppercase">
+                          Pulihkan Tahap yang Dihapus
+                        </div>
+                        {deletedStages
+                          .filter((s) =>
+                            s.tahap_pekerjaan
+                              .toLowerCase()
+                              .includes(tahapForm.data.tahap_pekerjaan.toLowerCase())
+                          )
+                          .map((s) => (
+                            <button
+                              type="button"
+                              key={s.id}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                tahapForm.setData({
+                                  tahap_pekerjaan: s.tahap_pekerjaan,
+                                  batas_atas: s.batas_atas,
+                                });
+                                setDeletedDropdownOpen(false);
+                              }}
+                              className="block w-full px-3 py-2 text-left text-xs hover:bg-primary/5 hover:text-primary transition-colors border-b border-border last:border-b-0"
+                            >
+                              <span className="font-semibold text-slate-800">{s.tahap_pekerjaan}</span>{" "}
+                              <span className="text-muted-foreground">(Semula: {s.batas_atas}%)</span>
+                            </button>
+                          ))}
                       </div>
-                      {deletedStages
-                        .filter((s) =>
-                          s.tahap_pekerjaan
-                            .toLowerCase()
-                            .includes(tahapForm.data.tahap_pekerjaan.toLowerCase())
-                        )
-                        .map((s) => (
-                          <button
-                            type="button"
-                            key={s.id}
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => {
-                              tahapForm.setData({
-                                tahap_pekerjaan: s.tahap_pekerjaan,
-                                batas_atas: s.batas_atas,
-                              });
-                              setDeletedDropdownOpen(false);
-                            }}
-                            className="block w-full px-3 py-2 text-left text-xs hover:bg-primary/5 hover:text-primary transition-colors border-b border-border last:border-b-0"
-                          >
-                            <span className="font-semibold text-slate-800">{s.tahap_pekerjaan}</span>{" "}
-                            <span className="text-muted-foreground">(Semula: {s.batas_atas}%)</span>
-                          </button>
-                        ))}
-                    </div>
+                    )}
+                  </div>
+                  {tahapForm.errors.tahap_pekerjaan && (
+                    <span className="mt-1 block text-xs text-red-600">{tahapForm.errors.tahap_pekerjaan}</span>
+                  )}
+                </label>
+
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Batas Atas Progres (%)
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={tahapForm.data.batas_atas}
+                    onChange={(e) => tahapForm.setData("batas_atas", e.target.value)}
+                    placeholder="Contoh: 25 (artinya tahap ini selesai di 25%)"
+                    className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+                  />
+                  {tahapForm.errors.batas_atas && (
+                    <span className="mt-1 block text-xs text-red-600">{tahapForm.errors.batas_atas}</span>
+                  )}
+                </label>
+
+                <p className="text-xs text-muted-foreground">
+                  Nama tahap dan batas atas bisa ditentukan sendiri sesuai kebutuhan standar ini.
+                </p>
+
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={tahapForm.processing || !tahapForm.data.tahap_pekerjaan}
+                    className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white disabled:opacity-60"
+                  >
+                    {tahapForm.processing ? "Menyimpan..." : "Simpan"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeTahapDrawer}
+                    className="rounded-xl border border-border px-4 py-3 text-sm"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Bagian Kelola Material (Hanya muncul jika Mode Edit) */}
+            {editTahap && detailPanelTahap && (
+              <div className="border-t border-border pt-6 flex flex-col gap-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-semibold text-slate-900">Standar Material</h3>
+                  {!isAddingMaterial && (
+                    <button
+                      type="button"
+                      onClick={() => setIsAddingMaterial(true)}
+                      className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/20 transition-colors"
+                    >
+                      <Plus size={14} /> Tambah
+                    </button>
                   )}
                 </div>
+
+                {isAddingMaterial && (
+                  <form onSubmit={handleAddDetail} className="rounded-xl border border-border bg-slate-50 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Tambah Material Baru
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsAddingMaterial(false);
+                          detailForm.reset();
+                          setMaterialQuery("");
+                        }}
+                        className="cursor-pointer text-muted-foreground hover:text-slate-900"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-start gap-3">
+                      <div className="flex-1 min-w-[200px] relative">
+                        <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2.5 text-xs focus-within:border-primary">
+                          <Search size={14} className="shrink-0 text-muted-foreground" />
+                          <input
+                            value={materialQuery}
+                            onChange={(e) => {
+                              setMaterialQuery(e.target.value);
+                              detailForm.setData("material_id", "");
+                              setMaterialDropdownOpen(true);
+                            }}
+                            onFocus={() => setMaterialDropdownOpen(true)}
+                            onBlur={() => setTimeout(() => setMaterialDropdownOpen(false), 150)}
+                            placeholder="Cari & pilih material..."
+                            className="w-full bg-transparent outline-none placeholder:text-muted-foreground text-sm"
+                            autoComplete="off"
+                          />
+                        </div>
+
+                        {materialDropdownOpen && (
+                          <div className="absolute top-full left-0 mt-1 max-h-40 w-full overflow-y-auto rounded-xl border border-border bg-white shadow-lg z-20">
+                            {availableMaterials.length === 0 && (
+                              <p className="px-3 py-3 text-center text-xs text-muted-foreground">
+                                Material tidak ditemukan.
+                              </p>
+                            )}
+                            {availableMaterials.map((m) => (
+                              <button
+                                type="button"
+                                key={m.id}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => selectMaterial(m)}
+                                className="block w-full px-3 py-2 text-left text-xs hover:bg-secondary border-b border-border last:border-b-0"
+                              >
+                                <span className="font-mono font-semibold text-primary">{m.kode_material}</span>{" "}
+                                · {m.nama_material}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {detailForm.errors.material_id && (
+                          <span className="mt-1 block text-xs text-red-600">{detailForm.errors.material_id}</span>
+                        )}
+                      </div>
+
+                      <div className="w-32">
+                        <input
+                          type="number"
+                          min={0}
+                          value={detailForm.data.qty_standar}
+                          onChange={(e) => detailForm.setData("qty_standar", e.target.value)}
+                          placeholder="Qty"
+                          className="w-full rounded-xl border border-border bg-white px-3 py-2.5 text-sm font-mono outline-none focus:border-primary"
+                        />
+                        {detailForm.errors.qty_standar && (
+                          <span className="mt-1 block text-xs text-red-600">{detailForm.errors.qty_standar}</span>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={detailForm.processing || !detailForm.data.material_id}
+                        className="cursor-pointer rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50 hover:bg-primary/90 transition-colors"
+                      >
+                        Simpan
+                      </button>
+                    </div>
+                  </form>
                 )}
 
-                {tahapForm.errors.tahap_pekerjaan && (
-                  <span className="mt-1 block text-xs text-red-600">{tahapForm.errors.tahap_pekerjaan}</span>
-                )}
-              </label>
+                <div className="space-y-2">
+                  {detailPanelTahap.details.length === 0 && !isAddingMaterial && (
+                    <p className="rounded-xl border border-dashed border-border px-3 py-8 text-center text-xs text-muted-foreground">
+                      Belum ada standar material di tahap ini.
+                    </p>
+                  )}
+                  {detailPanelTahap.details.map((d) => (
+                    <div key={d.id} className="flex items-center gap-2 rounded-xl border border-border px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold">{d.nama_material}</p>
+                        <p className="font-mono text-[11px] text-muted-foreground">{d.kode_material}</p>
+                      </div>
 
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Batas Atas Progres (%)
-                </span>
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={tahapForm.data.batas_atas}
-                  onChange={(e) => tahapForm.setData("batas_atas", e.target.value)}
-                  placeholder="Contoh: 25 (artinya tahap ini selesai di 25%)"
-                  className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-                />
-                {tahapForm.errors.batas_atas && (
-                  <span className="mt-1 block text-xs text-red-600">{tahapForm.errors.batas_atas}</span>
-                )}
-              </label>
+                      {editingDetailId === d.id ? (
+                        <>
+                          <input
+                            type="number"
+                            min={0}
+                            autoFocus
+                            value={editingQty}
+                            onChange={(e) => setEditingQty(Number(e.target.value))}
+                            className="w-20 rounded-lg border border-border px-2 py-1 text-xs font-mono outline-none focus:border-primary"
+                          />
+                          <span className="w-8 text-[11px] text-muted-foreground">{d.satuan}</span>
+                          <button
+                            onClick={() => saveEditQty(d)}
+                            className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-600 hover:bg-emerald-50"
+                          >
+                            Simpan
+                          </button>
+                          <button
+                            onClick={() => setEditingDetailId(null)}
+                            className="cursor-pointer rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-secondary"
+                          >
+                            Batal
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-mono text-xs font-bold">{d.qty_standar}</span>
+                          <span className="w-8 text-[11px] text-muted-foreground">{d.satuan}</span>
+                          <button
+                            onClick={() => startEditQty(d)}
+                            title="Edit qty"
+                            className="cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            onClick={() => setDeletingDetail(d)}
+                            title={d.canDelete ? "Hapus" : "Tidak bisa dihapus"}
+                            className={`cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 transition-colors ${d.canDelete ? 'text-red-600 hover:bg-red-50' : 'text-muted-foreground opacity-60'}`}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            </div>
 
-              <p className="text-xs text-muted-foreground">
-                Nama tahap dan batas atas bisa ditentukan sendiri sesuai kebutuhan standar ini.
-              </p>
-
-              <div className="mt-2 flex gap-2">
-                <button
-                  type="submit"
-                  disabled={tahapForm.processing || (!editTahap && !tahapForm.data.tahap_pekerjaan)}
-                  className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white disabled:opacity-60"
-                >
-                  {tahapForm.processing ? "Menyimpan..." : "Simpan"}
-                </button>
+            {/* ── Bottom bar: Simpan (Edit mode) ── */}
+            {editTahap && (
+              <div className="shrink-0 border-t border-border pt-4 mt-4 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={closeTahapDrawer}
-                  className="rounded-xl border border-border px-4 py-3 text-sm"
+                  className="cursor-pointer rounded-xl border border-border px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
                 >
-                  Batal
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => handleSaveTahap(e)}
+                  disabled={tahapForm.processing}
+                  className="cursor-pointer rounded-xl bg-primary px-6 py-2.5 text-sm font-bold text-white disabled:opacity-60 hover:bg-primary/90 transition-colors"
+                >
+                  {tahapForm.processing ? "Menyimpan..." : "Simpan"}
                 </button>
               </div>
-            </form>
+            )}
           </div>
         </div>
       )}
 
-      {/* ── Modal: Kelola Material per Tahap ────────────────────────── */}
-      {detailPanelTahap && (
+      {/* ── Modal: Lihat Material per Tahap (Read-Only) ────────────────────────── */}
+      {detailPanelTahap && !tahapDrawerOpen && !canEdit && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
           onClick={closeDetailPanel}
@@ -437,7 +664,7 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
           >
             <div className="mb-1 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">
-                {canEdit ? "Kelola Material" : "Lihat Material"} — {detailPanelTahap.tahap_pekerjaan}
+                Lihat Material — {detailPanelTahap.tahap_pekerjaan}
               </h2>
               <button
                 onClick={closeDetailPanel}
@@ -462,131 +689,11 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                     <p className="truncate text-xs font-semibold">{d.nama_material}</p>
                     <p className="font-mono text-[11px] text-muted-foreground">{d.kode_material}</p>
                   </div>
-
-                  {editingDetailId === d.id ? (
-                    <>
-                      <input
-                        type="number"
-                        min={0}
-                        autoFocus
-                        value={editingQty}
-                        onChange={(e) => setEditingQty(Number(e.target.value))}
-                        className="w-20 rounded-lg border border-border px-2 py-1 text-xs font-mono outline-none focus:border-primary"
-                      />
-                      <span className="w-8 text-[11px] text-muted-foreground">{d.satuan}</span>
-                      <button
-                        onClick={() => saveEditQty(d)}
-                        className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-600 hover:bg-emerald-50"
-                      >
-                        Simpan
-                      </button>
-                      <button
-                        onClick={() => setEditingDetailId(null)}
-                        className="cursor-pointer rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-secondary"
-                      >
-                        Batal
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-mono text-xs font-bold">{d.qty_standar}</span>
-                      <span className="w-8 text-[11px] text-muted-foreground">{d.satuan}</span>
-                      {canEdit && (
-                        <>
-                          <button
-                            onClick={() => startEditQty(d)}
-                            title="Edit qty"
-                            className="cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
-                          >
-                            <Pencil size={13} />
-                          </button>
-                          <button
-                            onClick={() => setDeletingDetail(d)}
-                            title={d.canDelete ? "Hapus" : "Tidak bisa dihapus"}
-                            className={`cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 transition-colors ${d.canDelete ? 'text-red-600 hover:bg-red-50' : 'text-muted-foreground opacity-60'}`}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </>
-                      )}
-                    </>
-                  )}
+                  <span className="font-mono text-xs font-bold">{d.qty_standar}</span>
+                  <span className="w-8 text-[11px] text-muted-foreground">{d.satuan}</span>
                 </div>
               ))}
             </div>
-
-            {canEdit && (
-              <form onSubmit={handleAddDetail} className="mt-5 space-y-2 border-t border-border pt-4">
-                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tambah Material
-                </span>
-
-            <div>
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-xs focus-within:border-primary">
-                <Search size={14} className="shrink-0 text-muted-foreground" />
-                <input
-                value={materialQuery}
-                onChange={(e) => {
-                    setMaterialQuery(e.target.value);
-                    detailForm.setData("material_id", "");
-                    setMaterialDropdownOpen(true);
-                }}
-                onFocus={() => setMaterialDropdownOpen(true)}
-                onBlur={() => setTimeout(() => setMaterialDropdownOpen(false), 150)}
-                placeholder="Cari & pilih material..."
-                className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
-                autoComplete="off"
-                />
-            </div>
-
-            {materialDropdownOpen && (
-                <div className="mt-1 max-h-40 w-full overflow-y-auto rounded-xl border border-border bg-white shadow-sm">
-                {availableMaterials.length === 0 && (
-                    <p className="px-3 py-3 text-center text-xs text-muted-foreground">
-                    Material tidak ditemukan.
-                    </p>
-                )}
-                {availableMaterials.map((m) => (
-                    <button
-                    type="button"
-                    key={m.id}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => selectMaterial(m)}
-                    className="block w-full px-3 py-2 text-left text-xs hover:bg-secondary"
-                    >
-                    <span className="font-mono font-semibold text-primary">{m.kode_material}</span>{" "}
-                    · {m.nama_material}
-                    </button>
-                ))}
-                </div>
-            )}
-            </div>
-
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    value={detailForm.data.qty_standar}
-                    onChange={(e) => detailForm.setData("qty_standar", e.target.value)}
-                    placeholder="Qty standar"
-                    className="flex-1 rounded-xl border border-border bg-input-background px-3 py-2.5 text-sm font-mono outline-none focus:border-primary"
-                  />
-                  <button
-                    type="submit"
-                    disabled={detailForm.processing || !detailForm.data.material_id}
-                    className="rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"
-                  >
-                    <Plus size={14} className="inline" /> Tambah
-                  </button>
-                </div>
-                {detailForm.errors.material_id && (
-                  <span className="block text-xs text-red-600">{detailForm.errors.material_id}</span>
-                )}
-                {detailForm.errors.qty_standar && (
-                  <span className="block text-xs text-red-600">{detailForm.errors.qty_standar}</span>
-                )}
-              </form>
-            )}
           </div>
         </div>
       )}
