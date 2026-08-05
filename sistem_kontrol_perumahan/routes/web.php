@@ -176,5 +176,10 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
     Route::middleware(['auth', 'check.menu'])->group(function () {
         Route::get('/stok-gudang', [LogGudangController::class, 'stokIndex'])->name('stok.index');
     });
+    Route::middleware(['auth', 'role:Super Admin|Admin|Admin Keuangan', 'check.menu'])
+    ->prefix('finance')->name('finance.')->group(function () {
+        Route::get('kartu-material-unit', [KartuMaterialUnitController::class, 'index'])
+            ->name('kartu-material-unit');
+    });
 
 require __DIR__.'/auth.php';
