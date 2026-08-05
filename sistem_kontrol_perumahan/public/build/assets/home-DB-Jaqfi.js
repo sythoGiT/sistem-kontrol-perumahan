@@ -1,0 +1,1 @@
+import{t as e}from"./app-Cfn5OB3-.js";e();

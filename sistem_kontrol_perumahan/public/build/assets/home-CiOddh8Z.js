@@ -1,1 +1,0 @@
-import{t as e}from"./app-C3_NZaj6.js";e();
