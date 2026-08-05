@@ -533,7 +533,7 @@ function AkunModal({
                         <button
                             type="submit"
                             disabled={processing}
-                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-60"
+                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60 transition-colors"
                         >
                             Simpan
                         </button>
@@ -707,7 +707,7 @@ export default function Index({
                     <button
                         type="button"
                         onClick={openAdd}
-                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white"
+                        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 transition-colors"
                     >
                         <Plus size={16} />
                         Tambah Akun
@@ -792,21 +792,23 @@ export default function Index({
                                         <td className="px-6 py-4">
                                             <div className="flex items-center justify-end gap-3">
                                                 {!akun.is_deleted ? (
-                                                    <div className="flex gap-2 text-muted-foreground">
-                                                        <Pencil
-                                                            size={16}
-                                                            className="cursor-pointer hover:text-primary"
-                                                            onClick={() =>
-                                                                openEdit(akun)
-                                                            }
-                                                        />
-                                                        <Trash2
-                                                            size={16}
-                                                            className="cursor-pointer hover:text-red-500"
-                                                            onClick={() =>
-                                                                openDelete(akun)
-                                                            }
-                                                        />
+                                                    <div className="flex gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openEdit(akun)}
+                                                            title="Edit"
+                                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
+                                                        >
+                                                            <Pencil size={15} />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openDelete(akun)}
+                                                            title="Hapus"
+                                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"
+                                                        >
+                                                            <Trash2 size={15} />
+                                                        </button>
                                                     </div>
                                                 ) : (
                                                     isSuperAdmin && (

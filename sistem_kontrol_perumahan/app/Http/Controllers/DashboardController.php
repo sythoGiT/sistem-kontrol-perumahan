@@ -23,7 +23,7 @@ class DashboardController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $canOperasional = $user->hasAnyRole(['Super Admin', 'Admin', 'Owner']);
+        $canOperasional = $user->hasAnyRole(['Super Admin', 'Admin', 'Owner', 'Pengguna']);
         $canKeuangan    = $user->hasAnyRole(['Super Admin', 'Admin Keuangan', 'Owner']);
 
         $data = [
