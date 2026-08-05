@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProgressUnitRequest;
 use App\Models\ProgressUnit;
 use App\Models\Unit;
+use App\Models\MasterStandarProgress;
 use App\Traits\LogsActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,10 +21,11 @@ class ProgressController extends Controller
     {
     }
 
-   public function index(Request $request)
+    public function index(Request $request)
     {
         $perPage = $request->input('per_page', 10);
         $status  = $request->input('status');
+        $standar = $request->input('standar');
 
         $query = Unit::with([
             'masterStandar',
@@ -33,6 +35,10 @@ class ProgressController extends Controller
 
         if ($status) {
             $query->whereHas('latestProgress', fn ($q) => $q->where('status_material', $status));
+        }
+
+        if ($standar) {
+            $query->where('master_standar_id', $standar);
         }
 
         $pagination = null;
@@ -65,11 +71,13 @@ class ProgressController extends Controller
 
         return Inertia::render('Progress/Index', [
             'units'      => $units->values(),
+            'masterStandars' => MasterStandarProgress::all(),
             'monitoring' => $monitoring,
             'pagination' => $pagination,
             'filters'    => [
                 'per_page' => $perPage,
                 'status'   => $status,
+                'standar'  => $standar,
             ],
         ]);
     }

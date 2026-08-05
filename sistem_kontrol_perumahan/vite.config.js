@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
+import { visualizer } from 'rollup-plugin-visualizer';
 
 export default defineConfig({
     plugins: [
@@ -16,6 +17,7 @@ export default defineConfig({
         }),
         react(),
         tailwindcss(),
+        visualizer({ open: true, filename: 'stats.html' }),
     ],
     resolve: {
         alias: {

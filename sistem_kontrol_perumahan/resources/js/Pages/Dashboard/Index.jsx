@@ -1,14 +1,28 @@
-import React, { useMemo, useState } from "react";
+import React, { lazy, Suspense, useMemo, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import {
-    Building2, Check, ClipboardList, TrendingUp, Search, ChevronDown,
-    CheckCircle, AlertTriangle,
-        } from "lucide-react";
-import {
-    LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid,
-    Tooltip, ResponsiveContainer, Legend,
-        } from "recharts";  
+    Building2, Check, ClipboardList, TrendingUp, Search,
+    AlertTriangle,
+} from "lucide-react";
+
+// Lazy-loaded chart chunks – recharts tidak ikut di bundle awal halaman
+const OperasionalCharts = lazy(() => import("./OperasionalCharts"));
+const KeuanganCharts    = lazy(() => import("./KeuanganCharts"));
+
+// Fallback skeleton yang ditampilkan saat chart sedang di-fetch
+function ChartSkeleton() {
+    return (
+        <div className="grid gap-5 xl:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+                <div
+                    key={i}
+                    className="h-72 animate-pulse rounded-2xl border border-border bg-slate-100"
+                />
+            ))}
+        </div>
+    );
+}
 
 function StatusBadge({ value }) {
     const status = String(value).toLowerCase();
@@ -348,74 +362,13 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                 </div>
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-3">
-                <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                    <h3 className="font-bold">Distribusi Status Unit</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">Sebaran status pemakaian material unit terfilter.</p>
-                    <div className="mt-4 h-56 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie data={statusDistribution} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
-                                    {statusDistribution.map((entry) => (
-                                        <Cell key={entry.name} fill={STATUS_COLORS[entry.name]} />
-                                    ))}
-                                </Pie>
-                                <Tooltip />
-                                <Legend wrapperStyle={{ fontSize: 12 }} />
-                            </PieChart>
-                        </ResponsiveContainer>
-                        {statusDistribution.length === 0 && (
-                            <p className="text-center text-xs text-muted-foreground">Tidak ada unit yang cocok.</p>
-                        )}
-                    </div>
-                </div>
-
-                <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                    <h3 className="font-bold">Progress Tiap Unit</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">Persentase progress pembangunan per unit.</p>
-                    <div className="mt-4 h-56 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={filteredRows} margin={{ left: -20, bottom: 10 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                <XAxis dataKey="nama_unit" tick={{ fontSize: 10 }} interval={0} angle={-30} textAnchor="end" height={40} />
-                                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
-                                <Tooltip formatter={(v) => `${v}%`} />
-                                <Bar dataKey="progress" radius={[6, 6, 0, 0]}>
-                                    {filteredRows.map((row) => (
-                                        <Cell key={row.id} fill={STATUS_COLORS[row.statusMaterial] ?? "#10b981"} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
-                        {filteredRows.length === 0 && (
-                            <p className="text-center text-xs text-muted-foreground">Tidak ada unit yang cocok.</p>
-                        )}
-                    </div>
-                </div>
-
-                <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                    <h3 className="font-bold">Level Stok Gudang</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">Sisa stok material teratas (mengikuti pencarian).</p>
-                    <div className="mt-4 h-56 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={filteredStok.slice(0, 8)} layout="vertical" margin={{ left: 10 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                                <XAxis type="number" tick={{ fontSize: 11 }} />
-                                <YAxis type="category" dataKey="nama" tick={{ fontSize: 10 }} width={80} />
-                                <Tooltip />
-                                <Bar dataKey="sisaStok" radius={[0, 6, 6, 0]}>
-                                    {filteredStok.slice(0, 8).map((s) => (
-                                        <Cell key={s.nama} fill={s.persen > 50 ? "#10b981" : s.persen > 25 ? "#f59e0b" : "#ef4444"} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
-                        {filteredStok.length === 0 && (
-                            <p className="text-center text-xs text-muted-foreground">Belum ada data stok gudang.</p>
-                        )}
-                    </div>
-                </div>
-            </div>
+            <Suspense fallback={<ChartSkeleton />}>
+                <OperasionalCharts
+                    statusDistribution={statusDistribution}
+                    filteredRows={filteredRows}
+                    filteredStok={filteredStok}
+                />
+            </Suspense>
         </div>
     );
 }
@@ -455,45 +408,13 @@ function KeuanganContent({ kpiKeuangan, cashflowWeekly = [], topPengeluaran = []
             </div>
 
             <div className="grid gap-5 xl:grid-cols-[1.8fr_minmax(320px,1fr)]">
-                <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-                    <div className="flex flex-col gap-4 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h2 className="font-bold">Tren Cashflow Mingguan</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">Grafik perbandingan kas masuk dan kas keluar setiap minggu.</p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1">
-                                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Masuk
-                            </span>
-                            <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1">
-                                <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Keluar
-                            </span>
-                        </div>
-                    </div>
-
-                                    <div className="px-5 py-5">
-                    <div className="h-72 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={cashflowWeekly}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                <XAxis dataKey="weekLabel" tick={{ fontSize: 12 }} />
-                                <YAxis
-                                    tick={{ fontSize: 11 }}
-                                    tickFormatter={(v) => `${(v / 1000000).toFixed(0)}jt`}
-                                />
-                                <Tooltip formatter={(value) => formatRupiah(value)} />
-                                <Legend />
-                                <Line type="monotone" dataKey="masuk" name="Masuk" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} />
-                                <Line type="monotone" dataKey="keluar" name="Keluar" stroke="#ef4444" strokeWidth={2.5} dot={{ r: 3 }} />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-
-                    {(cashflowWeekly || []).length === 0 && (
-                        <p className="mt-4 text-center text-sm text-muted-foreground">Tidak ada data minggu ini.</p>
-                    )}
-                </div>
-                </div>
+                <Suspense
+                    fallback={
+                        <div className="h-80 animate-pulse rounded-2xl border border-border bg-slate-100" />
+                    }
+                >
+                    <KeuanganCharts cashflowWeekly={cashflowWeekly} />
+                </Suspense>
 
                 <div className="space-y-5">
                     <div className="overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm">

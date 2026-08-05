@@ -240,8 +240,8 @@ export default function Sidebar({
             title: "Dashboard",
             route: "dashboard",
             icon: Home,
-            roles: ["Super Admin", "Admin", "Owner", "Admin Keuangan"],
-        },
+            roles: ["Super Admin", "Admin", "Owner", "Admin Keuangan", "Pengguna"],
+        }
     ];
 
     const menuGroups = [
