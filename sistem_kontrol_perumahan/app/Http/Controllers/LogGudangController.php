@@ -27,6 +27,12 @@ class LogGudangController extends Controller
         $canEdit = Auth::user()?->hasAnyRole(['Super Admin', 'Admin']) ?? false;
         $tab = $request->get('tab', 'masuk');
         $search = $request->get('search', ''); // Tangkap parameter search
+        $sortBy = $request->get('sort_by', 'tanggal');
+        $sortDir = $request->get('sort_dir', 'desc') === 'asc' ? 'asc' : 'desc';
+        $allowedPerPage = [10, 25, 50, 100];
+        $perPage = in_array($request->integer('per_page', 10), $allowedPerPage, true)
+            ? $request->integer('per_page', 10)
+            : 10;
 
         $currentUserId = Auth::id();
         $tipeLogMap = ['masuk' => 'masuk', 'keluar' => 'keluar'];
@@ -62,7 +68,7 @@ class LogGudangController extends Controller
         };
 
         // Bangun query log masuk/keluar dengan dukungan pencarian server-side
-        $buildLog = function (string $type) use ($request, $isSuperAdmin, $mapRow, $search, $currentUserId) {
+        $buildLog = function (string $type) use ($request, $isSuperAdmin, $mapRow, $search, $currentUserId, $sortBy, $sortDir, $perPage) {
             if ($type === 'masuk') {
                 $query = LogMasukGudang::with('material');
                 $pageParam = 'masuk_page';
@@ -131,11 +137,17 @@ class LogGudangController extends Controller
                 });
             }
 
-            return $query->orderByDesc('tanggal')
+            $sortColumnMap = $type === 'masuk'
+                ? ['tanggal' => 'tanggal', 'qty' => 'qty', 'total' => 'total_harga']
+                : ['tanggal' => 'tanggal', 'qty' => 'qty', 'total' => 'total'];
+
+            $sortColumn = $sortColumnMap[$sortBy] ?? 'tanggal';
+
+            return $query->orderBy($sortColumn, $sortDir)
                 ->orderByDesc('id')
-                ->paginate(10, ['*'], $pageParam, $request->integer($pageParam, 1))
-                ->withQueryString() // Mempertahankan query string (search & tab) saat pindah halaman
-                ->through($mapRow);
+                ->paginate($perPage, ['*'], $pageParam, $request->integer($pageParam, 1))
+                ->withQueryString()
+                ->through($mapRow);;
         };
 
         return Inertia::render('LogGudang/Index', [
@@ -167,7 +179,10 @@ class LogGudangController extends Controller
             'canEdit' => $canEdit,
             'tab'     => $tab,
             'filters' => [
-                'search' => $search, // Kirimkan kembali nilai filter pencarian ke frontend
+                'search' => $search,
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
+                'per_page' => $perPage,
             ],
         ]);
     }
