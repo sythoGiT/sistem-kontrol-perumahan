@@ -23,7 +23,7 @@ const TIPE_NERACA_OPTIONS = [
 const TIPE_NERACA_MASUK = ["modal", "pendapatan", "liabilitas"];
 
 const TIPE_NERACA_LABELS = Object.fromEntries(
-    TIPE_NERACA_OPTIONS.map((opt) => [opt.value, opt.label])
+    TIPE_NERACA_OPTIONS.map((opt) => [opt.value, opt.label]),
 );
 
 function KategoriBadge({ kategori }) {
@@ -52,7 +52,8 @@ function TipeNeracaBadge({ tipeNeraca }) {
     return (
         <span
             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                styles[tipeNeraca] ?? "bg-slate-100 text-slate-600 border-slate-200"
+                styles[tipeNeraca] ??
+                "bg-slate-100 text-slate-600 border-slate-200"
             }`}
         >
             {TIPE_NERACA_LABELS[tipeNeraca] ?? tipeNeraca ?? "-"}
@@ -338,7 +339,10 @@ function AkunModal({
                             </p>
                         )}
                         <p className="mt-1 text-xs text-slate-500">
-                            Pilih <strong>HPP</strong> apabila akun kas keluar ini termasuk biaya upah yang akan masuk ke HPP per unit. Akun dengan kategori selain HPP akan dianggap biaya operasional.
+                            Pilih <strong>HPP</strong> apabila akun kas keluar
+                            ini termasuk biaya upah yang akan masuk ke HPP per
+                            unit. Akun dengan kategori selain HPP akan dianggap
+                            biaya operasional.
                         </p>
                     </div>
 
@@ -365,8 +369,9 @@ function AkunModal({
                         </select>
                         <div className="mt-1.5 flex items-center gap-2">
                             <p className="text-xs text-slate-400">
-                                Menentukan klasifikasi akun ini di Laba Rugi &amp; Neraca —
-                                akun akan otomatis muncul di jurnal:
+                                Menentukan klasifikasi akun ini di Laba Rugi
+                                &amp; Neraca — akun akan otomatis muncul di
+                                jurnal:
                             </p>
                             <span
                                 className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
@@ -375,7 +380,9 @@ function AkunModal({
                                         : "bg-red-50 text-red-600"
                                 }`}
                             >
-                                {previewJenis === "masuk" ? "Kas Masuk" : "Kas Keluar"}
+                                {previewJenis === "masuk"
+                                    ? "Kas Masuk"
+                                    : "Kas Keluar"}
                             </span>
                         </div>
                         {errors.tipe_neraca && (
@@ -544,16 +551,24 @@ function AkunModal({
     );
 }
 
-export default function Index({ akunList = [], parentOptions = [] }) {
+export default function Index({
+    akunList = [],
+    parentOptions = [],
+    isSuperAdmin = false,
+}) {
     const { flash } = usePage().props;
     const [modalOpen, setModalOpen] = useState(false);
     const [editingAkun, setEditingAkun] = useState(null);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [akunToDelete, setAkunToDelete] = useState(null);
     const [deleting, setDeleting] = useState(false);
+    const [forceDeleteTarget, setForceDeleteTarget] = useState(null);
+    const [forceDeleting, setForceDeleting] = useState(false);
     const [notification, setNotification] = useState(() => {
         const message = flash?.error ?? flash?.info;
-        return message ? { type: flash?.error ? 'error' : 'info', message } : null;
+        return message
+            ? { type: flash?.error ? "error" : "info", message }
+            : null;
     });
 
     // Build hierarchical list for table
@@ -584,16 +599,37 @@ export default function Index({ akunList = [], parentOptions = [] }) {
     function openDelete(akun) {
         if (!akun.can_delete) {
             setNotification({
-                type: 'error',
+                type: "error",
                 message:
                     akun.delete_reason ||
-                    'Akun ini tidak bisa dihapus karena sudah digunakan atau memiliki data terkait.',
+                    "Akun ini tidak bisa dihapus karena sudah digunakan atau memiliki data terkait.",
             });
             return;
         }
 
         setAkunToDelete(akun);
         setShowDeleteConfirm(true);
+    }
+
+    function openForceDelete(akun) {
+        setForceDeleteTarget(akun);
+    }
+
+    function handleForceDeleteConfirm() {
+        setForceDeleting(true);
+        router.delete(
+            route("finance.akun-referensi.force-destroy", {
+                akunReferensi: forceDeleteTarget.id,
+            }),
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onFinish: () => {
+                    setForceDeleting(false);
+                    setForceDeleteTarget(null);
+                },
+            },
+        );
     }
 
     function handleDeleteConfirm() {
@@ -615,7 +651,9 @@ export default function Index({ akunList = [], parentOptions = [] }) {
 
     useEffect(() => {
         const message = flash?.error ?? flash?.info;
-        setNotification(message ? { type: flash?.error ? 'error' : 'info', message } : null);
+        setNotification(
+            message ? { type: flash?.error ? "error" : "info", message } : null,
+        );
     }, [flash?.error, flash?.info]);
 
     return (
@@ -678,7 +716,7 @@ export default function Index({ akunList = [], parentOptions = [] }) {
                                 return (
                                     <tr
                                         key={akun.id}
-                                        className={`border-t border-slate-100 hover:bg-slate-50/60 ${isSub ? "bg-slate-50/30" : ""}`}
+                                        className={`border-t border-slate-100 hover:bg-slate-50/60 ${isSub ? "bg-slate-50/30" : ""} ${akun.is_deleted ? "opacity-60 bg-red-50/30" : ""}`}
                                     >
                                         <td
                                             className={`px-6 py-4 font-medium text-teal-700 ${isSub ? "pl-10" : ""}`}
@@ -700,6 +738,24 @@ export default function Index({ akunList = [], parentOptions = [] }) {
                                                         {akun.parent_name}
                                                     </span>
                                                 )}
+                                                {akun.indicator?.type ===
+                                                    "deleted" && (
+                                                    <span className="mt-1 text-[11px] font-semibold text-red-600">
+                                                        {akun.indicator.message}
+                                                    </span>
+                                                )}
+                                                {akun.indicator?.type ===
+                                                    "edited" && (
+                                                    <span className="mt-1 text-[11px] font-semibold text-amber-700">
+                                                        {akun.indicator.message}
+                                                    </span>
+                                                )}
+                                                {akun.indicator?.type ===
+                                                    "created" && (
+                                                    <span className="mt-1 text-[11px] font-semibold text-emerald-700">
+                                                        {akun.indicator.message}
+                                                    </span>
+                                                )}
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">
@@ -708,35 +764,57 @@ export default function Index({ akunList = [], parentOptions = [] }) {
                                             />
                                         </td>
                                         <td className="px-6 py-4">
-                                        <TipeNeracaBadge
-                                            tipeNeraca={akun.tipe_neraca}
-                                        />
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <JenisBadge tipeNeraca={akun.tipe_neraca} />
-                                    </td>
-                                    <td className="px-6 py-4">
+                                            <TipeNeracaBadge
+                                                tipeNeraca={akun.tipe_neraca}
+                                            />
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <JenisBadge
+                                                tipeNeraca={akun.tipe_neraca}
+                                            />
+                                        </td>
+                                        <td className="px-6 py-4">
                                             <div className="flex items-center justify-end gap-3">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        openEdit(akun)
-                                                    }
-                                                    className="text-teal-600 hover:text-teal-800"
-                                                    aria-label="Edit akun"
-                                                >
-                                                    <Pencil size={16} />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        openDelete(akun)
-                                                    }
-                                                    className="text-red-500 hover:text-red-700"
-                                                    aria-label="Hapus akun"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
+                                                {!akun.is_deleted ? (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                openEdit(akun)
+                                                            }
+                                                            className="text-teal-600 hover:text-teal-800"
+                                                            aria-label="Edit akun"
+                                                        >
+                                                            <Pencil size={16} />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                openDelete(akun)
+                                                            }
+                                                            className="text-red-500 hover:text-red-700"
+                                                            aria-label="Hapus akun"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    isSuperAdmin && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                openForceDelete(
+                                                                    akun,
+                                                                )
+                                                            }
+                                                            className="flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-200 transition"
+                                                            title="Konfirmasi hapus permanen"
+                                                        >
+                                                            <Trash2 size={11} />
+                                                            Hapus Permanen
+                                                        </button>
+                                                    )
+                                                )}
                                             </div>
                                         </td>
                                     </tr>
@@ -771,9 +849,29 @@ export default function Index({ akunList = [], parentOptions = [] }) {
                 onCancel={() => setShowDeleteConfirm(false)}
             />
 
+            <ConfirmDialog
+                open={Boolean(forceDeleteTarget)}
+                title="Hapus permanen akun ini?"
+                message={
+                    forceDeleteTarget
+                        ? `"${forceDeleteTarget.nama_akun}" (${forceDeleteTarget.kode_akun}) sudah dihapus sebelumnya. Tindakan ini akan menghapusnya secara permanen dan tidak bisa dikembalikan.`
+                        : ""
+                }
+                confirmText="Ya, Hapus Permanen"
+                cancelText="Batal"
+                danger
+                processing={forceDeleting}
+                onConfirm={handleForceDeleteConfirm}
+                onCancel={() => setForceDeleteTarget(null)}
+            />
+
             <AlertDialog
                 open={Boolean(notification)}
-                title={notification?.type === "error" ? "Tidak bisa menghapus akun" : "Informasi"}
+                title={
+                    notification?.type === "error"
+                        ? "Tidak bisa menghapus akun"
+                        : "Informasi"
+                }
                 message={notification?.message}
                 danger={notification?.type === "error"}
                 confirmText="Tutup"

@@ -258,4 +258,15 @@ class AkunReferensiController extends Controller
 
         return to_route('finance.akun-referensi')->with('success', 'Akun berhasil dihapus.');
     }
+
+    public function forceDestroy($akunReferensi)
+    {
+        $akunReferensi = AkunReferensi::withTrashed()->findOrFail($akunReferensi);
+
+        abort_unless($akunReferensi->trashed(), 403, 'Data ini belum dihapus.');
+
+        $akunReferensi->forceDelete();
+
+        return to_route('finance.akun-referensi')->with('success', 'Akun berhasil dihapus permanen.');
+    }
 }

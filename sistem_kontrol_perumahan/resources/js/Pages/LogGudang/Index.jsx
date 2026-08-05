@@ -53,6 +53,9 @@ export default function LogGudangIndex({
 
     const [tab, setTab] = useState(initialTab ?? "masuk");
     const [search, setSearch] = useState(filters?.search ?? "");
+    const [sortBy, setSortBy] = useState(filters?.sort_by ?? "tanggal");
+    const [sortDir, setSortDir] = useState(filters?.sort_dir ?? "desc");
+    const [perPage, setPerPage] = useState(filters?.per_page ?? 10);
     const [modalOpen, setModalOpen] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
@@ -82,22 +85,22 @@ export default function LogGudangIndex({
 
         const timer = setTimeout(() => {
             const pageParam = tab === "masuk" ? "masuk_page" : "keluar_page";
-            try {
-                console.debug("LogGudang search effect", {
+            router.get(
+                route("gudang.index"),
+                {
                     tab,
                     search,
-                    pageParam,
-                });
-            } catch (e) {}
-            router.get(
-                route("gudang.index"), // Sesuaikan nama route jika berbeda (misal: gudang.index)
-                { tab, search, [pageParam]: 1 },
+                    sort_by: sortBy,
+                    sort_dir: sortDir,
+                    per_page: perPage,
+                    [pageParam]: 1,
+                },
                 { preserveState: true, preserveScroll: true, only: [tab] },
             );
         }, 400);
 
         return () => clearTimeout(timer);
-    }, [search]);
+    }, [search, sortBy, sortDir, perPage]);
 
     function openHistory() {
         setHistoryModalOpen(true);
@@ -200,7 +203,14 @@ export default function LogGudangIndex({
         const paramName = jenis === "masuk" ? "masuk_page" : "keluar_page";
         router.get(
             route("gudang.index"),
-            { tab, search, [paramName]: page },
+            {
+                tab,
+                search,
+                sort_by: sortBy,
+                sort_dir: sortDir,
+                per_page: perPage,
+                [paramName]: page,
+            },
             { preserveState: true, preserveScroll: true, only: [jenis] },
         );
     }
@@ -210,7 +220,14 @@ export default function LogGudangIndex({
         const pageParam = t === "masuk" ? "masuk_page" : "keluar_page";
         router.get(
             route("gudang.index"),
-            { tab: t, search, [pageParam]: 1 },
+            {
+                tab: t,
+                search,
+                sort_by: sortBy,
+                sort_dir: sortDir,
+                per_page: perPage,
+                [pageParam]: 1,
+            },
             { preserveState: true, preserveScroll: true, only: [t] },
         );
     }
@@ -371,6 +388,49 @@ export default function LogGudangIndex({
                                         value={search}
                                         onChange={setSearch}
                                     />
+                                    <select
+                                        value={sortBy}
+                                        onChange={(e) =>
+                                            setSortBy(e.target.value)
+                                        }
+                                        className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold outline-none"
+                                    >
+                                        <option value="tanggal">Tanggal</option>
+                                        <option value="qty">Qty</option>
+                                        <option value="total">Total</option>
+                                    </select>
+                                    <select
+                                        value={sortDir}
+                                        onChange={(e) =>
+                                            setSortDir(e.target.value)
+                                        }
+                                        className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold outline-none"
+                                    >
+                                        <option value="desc">
+                                            {sortBy === "tanggal"
+                                                ? "Terbaru"
+                                                : "Terbesar"}
+                                        </option>
+                                        <option value="asc">
+                                            {sortBy === "tanggal"
+                                                ? "Terlama"
+                                                : "Terkecil"}
+                                        </option>
+                                    </select>
+                                    <select
+                                        value={perPage}
+                                        onChange={(e) =>
+                                            setPerPage(Number(e.target.value))
+                                        }
+                                        className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold outline-none"
+                                    >
+                                        <option value={10}>10 / halaman</option>
+                                        <option value={25}>25 / halaman</option>
+                                        <option value={50}>50 / halaman</option>
+                                        <option value={100}>
+                                            100 / halaman
+                                        </option>
+                                    </select>
                                     {canEdit && (
                                         <button
                                             onClick={openAdd}
@@ -421,18 +481,30 @@ export default function LogGudangIndex({
                                                     {r.tanggal.slice(0, 10)}
                                                 </td>
                                                 <td className="px-4 py-3 text-xs">
-                                                    {r.supplier}
+                                                    <Highlight
+                                                        text={r.supplier}
+                                                        query={search}
+                                                    />
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-primary">
-                                                        {
-                                                            r.material
-                                                                ?.kode_material
-                                                        }
+                                                        <Highlight
+                                                            text={
+                                                                r.material
+                                                                    ?.kode_material
+                                                            }
+                                                            query={search}
+                                                        />
                                                     </span>
                                                 </td>
                                                 <td className="px-4 py-3 font-semibold text-xs">
-                                                    {r.material?.nama_material}
+                                                    <Highlight
+                                                        text={
+                                                            r.material
+                                                                ?.nama_material
+                                                        }
+                                                        query={search}
+                                                    />
                                                     {r.deleted_at ? (
                                                         <div className="mt-1 text-[11px] font-semibold text-red-600">
                                                             Dihapus oleh{" "}
@@ -475,39 +547,53 @@ export default function LogGudangIndex({
                                                     {r.keterangan}
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    {canEdit && !r.deleted_at && (
-                                                        <div className="flex gap-2 text-muted-foreground">
-                                                            <Edit3
-                                                                size={14}
-                                                                className="cursor-pointer hover:text-primary"
-                                                                onClick={() =>
-                                                                    openEdit(r)
-                                                                }
-                                                            />
-                                                            <Trash2
-                                                                size={14}
-                                                                className="cursor-pointer hover:text-red-500"
-                                                                onClick={() =>
-                                                                    handleDelete(
-                                                                        r,
-                                                                    )
-                                                                }
-                                                            />
-                                                        </div>
-                                                    )}
+                                                    {canEdit &&
+                                                        !r.deleted_at && (
+                                                            <div className="flex gap-2 text-muted-foreground">
+                                                                <Edit3
+                                                                    size={14}
+                                                                    className="cursor-pointer hover:text-primary"
+                                                                    onClick={() =>
+                                                                        openEdit(
+                                                                            r,
+                                                                        )
+                                                                    }
+                                                                />
+                                                                <Trash2
+                                                                    size={14}
+                                                                    className="cursor-pointer hover:text-red-500"
+                                                                    onClick={() =>
+                                                                        handleDelete(
+                                                                            r,
+                                                                        )
+                                                                    }
+                                                                />
+                                                            </div>
+                                                        )}
                                                     {/* Tombol hapus permanen — hanya untuk SA lain yang lihat baris terhapus */}
-                                                    {r.deleted_at && userRole === "Super Admin" && (
-                                                        <div className="flex gap-1">
-                                                            <button
-                                                                onClick={() => handleDelete(r)}
-                                                                className="flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-200 transition"
-                                                                title="Konfirmasi hapus permanen"
-                                                            >
-                                                                <Trash2 size={11} />
-                                                                Hapus Permanen
-                                                            </button>
-                                                        </div>
-                                                    )}
+                                                    {r.deleted_at &&
+                                                        userRole ===
+                                                            "Super Admin" && (
+                                                            <div className="flex gap-1">
+                                                                <button
+                                                                    onClick={() =>
+                                                                        handleDelete(
+                                                                            r,
+                                                                        )
+                                                                    }
+                                                                    className="flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-200 transition"
+                                                                    title="Konfirmasi hapus permanen"
+                                                                >
+                                                                    <Trash2
+                                                                        size={
+                                                                            11
+                                                                        }
+                                                                    />
+                                                                    Hapus
+                                                                    Permanen
+                                                                </button>
+                                                            </div>
+                                                        )}
                                                 </td>
                                             </tr>
                                         ))}
@@ -566,6 +652,49 @@ export default function LogGudangIndex({
                                         value={search}
                                         onChange={setSearch}
                                     />
+                                    <select
+                                        value={sortBy}
+                                        onChange={(e) =>
+                                            setSortBy(e.target.value)
+                                        }
+                                        className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold outline-none"
+                                    >
+                                        <option value="tanggal">Tanggal</option>
+                                        <option value="qty">Qty</option>
+                                        <option value="total">Total</option>
+                                    </select>
+                                    <select
+                                        value={sortDir}
+                                        onChange={(e) =>
+                                            setSortDir(e.target.value)
+                                        }
+                                        className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold outline-none"
+                                    >
+                                        <option value="desc">
+                                            {sortBy === "tanggal"
+                                                ? "Terbaru"
+                                                : "Terbesar"}
+                                        </option>
+                                        <option value="asc">
+                                            {sortBy === "tanggal"
+                                                ? "Terlama"
+                                                : "Terkecil"}
+                                        </option>
+                                    </select>
+                                    <select
+                                        value={perPage}
+                                        onChange={(e) =>
+                                            setPerPage(Number(e.target.value))
+                                        }
+                                        className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold outline-none"
+                                    >
+                                        <option value={10}>10 / halaman</option>
+                                        <option value={25}>25 / halaman</option>
+                                        <option value={50}>50 / halaman</option>
+                                        <option value={100}>
+                                            100 / halaman
+                                        </option>
+                                    </select>
                                     {canEdit && (
                                         <button
                                             onClick={openAdd}
@@ -618,7 +747,13 @@ export default function LogGudangIndex({
                                                 <td className="px-4 py-3">
                                                     <div className="space-y-1">
                                                         <span className="inline-flex rounded-md bg-sky-50 px-2 py-0.5 font-mono text-xs font-bold text-sky-700">
-                                                            {r.unit?.nama_unit}
+                                                            <Highlight
+                                                                text={
+                                                                    r.unit
+                                                                        ?.nama_unit
+                                                                }
+                                                                query={search}
+                                                            />
                                                         </span>
                                                         <div className="text-[11px] text-muted-foreground">
                                                             Zona {r.unit?.zona}
@@ -627,14 +762,23 @@ export default function LogGudangIndex({
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-primary">
-                                                        {
-                                                            r.material
-                                                                ?.kode_material
-                                                        }
+                                                        <Highlight
+                                                            text={
+                                                                r.material
+                                                                    ?.kode_material
+                                                            }
+                                                            query={search}
+                                                        />
                                                     </span>
                                                 </td>
                                                 <td className="px-4 py-3 font-semibold text-xs">
-                                                    {r.material?.nama_material}
+                                                    <Highlight
+                                                        text={
+                                                            r.material
+                                                                ?.nama_material
+                                                        }
+                                                        query={search}
+                                                    />
                                                     {r.deleted_at ? (
                                                         <div className="mt-1 text-[11px] font-semibold text-red-600">
                                                             Dihapus oleh{" "}
@@ -672,39 +816,53 @@ export default function LogGudangIndex({
                                                     {r.keterangan}
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    {canEdit && !r.deleted_at && (
-                                                        <div className="flex gap-2 text-muted-foreground">
-                                                            <Edit3
-                                                                size={14}
-                                                                className="cursor-pointer hover:text-primary"
-                                                                onClick={() =>
-                                                                    openEdit(r)
-                                                                }
-                                                            />
-                                                            <Trash2
-                                                                size={14}
-                                                                className="cursor-pointer hover:text-red-500"
-                                                                onClick={() =>
-                                                                    handleDelete(
-                                                                        r,
-                                                                    )
-                                                                }
-                                                            />
-                                                        </div>
-                                                    )}
+                                                    {canEdit &&
+                                                        !r.deleted_at && (
+                                                            <div className="flex gap-2 text-muted-foreground">
+                                                                <Edit3
+                                                                    size={14}
+                                                                    className="cursor-pointer hover:text-primary"
+                                                                    onClick={() =>
+                                                                        openEdit(
+                                                                            r,
+                                                                        )
+                                                                    }
+                                                                />
+                                                                <Trash2
+                                                                    size={14}
+                                                                    className="cursor-pointer hover:text-red-500"
+                                                                    onClick={() =>
+                                                                        handleDelete(
+                                                                            r,
+                                                                        )
+                                                                    }
+                                                                />
+                                                            </div>
+                                                        )}
                                                     {/* Tombol hapus permanen — hanya untuk SA lain yang lihat baris terhapus */}
-                                                    {r.deleted_at && userRole === "Super Admin" && (
-                                                        <div className="flex gap-1">
-                                                            <button
-                                                                onClick={() => handleDelete(r)}
-                                                                className="flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-200 transition"
-                                                                title="Konfirmasi hapus permanen"
-                                                            >
-                                                                <Trash2 size={11} />
-                                                                Hapus Permanen
-                                                            </button>
-                                                        </div>
-                                                    )}
+                                                    {r.deleted_at &&
+                                                        userRole ===
+                                                            "Super Admin" && (
+                                                            <div className="flex gap-1">
+                                                                <button
+                                                                    onClick={() =>
+                                                                        handleDelete(
+                                                                            r,
+                                                                        )
+                                                                    }
+                                                                    className="flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-200 transition"
+                                                                    title="Konfirmasi hapus permanen"
+                                                                >
+                                                                    <Trash2
+                                                                        size={
+                                                                            11
+                                                                        }
+                                                                    />
+                                                                    Hapus
+                                                                    Permanen
+                                                                </button>
+                                                            </div>
+                                                        )}
                                                 </td>
                                             </tr>
                                         ))}
@@ -1316,7 +1474,9 @@ export default function LogGudangIndex({
                             : ""
                     }
                     confirmText={
-                        deleteTarget?.deleted_at ? "Ya, Hapus Permanen" : "Ya, Hapus"
+                        deleteTarget?.deleted_at
+                            ? "Ya, Hapus Permanen"
+                            : "Ya, Hapus"
                     }
                     cancelText="Batal"
                     danger
@@ -1522,5 +1682,27 @@ function CurrencyField({ label, value, onChange, error, readOnly = false }) {
                 <span className="mt-1 block text-xs text-red-500">{error}</span>
             )}
         </label>
+    );
+}
+
+function Highlight({ text, query }) {
+    if (!query || !text) return <>{text}</>;
+    const safeQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const parts = String(text).split(new RegExp(`(${safeQuery})`, "gi"));
+    return (
+        <>
+            {parts.map((part, i) =>
+                part.toLowerCase() === query.toLowerCase() ? (
+                    <mark
+                        key={i}
+                        className="rounded bg-yellow-200 px-0.5 text-inherit"
+                    >
+                        {part}
+                    </mark>
+                ) : (
+                    <span key={i}>{part}</span>
+                ),
+            )}
+        </>
     );
 }
