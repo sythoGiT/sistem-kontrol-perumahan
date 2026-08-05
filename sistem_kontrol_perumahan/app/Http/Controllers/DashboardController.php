@@ -68,10 +68,6 @@ class DashboardController extends Controller
         $computeStatusMaterial = function (Unit $u) use ($cumulativeByBatasAtas, $batasAtasList, $aktualByUnit) {
             $progress = (float) ($u->latestProgress?->progress_percent ?? 0);
 
-            if ($progress >= 100) {
-                return 'Selesai';
-            }
-
             if ($cumulativeByBatasAtas === []) {
                 return 'Aman';
             }
@@ -136,7 +132,6 @@ class DashboardController extends Controller
                 'totalUnit'   => $units->count(),
                 'unitAktif'   => $units->where('status', 'Aktif')->count(),
                 'unitDiinput' => $units->filter(fn ($u) => $u->latestProgress !== null)->count(),
-                'unitSelesai' => $rows->where('statusMaterial', 'Selesai')->count(),
                 'unitWarning' => $rows->where('statusMaterial', 'Warning')->count(),
                 'unitBoros'   => $rows->where('statusMaterial', 'Boros')->count(),
             ],
