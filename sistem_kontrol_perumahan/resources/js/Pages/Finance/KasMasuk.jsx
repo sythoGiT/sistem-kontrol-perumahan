@@ -3,6 +3,8 @@ import { useState } from "react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Edit3, Trash2 } from "lucide-react";
 
+const MAX_NOMINAL = 1000000000000;
+
 function formatRupiah(value) {
     return "Rp " + new Intl.NumberFormat("id-ID").format(value ?? 0);
 }
@@ -15,7 +17,10 @@ function formatRibuan(value) {
 }
 
 function parseRibuan(value) {
-    return value.replace(/\D/g, "");
+    const angka = value.replace(/\D/g, "");
+    if (angka === "") return "";
+    const numeric = Number(angka);
+    return String(Math.min(numeric, MAX_NOMINAL));
 }
 
 // Harus persis sama dengan App\Models\AkunReferensi::TIPE_NERACA_MASUK /

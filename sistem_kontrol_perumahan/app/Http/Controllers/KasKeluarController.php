@@ -7,8 +7,8 @@ use App\Models\AkunReferensi;
 use App\Models\KasKeluar;
 use App\Models\Material;
 use App\Services\KasKeluarService;
-use Inertia\Inertia;
 use App\Models\Unit;
+use Inertia\Inertia;
 
 class KasKeluarController extends Controller
 {
@@ -27,7 +27,8 @@ class KasKeluarController extends Controller
 
         return Inertia::render('Finance/KasKeluar', [
             'kasKeluar' => $kasKeluar,
-            'akunOptions' => AkunReferensi::orderBy('kode_akun')->get(['id', 'kode_akun', 'nama_akun']),
+            'akunOptions' => AkunReferensi::keluar()->orderBy('kode_akun')->get(['id', 'kode_akun', 'nama_akun']),
+            'unitOptions' => Unit::orderBy('nama_unit')->get(['id', 'nama_unit']),
         ]);
     }
 

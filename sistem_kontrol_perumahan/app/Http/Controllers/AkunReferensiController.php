@@ -258,4 +258,33 @@ class AkunReferensiController extends Controller
 
         return to_route('finance.akun-referensi')->with('success', 'Akun berhasil dihapus.');
     }
+
+    public function restore($akunReferensi)
+    {
+        $akunReferensi = AkunReferensi::withTrashed()->findOrFail($akunReferensi);
+
+        abort_unless($akunReferensi->trashed(), 403, 'Data ini tidak dalam status terhapus.');
+
+        $akunReferensi->restore();
+        $akunReferensi->update(['deleted_by' => null]);
+
+        AkunReferensiHistory::create([
+            'akun_referensi_id' => $akunReferensi->id,
+            'user_id' => Auth::id(),
+            'aksi' => 'dipulihkan',
+        ]);
+
+        return to_route('finance.akun-referensi')->with('success', 'Akun berhasil dipulihkan.');
+    }
+
+    public function forceDestroy($akunReferensi)
+    {
+        $akunReferensi = AkunReferensi::withTrashed()->findOrFail($akunReferensi);
+
+        abort_unless($akunReferensi->trashed(), 403, 'Data ini belum dihapus.');
+
+        $akunReferensi->forceDelete();
+
+        return to_route('finance.akun-referensi')->with('success', 'Akun berhasil dihapus permanen.');
+    }
 }

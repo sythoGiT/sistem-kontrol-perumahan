@@ -150,7 +150,7 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
         ->name('akun-referensi.update');
     Route::delete('akun-referensi/{akunReferensi}', [AkunReferensiController::class, 'destroy'])
         ->name('akun-referensi.destroy');
-        
+
     Route::get('kartu-material-unit', [KartuMaterialUnitController::class, 'index'])
         ->name('kartu-material-unit');
     Route::get('hpp-per-unit', [HppController::class, 'index'])
@@ -161,9 +161,25 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
     Route::get('laba-rugi/export', [FinanceController::class, 'exportLabaRugi'])->name('laba-rugi.export');
     });
 
+    // Force delete (hapus permanen) akun referensi — hanya Super Admin,
+    // untuk mengonfirmasi penghapusan data yang sudah di-soft-delete.
+    Route::middleware(['auth', 'role:Super Admin'])->prefix('finance')->name('finance.')->group(function () {
+        Route::delete('akun-referensi/{akunReferensi}/force-destroy', [AkunReferensiController::class, 'forceDestroy'])
+            ->name('akun-referensi.force-destroy');
+        Route::post('akun-referensi/{akunReferensi}/restore', [AkunReferensiController::class, 'restore'])
+            ->name('akun-referensi.restore');
+    });
+
+    // Halaman stok gudang terpisah (pagination, search, sorting)
+
     // Halaman stok gudang terpisah (pagination, search, sorting)
     Route::middleware(['auth', 'check.menu'])->group(function () {
         Route::get('/stok-gudang', [LogGudangController::class, 'stokIndex'])->name('stok.index');
+    });
+    Route::middleware(['auth', 'role:Super Admin|Admin|Admin Keuangan', 'check.menu'])
+    ->prefix('finance')->name('finance.')->group(function () {
+        Route::get('kartu-material-unit', [KartuMaterialUnitController::class, 'index'])
+            ->name('kartu-material-unit');
     });
 
 require __DIR__.'/auth.php';
