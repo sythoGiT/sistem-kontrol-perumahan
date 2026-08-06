@@ -300,4 +300,34 @@ class AkunReferensiController extends Controller
 
         return to_route('finance.akun-referensi')->with('success', 'Akun berhasil dihapus permanen.');
     }
+
+    private function syncChildren(AkunReferensi $parent, array $childrenIds)
+    {
+        // Lepas parent_id dari sub-akun yang sudah tidak dipilih
+        $oldChildren = AkunReferensi::where('parent_id', $parent->id)
+            ->whereNotIn('id', $childrenIds)
+            ->get();
+            
+        foreach ($oldChildren as $child) {
+            $child->update([
+                'parent_id' => null,
+                'kode_akun' => str_replace($parent->kode_akun . '-', '', $child->kode_akun)
+            ]);
+        }
+
+        // Pasang parent_id dan update kode_akun untuk sub-akun yang dipilih
+        if (!empty($childrenIds)) {
+            $newChildren = AkunReferensi::whereIn('id', $childrenIds)->get();
+            foreach ($newChildren as $child) {
+                $newKode = str_starts_with($child->kode_akun, $parent->kode_akun . '-') 
+                            ? $child->kode_akun 
+                            : $parent->kode_akun . '-' . $child->kode_akun;
+
+                $child->update([
+                    'parent_id' => $parent->id,
+                    'kode_akun' => $newKode
+                ]);
+            }
+        }
+    }
 }
