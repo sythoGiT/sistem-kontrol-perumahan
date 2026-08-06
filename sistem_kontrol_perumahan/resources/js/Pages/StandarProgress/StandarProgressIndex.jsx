@@ -252,8 +252,8 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                     </td>
                     <td className="px-4 py-3 text-right">
                       {!canEdit && (
-                        <button
-                          onClick={() => openDetailPanel(row)}
+                        <button                            type="button"
+                            aria-label={`Lihat material untuk ${row.tahap_pekerjaan}`}                          onClick={() => openDetailPanel(row)}
                           title="Lihat Material"
                           className="cursor-pointer mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-emerald-600 hover:bg-emerald-50 transition-colors"
                         >
@@ -263,6 +263,8 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                       {canEdit && (
                         <>
                           <button
+                            type="button"
+                            aria-label={`Edit tahap ${row.tahap_pekerjaan}`}
                             onClick={() => openEditTahap(row)}
                             title="Edit Tahap & Material"
                             className="cursor-pointer mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
@@ -270,6 +272,8 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                             <Pencil size={16} />
                           </button>
                           <button
+                            type="button"
+                            aria-label={row.canDelete ? `Hapus tahap ${row.tahap_pekerjaan}` : `Tidak bisa hapus tahap ${row.tahap_pekerjaan}`}
                             onClick={() => setDeletingTahap(row)}
                             title={row.canDelete ? "Hapus" : "Tidak bisa dihapus"}
                             className={`cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 ${row.canDelete ? 'text-red-600 hover:bg-red-50' : 'text-muted-foreground opacity-60' } transition-colors`}
@@ -313,6 +317,8 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
                 {editTahap ? "Edit Tahap & Kelola Material" : "Tambah Tahap Baru"}
               </h2>
               <button
+                type="button"
+                aria-label="Tutup modal tahap"
                 onClick={closeTahapDrawer}
                 className="cursor-pointer rounded-lg p-1 text-muted-foreground hover:text-foreground"
               >
@@ -666,8 +672,8 @@ export default function StandarProgressIndex({ master, matrixRows, materials, ca
               <h2 className="text-lg font-semibold text-slate-900">
                 Lihat Material — {detailPanelTahap.tahap_pekerjaan}
               </h2>
-              <button
-                onClick={closeDetailPanel}
+              <button                type="button"
+                aria-label="Tutup panel detail material"                onClick={closeDetailPanel}
                 className="cursor-pointer rounded-lg p-1 text-muted-foreground hover:text-foreground"
               >
                 <X size={16} />
