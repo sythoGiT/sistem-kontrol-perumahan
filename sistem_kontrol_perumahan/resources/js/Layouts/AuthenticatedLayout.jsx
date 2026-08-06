@@ -265,7 +265,9 @@ export default function AuthenticatedLayout({ children }) {
             touchTarget.removeEventListener("touchmove", handleTouchMove);
             touchTarget.removeEventListener("touchend", handleTouchEnd);
             touchTarget.removeEventListener("touchcancel", handleTouchEnd);
-            router.off("start", handleRouteStart);
+            if (typeof router.off === "function") {
+                router.off("start", handleRouteStart);
+            }
         };
     }, []);
 
