@@ -39,13 +39,6 @@ class LogMasukGudang extends Model
             ->latest('created_at');
     }
 
-    public function latestHistory()
-    {
-        return $this->hasOne(LogGudangHistory::class, 'log_id')
-            ->where('tipe_log', 'masuk')
-            ->latestOfMany('created_at');
-    }
-
     protected static function booted()
     {
         static::created(function ($model) {

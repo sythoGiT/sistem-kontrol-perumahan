@@ -22,6 +22,17 @@ class LogGudangController extends Controller
 {
     public function index(Request $request)
     {
+        Log::info('Bootstrap to controller: ' . round((microtime(true) - LARAVEL_START) * 1000, 2) . 'ms');
+
+    $queryTimes = [];
+    DB::listen(function ($query) use (&$queryTimes) {
+        $queryTimes[] = $query->time;
+        Log::info(sprintf('[%.2fms] %s', $query->time, $query->sql));
+    });
+
+    register_shutdown_function(function () use (&$queryTimes) {
+        Log::info('TOTAL QUERY TIME: ' . array_sum($queryTimes) . 'ms (' . count($queryTimes) . ' queries)');
+    });
         $stokService = new StokGudangService();
         $isSuperAdmin = Auth::user()?->hasRole('Super Admin') ?? false;
         $canEdit = Auth::user()?->hasAnyRole(['Super Admin', 'Admin']) ?? false;
@@ -106,8 +117,7 @@ class LogGudangController extends Controller
             }
 
             if ($isSuperAdmin) {
-                $query = $query->withTrashed()->with('latestHistory.user');
-
+                $query = $query->withTrashed()->with('histories.user');
                 // Sembunyikan record yang dihapus oleh diri sendiri (Super Admin yang login).
                 // Record dihapus oleh orang lain tetap ditampilkan dengan pemberitahuan.
                 $query->where(function ($q) use ($currentUserId, $tipeLog) {
