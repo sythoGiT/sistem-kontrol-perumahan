@@ -39,7 +39,7 @@ class StoreAkunReferensiRequest extends FormRequest
                 Rule::unique('akun_referensis', 'kode_akun')->ignore($akunReferensiId),
             ],
             'nama_akun' => ['required', 'string', 'max:255'],
-            'kategori' => ['required', Rule::in(['HPP', 'Operasional'])],
+            'kategori' => ['required', Rule::in(['HPP', 'OPEX', 'CAPEX'])],
             'tipe_akun' => ['required', Rule::in(['induk', 'sub'])],
             'parent_id' => ['nullable', 'required_if:tipe_akun,sub', 'exists:akun_referensis,id'],
             'children_ids' => ['nullable', 'array'],

@@ -63,6 +63,8 @@ class NeracaController extends Controller
         $pdf = Pdf::loadView('pdf.neraca', [
             'neraca' => $data,
             'periode' => $periode,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
             'createdBy' => auth()->user()?->name ?? null,
         ])->setPaper('a4', 'portrait');
 
