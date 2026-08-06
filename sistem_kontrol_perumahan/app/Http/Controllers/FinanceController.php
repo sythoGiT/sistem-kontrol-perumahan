@@ -11,10 +11,24 @@ use Inertia\Inertia;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
+/**
+ * @OA\Tag(
+ *     name="Keuangan - Laporan",
+ *     description="Laporan keuangan dan ekspor PDF"
+ * )
+ */
 class FinanceController extends Controller
 {
     /**
-     * Menampilkan halaman Laporan Laba Rugi
+     * @OA\Get(
+     *     path="/finance/laba-rugi",
+     *     tags={"Keuangan - Laporan"},
+     *     summary="Laporan Laba Rugi",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="start_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Response(response=200, description="Halaman laporan laba rugi")
+     * )
      */
     public function labaRugi(Request $request)
     {
@@ -215,7 +229,15 @@ class FinanceController extends Controller
     }
 
     /**
-     * Menampilkan halaman Arus Kas
+     * @OA\Get(
+     *     path="/finance/arus-kas",
+     *     tags={"Keuangan - Laporan"},
+     *     summary="Halaman arus kas",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="start_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Response(response=200, description="Halaman arus kas")
+     * )
      */
     public function arusKas(Request $request)
     {
@@ -236,6 +258,16 @@ class FinanceController extends Controller
 
     /**
      * Export PDF Arus Kas
+     *
+     * @OA\Get(
+     *     path="/finance/arus-kas/export",
+     *     tags={"Keuangan - Laporan"},
+     *     summary="Export PDF arus kas",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="start_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Response(response=200, description="PDF arus kas ditampilkan")
+     * )
      */
     public function exportArusKas(Request $request)
     {

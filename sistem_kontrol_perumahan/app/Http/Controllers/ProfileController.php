@@ -15,10 +15,22 @@ use Illuminate\Validation\Rules;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * @OA\Tag(
+ *     name="User - Profile",
+ *     description="Aksi profil pengguna dan OTP untuk email/password"
+ * )
+ */
 class ProfileController extends Controller
 {
     /**
-     * Halaman Profile
+     * @OA\Get(
+     *     path="/profile",
+     *     tags={"User - Profile"},
+     *     summary="Lihat profil pengguna",
+     *     security={{"sanctum": {}}},
+     *     @OA\Response(response=200, description="Halaman profil pengguna")
+     * )
      */
     public function index(Request $request): Response
     {
@@ -42,6 +54,16 @@ class ProfileController extends Controller
 
     /**
      * Update Profile (nama & username saja — email diubah lewat flow OTP terpisah)
+     */
+    /**
+     * @OA\Patch(
+     *     path="/profile",
+     *     tags={"User - Profile"},
+     *     summary="Update profil pengguna",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah profil diperbarui")
+     * )
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
@@ -198,6 +220,16 @@ public function sendNewEmailOtp(Request $request, OtpService $otpService): Redir
 
     /**
      * Hapus akun
+     */
+    /**
+     * @OA\Delete(
+     *     path="/profile",
+     *     tags={"User - Profile"},
+     *     summary="Hapus akun pengguna",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah akun dihapus")
+     * )
      */
     public function destroy(Request $request): RedirectResponse
     {

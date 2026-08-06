@@ -66,7 +66,7 @@ export default function MasterIndex({ masters, canEdit }) {
               </span>
             )}
             {canEdit && (
-              <button onClick={openAdd} className="cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white">
+              <button type="button" aria-label="Buat standar progres baru" onClick={openAdd} className="cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white">
                 <Plus size={14} className="mr-1 inline" /> Buat Standar Baru
               </button>
             )}
@@ -96,6 +96,8 @@ export default function MasterIndex({ masters, canEdit }) {
                 <p className="mb-4 flex-1 text-xs text-muted-foreground line-clamp-2">{m.deskripsi || "Tidak ada deskripsi."}</p>
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
+                    aria-label={`Lihat tahapan standar ${m.nama_standar}`}
                     onClick={() => router.visit(route("standar.index", m.id))}
                     className="cursor-pointer flex-1 rounded-xl bg-primary px-3 py-2 text-center text-xs font-bold text-white hover:bg-primary/90"
                   >
@@ -104,6 +106,8 @@ export default function MasterIndex({ masters, canEdit }) {
                   {canEdit && (
                     <>
                       <button
+                        type="button"
+                        aria-label={`Edit standar ${m.nama_standar}`}
                         onClick={() => openEdit(m)}
                         className="cursor-pointer inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
                         title="Edit"
@@ -111,6 +115,8 @@ export default function MasterIndex({ masters, canEdit }) {
                         <Pencil size={15} />
                       </button>
                       <button
+                        type="button"
+                        aria-label={m.units_count > 0 ? `Tidak bisa hapus standar ${m.nama_standar}` : `Hapus standar ${m.nama_standar}`}
                         onClick={() => m.units_count === 0 && setDeletingMaster(m)}
                         disabled={m.units_count > 0}
                         className={`cursor-pointer inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 transition-colors ${m.units_count > 0 ? "text-slate-300 cursor-not-allowed" : "text-red-600 hover:bg-red-50"}`}
@@ -132,7 +138,7 @@ export default function MasterIndex({ masters, canEdit }) {
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">{editMaster ? "Edit Standar" : "Buat Standar Baru"}</h2>
-              <button onClick={closeForm} className="cursor-pointer rounded-lg p-1 text-muted-foreground hover:text-foreground"><X size={16} /></button>
+              <button type="button" aria-label="Tutup form standar" onClick={closeForm} className="cursor-pointer rounded-lg p-1 text-muted-foreground hover:text-foreground"><X size={16} /></button>
             </div>
             <form onSubmit={handleSave} className="space-y-4">
               <label className="block">

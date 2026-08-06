@@ -8,8 +8,23 @@ use App\Models\Unit;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * @OA\Tag(
+ *     name="Keuangan - Kartu Material Unit",
+ *     description="Laporan penggunaan material per unit"
+ * )
+ */
 class KartuMaterialUnitController extends Controller
 {
+    /**
+     * @OA\Get(
+     *     path="/finance/kartu-material-unit",
+     *     tags={"Keuangan - Kartu Material Unit"},
+     *     summary="Halaman kartu material per unit",
+     *     security={{"sanctum": {}}},
+     *     @OA\Response(response=200, description="Halaman kartu material unit")
+     * )
+     */
     public function index(): Response
     {
         $units = Unit::query()
