@@ -23,6 +23,36 @@
         table.report-table th { background:#f8f8f8; font-weight:700 }
         table.report-table td.text-right, table.report-table th.text-right { text-align:right }
 
+        /* Accounting Tables (No Borders, Hierarchy) */
+        table.accounting-table { width:100%; border-collapse:collapse; table-layout:fixed; word-wrap:break-word; border:none; }
+        table.accounting-table th, table.accounting-table td { padding:4px 4px; border:none; vertical-align:top; }
+        
+        /* Column Widths (Can be overridden inline) */
+        table.accounting-table .col-name { width:70%; }
+        table.accounting-table .col-nominal { width:30%; text-align:right; }
+        
+        /* Typography */
+        .text-bold { font-weight:bold; }
+        .text-center { text-align:center; }
+        .text-right { text-align:right; }
+
+        /* Indentation */
+        .indent-0 { padding-left:0 !important; }
+        .indent-1 { padding-left:15px !important; }
+        .indent-2 { padding-left:30px !important; }
+
+        /* Rows */
+        .row-category td { font-weight:bold; padding-top:15px; }
+        .row-subcategory td { font-weight:bold; }
+        .row-account td { font-weight:normal; }
+        .row-subtotal td { font-weight:bold; }
+        .row-total td { font-weight:bold; }
+        .row-final-total td { font-weight:bold; padding-top:10px; padding-bottom:10px; }
+
+        /* Borders for nominals */
+        .border-single { border-top:1px solid #000; padding-top:2px; display:block; }
+        .border-double { border-top:1px solid #000; border-bottom:1px solid #000; height:2px; padding-top:0; display:block; }
+
         .no-border { border:none }
         .muted { color:#666; font-size:11px }
         .signature { width:45%; display:inline-block; text-align:center; margin-top:40px }
