@@ -1,181 +1,242 @@
-<div align="center">
+# 🏘️ Sistem Kontrol Perumahan
 
-<<<<<<< HEAD
-# 🏘️ EstateControl
-=======
-# 🏘️ SiteFlow
->>>>>>> d23036895d5916ed43e939a90cfaa20760944293
-### Sistem Kontrol Perumahan
-
-Platform manajemen konstruksi perumahan berbasis web — mendigitalisasi seluruh alur kerja yang sebelumnya dikelola manual lewat Excel, mulai dari gudang material, keuangan proyek, hingga monitoring progres pembangunan unit.
+Aplikasi web internal untuk mengelola operasi proyek perumahan secara terpusat: unit, material, stok gudang, progress pembangunan, dan data keuangan.
 
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat&logo=laravel&logoColor=white)
 ![React](https://img.shields.io/badge/React-Inertia.js-61DAFB?style=flat&logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat&logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)
-![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3-38B2AC?style=flat&logo=tailwind-css&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4-38B2AC?style=flat&logo=tailwind-css&logoColor=white)
 ![Status](https://img.shields.io/badge/status-in%20development-yellow)
 
-</div>
+---
+
+## Ringkasan Proyek
+
+Proyek ini dibangun untuk menggantikan proses pencatatan manual yang sebelumnya banyak bergantung pada Excel. Tujuan utamanya adalah membuat alur kerja proyek menjadi lebih terstruktur, cepat, terdokumentasi, dan bisa diakses oleh banyak pengguna secara bersamaan.
+
+Fokus aplikasi saat ini meliputi:
+- manajemen unit
+- master material
+- log masuk/keluar gudang
+- stok gudang
+- progress pembangunan
+- data keuangan
+- autentikasi dan role-based access
 
 ---
 
-## 📖 Tentang Proyek
+## Stack Teknologi
 
-Sebelumnya, seluruh pendataan proyek perumahan — mulai dari stok material, keluar-masuk barang gudang, hingga progres pembangunan unit — dikelola manual menggunakan file Excel (`Sistem_Kontrol_Perumahan.xlsx`) dengan belasan sheet saling terhubung lewat rumus manual. Proses ini rawan human error, sulit diaudit, dan tidak bisa diakses banyak pengguna secara bersamaan secara real-time.
-
-**SiteFlow** dibangun untuk menggantikan alur kerja tersebut dengan sistem web terpusat yang:
-- Mengotomatisasi seluruh perhitungan yang sebelumnya berupa rumus Excel (stok gudang, rata-rata harga, pemakaian material vs standar, dsb) menjadi logika di level backend.
-- Menyediakan kontrol akses berbasis peran, sehingga tiap aktor hanya bisa melakukan aksi sesuai wewenangnya.
-- Memberi visibilitas real-time atas kondisi proyek — baik dari sisi operasional gudang & progres lapangan, maupun sisi keuangan.
-
----
-
-## 👥 Aktor & Peran
-
-| Peran | Deskripsi |
-|---|---|
-| **Super Admin** | Kontrol penuh atas sistem, termasuk manajemen user & role. |
-| **Admin** | Mengelola operasional harian: pendataan master data, transaksi gudang, serta mengubah parameter sistem (mis. standar rata-rata pemakaian material per unit, status unit, dll). |
-| **Owner** | Akses monitoring — melihat rekap progres, laporan keuangan, dan dashboard tanpa hak input transaksi. |
-| **AdminKeuangan**| Mengelola kas keuangan harian: pendataan kas masuk, pendataan kas keluar, mengatur alur keuangan disistem 
----
-
-## 🧩 Modul Sistem
-
-Setiap modul di bawah ini merupakan hasil migrasi langsung dari sheet kerja pada file Excel referensi, dengan rumus manual yang sudah diterjemahkan menjadi logika backend otomatis.
-
-### Manajemen Unit & Material
-- **Master Unit** — Data unit rumah (nama unit, zona, status) untuk keperluan monitoring progres dan HPP. Kolom tukang, tanggal mulai, dan keterangan hanya terisi saat unit memasuki tahap pembangunan.
-- **Master Material** — Data induk material proyek: satuan dan harga acuan yang menjadi referensi seluruh transaksi gudang.
-
-### Gudang & Inventori
-- **Log Masuk Gudang** — Pencatatan material masuk dari supplier (tanggal, jumlah, harga, satuan), otomatis menambah stok gudang.
-- **Log Keluar Harian** — Pencatatan material keluar dari gudang untuk kebutuhan unit rumah maupun infrastruktur kawasan, otomatis mengurangi stok.
-- **Stok Gudang** — Posisi stok material real-time, dihitung otomatis dari seluruh transaksi masuk-keluar menggunakan metode **moving average cost**.
-
-### Monitoring Proyek
-- **Monitoring Progres** — Rekap perkembangan pembangunan seluruh unit & infrastruktur, sekaligus merekap pemakaian material aktual dibanding standar rata-rata (avg) yang ditentukan admin — menghasilkan status efisiensi pemakaian (boros/aman) secara otomatis.
-- **Matrix Progress Material** — Monitoring tahapan pekerjaan tiap unit rumah berdasarkan progres lapangan, sebagai acuan validasi pemakaian material per tahap.
-
-### Keuangan Proyek
-- **Master Akun** — Referensi akun untuk seluruh transaksi kas.
-- **Kas Masuk** — Pencatatan dana masuk proyek (investor, pemilik, dsb).
-- **Kas Keluar** — Pencatatan pengeluaran proyek di luar pembelian material gudang, terintegrasi otomatis dengan Log Masuk Gudang untuk transaksi pembelian material.
-- **SPJ (Surat Pertanggungjawaban)** — Rekap laporan pertanggungjawaban keuangan dengan tampilan tab: Neraca, Laba Rugi, dan Kas Flow.
-
-> Modul lanjutan seperti **HPP Unit**, **Kartu Material Unit**, dan **Dashboard Owner** direncanakan menyusul sebagai pengembangan lanjutan dari fondasi modul-modul di atas.
+- Backend: Laravel 13 (PHP 8.3)
+- Frontend: React + Inertia.js
+- Styling: Tailwind CSS
+- Database: PostgreSQL 16
+- Build Tool: Vite
+- Auth & Role: Laravel Breeze + Spatie Permission
+- Container: Docker Compose
 
 ---
 
-## ⚙️ Fitur Utama
+## Modul Utama
 
-- ✅ Perhitungan stok gudang otomatis dengan **moving average cost**
-- ✅ Validasi & kalkulasi otomatis (bukan seluruhnya input manual) — meniru logika rumus Excel pada level sistem
-- ✅ Role-based access control dengan **Spatie Laravel-Permission**
-- ✅ Multi-unit dispatch pada transaksi Log Keluar (satu transaksi bisa mendistribusikan ke banyak unit sekaligus)
-- ✅ Konversi satuan & harga otomatis untuk transaksi gudang
-- ✅ Integrasi Kas Keluar ↔ Log Masuk Gudang untuk transaksi pembelian material
-- ✅ Parameter sistem (standar rata-rata pemakaian material, status, dsb) dapat diubah admin tanpa perlu ubah kode
+### 1. Manajemen Unit
+Mengelola data unit rumah, status pembangunan, serta atribut terkait unit.
 
----
+### 2. Master Material
+Menyimpan data material, satuan, dan harga acuan yang dipakai sebagai dasar transaksi gudang.
 
-## 🛠️ Tech Stack
+### 3. Gudang
+- log masuk gudang
+- log keluar harian
+- stok gudang
 
-| Layer | Teknologi |
-|---|---|
-| Backend | Laravel 13 (PHP 8.5) |
-| Frontend | React (JSX) via Inertia.js |
-| Styling | Tailwind CSS |
-| Database | PostgreSQL 16 |
-| Build Tool | Vite |
-| Autentikasi | Laravel Breeze (stack React/Inertia) |
-| Otorisasi | Spatie Laravel-Permission |
-| Routing (FE↔BE) | Ziggy |
-| Environment | Docker Compose |
+### 4. Monitoring Progress
+Mengolah data progres pembangunan dan membandingkan pemakaian material aktual dengan standar yang ditentukan.
+
+### 5. Keuangan
+- kas masuk
+- kas keluar
+- akun referensi
+- SPJ / laporan keuangan
 
 ---
 
-## 🚀 Instalasi & Menjalankan Proyek
+## Struktur Folder Utama
 
-Proyek ini berjalan sepenuhnya di dalam **Docker Compose** (service: `app`, `nginx`, `postgres`, `node`).
+```text
+app/
+  Http/Controllers/
+  Http/Requests/
+  Models/
+  Services/
+config/
+database/
+  migrations/
+  seeders/
+resources/
+  js/
+routes/
+tests/
+```
 
-### Prasyarat
-- Docker & Docker Compose terpasang
+Catatan penting:
+- logika bisnis utama biasanya diletakkan di folder app/Services
+- halaman frontend Inertia berada di resources/js
+- perubahan database harus dicek di migration dan model terkait
+
+---
+
+## Persyaratan Sistem
+
+Sebelum menjalankan project, pastikan sudah terinstall:
+- Docker Desktop atau Docker Engine
+- Docker Compose
 - Git
 
-### Langkah Instalasi
+---
+
+## Cara Menjalankan di Lokal
+
+Project ini disiapkan untuk dijalankan menggunakan Docker Compose.
+
+### 1. Clone repository
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/ThoriqAbdillahhh/sistem-kontrol-perumahan.git
+git clone <repo-url>
 cd sistem-kontrol-perumahan
+```
 
-# 2. Salin file environment
-cp .env.example .env
+### 2. Pastikan file environment tersedia
 
-# 3. Build & jalankan container
+Jika file .env belum ada, buat dari environment yang sesuai dengan project Anda. Project ini sudah memiliki file .env yang dipakai lokal, jadi pastikan file tersebut tidak hilang atau rusak.
+
+### 3. Build dan jalankan container
+
+```bash
 docker compose up -d --build
+```
 
-# 4. Install dependency PHP
+### 4. Install dependency PHP
+
+```bash
 docker compose exec app composer install
+```
 
-# 5. Generate application key
+### 5. Generate application key
+
+```bash
 docker compose exec app php artisan key:generate
+```
 
-# 6. Jalankan migrasi & seeder
+### 6. Jalankan migrasi dan seeder
+
+```bash
 docker compose exec app php artisan migrate --seed
+```
 
-# 7. Install dependency frontend
+### 7. Install dependency frontend
+
+```bash
 docker compose exec node npm install
+```
 
-# 8. Jalankan Vite dev server
+### 8. Jalankan Vite dev server
+
+```bash
 docker compose exec node npm run dev
 ```
 
-Aplikasi dapat diakses melalui `[http://localhost](https://sistem-kontrol-perumahan-production.up.railway.app/login)` (atau port yang dikonfigurasi pada `docker-compose.yml`).
+### 9. Akses aplikasi
 
-> **Catatan:** Semua perintah Artisan/Composer/NPM wajib dijalankan melalui `docker compose exec ...`, bukan langsung di host.
+- frontend: http://localhost:8000
+- vite dev server: http://localhost:5173
+
+> Semua perintah Artisan, Composer, dan NPM sebaiknya dijalankan lewat docker compose exec, bukan langsung dari host.
 
 ---
 
-## 📁 Struktur Proyek (ringkas)
+## Perintah yang Sering Dipakai
 
-```
-├── app/
-│   ├── Http/Controllers/     # Controller per modul
-│   ├── Services/              # Business logic (mis. StokGudangService)
-│   └── Models/
-├── database/
-│   ├── migrations/
-│   └── seeders/
-├── resources/
-│   └── js/
-│       ├── Pages/              # Halaman React per modul (Inertia)
-│       └── Components/
-├── routes/
-│   └── web.php
-└── docker-compose.yml
+### Jalankan test
+
+```bash
+docker compose exec app php artisan test
 ```
 
----
+### Build frontend untuk produksi
 
-## 🌿 Alur Kontribusi (Git)
+```bash
+docker compose exec node npm run build
+```
 
-- Setiap anggota tim bekerja pada branch masing-masing per modul.
-- Push perubahan ke branch masing-masing, lalu ajukan **Pull Request** ke `main` untuk review sebelum merge.
-- Hindari merge langsung ke `main` tanpa review untuk mencegah konflik pada file yang dimiliki bersama (mis. komponen Sidebar).
+### Lihat log container
 
----
-
-## 📌 Status Pengembangan
-
-Proyek ini masih dalam tahap pengembangan aktif. Modul inti (Master Unit, Master Material, Log Gudang, Stok Gudang, Monitoring Progres, Matrix Progress, dan Keuangan) sudah pada tahap implementasi/penyempurnaan, sementara modul pendukung lain (HPP Unit, Kartu Material, Dashboard) direncanakan pada tahap berikutnya.
+```bash
+docker compose logs -f app
+```
 
 ---
 
-<div align="center">
+## Alur Pengembangan yang Disarankan
 
-Dibangun sebagai bagian dari pengembangan produk internal.
+Untuk fitur baru, ikuti pola yang sudah dipakai di project:
 
-</div>
+1. tentukan route
+2. buat/update controller
+3. tambahkan request validation bila perlu
+4. implementasikan logika bisnis di model/service
+5. siapkan halaman Inertia/React
+6. uji fitur secara manual dan lewat test
+
+Biasanya alur yang paling aman adalah:
+
+```text
+route -> controller -> request -> model/service -> page
+```
+
+---
+
+## Konvensi yang Disarankan untuk Developer Selanjutnya
+
+- tetap konsisten dengan arsitektur yang sudah ada
+- jaga kompatibilitas auth dan role-based access
+- untuk perubahan database, cek migration dan model sebelum mengubah schema
+- perubahan yang sensitif seperti auth, route, atau relasi database harus dilakukan hati-hati
+- gunakan perubahan minimal dan aman
+- sebelum mengirim perubahan, jalankan test dan build
+
+---
+
+## Troubleshooting Singkat
+
+### Error koneksi database
+Pastikan container postgres sudah sehat dan service app menunggu database siap.
+
+```bash
+docker compose ps
+docker compose logs postgres
+```
+
+### Dependency belum terinstall
+Jalankan ulang:
+
+```bash
+docker compose exec app composer install
+docker compose exec node npm install
+```
+
+### Port sudah dipakai
+Cek apakah port 8000 atau 5173 sudah dipakai aplikasi lain, lalu ubah mapping port di docker-compose.yml bila perlu.
+
+---
+
+## Status Pengembangan
+
+Proyek ini masih dalam tahap pengembangan aktif. Modul inti sudah mulai diimplementasikan dan disempurnakan, sementara modul dan fitur pendukung dapat terus dikembangkan sesuai kebutuhan bisnis.
+
+---
+
+## Catatan Akhir
+
+README ini dibuat agar developer berikutnya bisa langsung memahami context proyek, cara setup, dan pola kerja yang disarankan. Jika ada perubahan arsitektur atau workflow yang signifikan, update dokumen ini agar tetap relevan.
