@@ -122,6 +122,19 @@ export default function Login() {
                             {processing ? "Memproses..." : "Masuk"}
                         </button>
 
+                        {/* Register Link */}
+                        <div className="mt-6 text-center">
+                            <p className="text-sm text-slate-400">
+                                Belum punya akun?{" "}
+                                <Link
+                                    href={route("register")}
+                                    className="font-semibold text-cyan-400 hover:text-cyan-300 transition"
+                                >
+                                    Daftar di sini
+                                </Link>
+                            </p>
+                        </div>
+
                     </form>
 
                 </div>

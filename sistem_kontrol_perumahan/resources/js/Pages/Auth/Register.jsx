@@ -21,7 +21,11 @@ export default function Register() {
         e.preventDefault();
 
         post(route("register"), {
-            onFinish: () => reset("password", "password_confirmation"),
+            onSuccess: () => {
+                reset("password", "password_confirmation");
+                window.open(route("register.verify.otp"), "_blank", "noopener,noreferrer");
+            },
+            onError: () => {},
         });
     };
 

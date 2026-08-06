@@ -86,7 +86,7 @@ export default function ArusKas({ items = [], summary = {}, filters = {} }) {
 
                         <button
                             onClick={handleExportPDF}
-                            className="flex items-center gap-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+                            className="cursor-pointer flex items-center gap-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
                         >
                             <Download size={16} />
                             Export PDF
