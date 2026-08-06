@@ -174,6 +174,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                                             <div className="flex justify-end gap-2">
                                                 <button
                                                     type="button"
+                                                    aria-label={`Edit catatan kas keluar ${item.keterangan || item.id}`}
                                                     onClick={() => openEditForm(item)}
                                                     title="Edit"
                                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
@@ -182,6 +183,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                                                 </button>
                                                 <button
                                                     type="button"
+                                                    aria-label={`Hapus catatan kas keluar ${item.keterangan || item.id}`}
                                                     onClick={() => setDeletingItem(item)}
                                                     title="Hapus"
                                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"
@@ -235,6 +237,8 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                                 </p>
                             </div>
                             <button
+                                type="button"
+                                aria-label="Tutup form kas keluar"
                                 onClick={closeForm}
                                 className="cursor-pointer rounded-full p-2 hover:bg-muted text-muted-foreground transition-colors"
                             >
@@ -266,10 +270,11 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                             </div>
 
                             <div>
-                                <label className="text-sm font-medium">
+                                <label htmlFor="akun-referensi-select" className="text-sm font-medium">
                                     Nama Akun
                                 </label>
                                 <select
+                                    id="akun-referensi-select"
                                     className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.akun_referensi_id}
                                     onChange={(e) =>
@@ -294,13 +299,14 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                             </div>
 
                             <div>
-                                <label className="text-sm font-medium">
+                                <label htmlFor="unit-select" className="text-sm font-medium">
                                     Unit{" "}
                                     <span className="text-xs text-muted-foreground font-normal">
                                         (Opsional)
                                     </span>
                                 </label>
                                 <select
+                                    id="unit-select"
                                     className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.unit}
                                     onChange={(e) =>
@@ -374,10 +380,11 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                             </div>
 
                             <div>
-                                <label className="text-sm font-medium">
+                                <label htmlFor="metode-bayar-select" className="text-sm font-medium">
                                     Metode Bayar
                                 </label>
                                 <select
+                                    id="metode-bayar-select"
                                     className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.metode_bayar}
                                     onChange={(e) =>
@@ -404,7 +411,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                             </div>
 
                             <div className="col-span-2">
-                                <label className="text-sm font-medium">
+                                <label htmlFor="lampiran-bukti" className="text-sm font-medium">
                                     Lampiran No Bukti (opsional, maks 10MB)
                                 </label>
                                 {editingItem && editingItem.lampiran_url && (
@@ -414,6 +421,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                                     </p>
                                 )}
                                 <input
+                                    id="lampiran-bukti"
                                     type="file"
                                     accept=".jpg,.jpeg,.png,.pdf"
                                     className="mt-1 w-full rounded-xl border border-border px-3 py-2 file:mr-4 file:rounded-full file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"

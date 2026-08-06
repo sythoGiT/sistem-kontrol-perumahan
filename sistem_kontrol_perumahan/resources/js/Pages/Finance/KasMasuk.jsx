@@ -210,6 +210,7 @@ export default function KasMasuk({
                                             <div className="flex justify-end gap-2">
                                                 <button
                                                     type="button"
+                                                    aria-label={`Edit catatan kas masuk ${item.keterangan || item.id}`}
                                                     onClick={() => openEditForm(item)}
                                                     title="Edit"
                                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
@@ -218,6 +219,7 @@ export default function KasMasuk({
                                                 </button>
                                                 <button
                                                     type="button"
+                                                    aria-label={`Hapus catatan kas masuk ${item.keterangan || item.id}`}
                                                     onClick={() => setDeletingItem(item)}
                                                     title="Hapus"
                                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"
@@ -262,6 +264,8 @@ export default function KasMasuk({
                                     : "Catat Kas Masuk"}
                             </h2>
                             <button
+                                type="button"
+                                aria-label="Tutup form kas masuk"
                                 onClick={closeForm}
                                 className="cursor-pointer rounded-full p-2 hover:bg-muted text-muted-foreground transition-colors"
                             >
@@ -290,10 +294,11 @@ export default function KasMasuk({
                             </div>
 
                             <div>
-                                <label className="text-sm font-medium">
+                                <label htmlFor="akun-referensi-select" className="text-sm font-medium">
                                     Akun
                                 </label>
                                 <select
+                                    id="akun-referensi-select"
                                     className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                                     value={data.akun_referensi_id}
                                     onChange={(e) =>

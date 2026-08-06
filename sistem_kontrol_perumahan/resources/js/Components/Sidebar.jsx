@@ -38,6 +38,8 @@ function MenuItem({
     collapsed,
     openSubMenus = {},
     toggleSubMenu = () => {},
+    collapsedSubMenuKey,
+    setCollapsedSubMenuKey = () => {},
 }) {
     const Icon = menu.icon;
     const routeExists = route().has(menu.route);
@@ -52,12 +54,89 @@ function MenuItem({
             (child) => route().has(child.route) && route().current(child.route),
         );
     const isCurrentlyActive = isActive || isChildActive;
+    const triggerRef = useRef(null);
+    const [panelPosition, setPanelPosition] = useState({ left: 0, top: 0 });
+
+    // Panel mount & animation states for slide/fade
+    const [panelMounted, setPanelMounted] = useState(false);
+    const [panelVisible, setPanelVisible] = useState(false);
+    const panelAnimTimeoutRef = useRef(null);
+    const [panelHeight, setPanelHeight] = useState(0);
+    const hitAreaWidth = 96; // px
+
+    const clearPanelAnimTimeout = () => {
+        if (panelAnimTimeoutRef.current) {
+            clearTimeout(panelAnimTimeoutRef.current);
+            panelAnimTimeoutRef.current = null;
+        }
+    };
+
+    useEffect(() => {
+        const shouldBeOpen = collapsed && collapsedSubMenuKey === menu.key;
+        if (shouldBeOpen) {
+            // mount then make visible (allow CSS transition)
+            setPanelMounted(true);
+            clearPanelAnimTimeout();
+            panelAnimTimeoutRef.current = setTimeout(() => {
+                setPanelVisible(true);
+                panelAnimTimeoutRef.current = null;
+            }, 10);
+        } else {
+            // hide then unmount after transition
+            if (panelMounted) {
+                setPanelVisible(false);
+                clearPanelAnimTimeout();
+                panelAnimTimeoutRef.current = setTimeout(() => {
+                    setPanelMounted(false);
+                    panelAnimTimeoutRef.current = null;
+                }, 220);
+            }
+        }
+
+        return () => clearPanelAnimTimeout();
+    }, [collapsed, collapsedSubMenuKey, menu.key, panelMounted]);
+
+    const childCount = (menu.children && menu.children.length) || 0;
+
+    useEffect(() => {
+        if (!collapsed || collapsedSubMenuKey !== menu.key || !triggerRef.current) {
+            return;
+        }
+
+        const rect = triggerRef.current.getBoundingClientRect();
+        // compute top so the button group centers vertically around the parent trigger
+        const btnSize = 44; // px per circular button
+        const gap = 8; // px gap between buttons
+        const totalHeight = childCount * btnSize + (childCount > 0 ? (childCount - 1) * gap : 0);
+        setPanelHeight(totalHeight);
+
+        const top = rect.top + rect.height / 2 - totalHeight / 2;
+
+        setPanelPosition({
+            left: rect.right + 16,
+            top: Math.max(6, top),
+        });
+    }, [collapsed, collapsedSubMenuKey, menu.key, childCount]);
 
     if (hasChildren) {
+        const handleParentClick = (e) => {
+            if (collapsed) {
+                e.preventDefault();
+                setCollapsedSubMenuKey((prev) =>
+                    prev === menu.key ? null : menu.key,
+                );
+                return;
+            }
+
+            toggleSubMenu(menu.key, e);
+        };
+
         return (
-            <div className="space-y-0.5">
+            <div className="relative">
                 <button
-                    onClick={(e) => toggleSubMenu(menu.key, e)}
+                    ref={triggerRef}
+                    type="button"
+                    onClick={handleParentClick}
                     title={collapsed ? menu.title : undefined}
                     className={`flex h-11 w-full items-center justify-between rounded-2xl px-4 transition-all
                         ${
@@ -128,6 +207,52 @@ function MenuItem({
                         })}
                     </div>
                 )}
+
+                {panelMounted && (
+                    <div
+                        data-submenu-panel
+                        className={`fixed z-[80] flex flex-col gap-2 items-center transition-transform transition-opacity duration-200 ${panelVisible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-2"}`}
+                        style={{
+                            left: `${panelPosition.left}px`,
+                            top: `${panelPosition.top}px`,
+                        }}
+                    >
+                        {/* Invisible hit area to bridge gap between sidebar and panel */}
+                        <div
+                            aria-hidden="true"
+                            className="fixed z-[79]"
+                            style={{
+                                left: `${panelPosition.left - hitAreaWidth}px`,
+                                top: `${panelPosition.top}px`,
+                                width: `${hitAreaWidth}px`,
+                                height: `${panelHeight}px`,
+                                background: "transparent",
+                            }}
+                        />
+                        {menu.children.map((child) => {
+                            const childRouteExists = route().has(child.route);
+                            const childHref = childRouteExists
+                                ? route(child.route)
+                                : "#";
+                            const ChildIcon = child.icon;
+
+                            return (
+                                <Link
+                                    key={child.key}
+                                    href={childHref}
+                                    aria-label={child.title}
+                                    title={child.title}
+                                    onClick={() => {
+                                        setCollapsedSubMenuKey(null);
+                                    }}
+                                    className={`flex h-10 w-10 items-center justify-center rounded-full transition-all ${!childRouteExists ? "opacity-50 cursor-not-allowed" : "hover:bg-primary/95 hover:text-white"} bg-sidebar text-sidebar-foreground ring-0 focus:outline-none focus:ring-2 focus:ring-primary`}
+                                >
+                                    {ChildIcon && <ChildIcon size={16} />}
+                                </Link>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         );
     }
@@ -161,7 +286,9 @@ export default function Sidebar({
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
     const [showAccountMenu, setShowAccountMenu] = useState(false);
+    const [collapsedSubMenuKey, setCollapsedSubMenuKey] = useState(null);
     const accountMenuRef = useRef(null);
+    const sidebarRef = useRef(null);
 
     const [openGroups, setOpenGroups] = useState(() => {
         try {
@@ -208,6 +335,13 @@ export default function Sidebar({
                 !accountMenuRef.current.contains(e.target)
             ) {
                 setShowAccountMenu(false);
+            }
+
+            const clickedInsideSidebar = sidebarRef.current?.contains(e.target);
+            const clickedInsidePanel = e.target.closest("[data-submenu-panel]");
+
+            if (!clickedInsideSidebar && !clickedInsidePanel) {
+                setCollapsedSubMenuKey(null);
             }
         }
         document.addEventListener("mousedown", handleClickOutside);
@@ -399,6 +533,7 @@ export default function Sidebar({
 
     return (
         <aside
+            ref={sidebarRef}
             className={`group fixed inset-y-0 left-0 z-40 flex h-screen w-72 flex-col bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 ${collapsed ? "lg:w-20" : "lg:w-72"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
         >
             <div className="relative flex h-16 shrink-0 items-center justify-between gap-3 border-b border-sidebar-border px-4">
@@ -441,6 +576,8 @@ export default function Sidebar({
                             key={menu.key}
                             menu={menu}
                             collapsed={collapsed}
+                            collapsedSubMenuKey={collapsedSubMenuKey}
+                            setCollapsedSubMenuKey={setCollapsedSubMenuKey}
                         />
                     ))}
                 </div>
@@ -477,6 +614,8 @@ export default function Sidebar({
                                         collapsed={collapsed}
                                         openSubMenus={openSubMenus}
                                         toggleSubMenu={toggleSubMenu}
+                                        collapsedSubMenuKey={collapsedSubMenuKey}
+                                        setCollapsedSubMenuKey={setCollapsedSubMenuKey}
                                     />
                                 ))}
                             </div>
@@ -491,6 +630,8 @@ export default function Sidebar({
                                 key={menu.key}
                                 menu={menu}
                                 collapsed={collapsed}
+                                collapsedSubMenuKey={collapsedSubMenuKey}
+                                setCollapsedSubMenuKey={setCollapsedSubMenuKey}
                             />
                         ))}
                     </div>
