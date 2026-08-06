@@ -7,7 +7,8 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 
 const KATEGORI_OPTIONS = [
     { value: "HPP", label: "HPP" },
-    { value: "Operasional", label: "Operasional" },
+    { value: "OPEX", label: "OPEX" },
+    { value: "CAPEX", label: "CAPEX" },
 ];
 
 const TIPE_NERACA_OPTIONS = [
