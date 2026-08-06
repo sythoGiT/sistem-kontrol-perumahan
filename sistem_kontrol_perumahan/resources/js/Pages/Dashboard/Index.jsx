@@ -66,6 +66,8 @@ function formatRupiah(value) {
 function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
     const [unitQuery, setUnitQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("Semua Status");
+    const [unitRowsPerPage, setUnitRowsPerPage] = useState(10);
+    const [unitCurrentPage, setUnitCurrentPage] = useState(1);
     const [stokQuery, setStokQuery] = useState("");
     const [stokVisible, setStokVisible] = useState(STOK_LIMIT);
     const [stokSortBy, setStokSortBy] = useState("");
@@ -140,6 +142,12 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
             row.statusMaterial === statusFilter;
         return matchesQuery && matchesStatus;
     });
+
+    const totalUnitPages = Math.max(1, Math.ceil(filteredRows.length / unitRowsPerPage));
+    const paginatedRows = filteredRows.slice(
+        (unitCurrentPage - 1) * unitRowsPerPage,
+        unitCurrentPage * unitRowsPerPage
+    );
 
     const statusDistribution = useMemo(() => {
         const counts = { Aman: 0, Warning: 0, Boros: 0, Selesai: 0 };
@@ -239,9 +247,10 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                                     type="text"
                                     placeholder="Cari unit, zona, tukang..."
                                     value={unitQuery}
-                                    onChange={(e) =>
-                                        setUnitQuery(e.target.value)
-                                    }
+                                    onChange={(e) => {
+                                        setUnitQuery(e.target.value);
+                                        setUnitCurrentPage(1);
+                                    }}
                                     className="w-56 rounded-xl border border-border bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-primary"
                                 />
                             </div>
@@ -256,9 +265,10 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                                 <select
                                     id="status-material"
                                     value={statusFilter}
-                                    onChange={(e) =>
-                                        setStatusFilter(e.target.value)
-                                    }
+                                    onChange={(e) => {
+                                        setStatusFilter(e.target.value);
+                                        setUnitCurrentPage(1);
+                                    }}
                                     className="rounded-xl border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
                                 >
                                     {statusOptions.map((s) => (
@@ -296,7 +306,7 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredRows.map((row) => (
+                                {paginatedRows.map((row) => (
                                     <React.Fragment key={row.id}>
                                         <tr className="border-t border-border hover:bg-secondary/50">
                                             <td className="px-4 py-3 font-mono font-bold text-primary">
@@ -349,6 +359,49 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                             </tbody>
                         </table>
                     </div>
+                    {filteredRows.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm">
+                            <div className="flex items-center gap-2">
+                                <span className="text-muted-foreground">Tampilkan</span>
+                                <select 
+                                    className="rounded-lg border border-border bg-white px-2 py-1 outline-none focus:border-primary"
+                                    value={unitRowsPerPage}
+                                    onChange={(e) => {
+                                        setUnitRowsPerPage(Number(e.target.value));
+                                        setUnitCurrentPage(1);
+                                    }}
+                                >
+                                    <option value={5}>5</option>
+                                    <option value={10}>10</option>
+                                    <option value={25}>25</option>
+                                    <option value={50}>50</option>
+                                    <option value={9999}>Semua</option>
+                                </select>
+                                <span className="text-muted-foreground">baris</span>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <span className="text-muted-foreground">
+                                    Halaman {unitCurrentPage} dari {totalUnitPages}
+                                </span>
+                                <div className="flex gap-1">
+                                    <button 
+                                        disabled={unitCurrentPage === 1}
+                                        onClick={() => setUnitCurrentPage(p => Math.max(1, p - 1))}
+                                        className="rounded-lg border border-border bg-white px-3 py-1 hover:bg-slate-50 disabled:opacity-50"
+                                    >
+                                        Prev
+                                    </button>
+                                    <button 
+                                        disabled={unitCurrentPage === totalUnitPages}
+                                        onClick={() => setUnitCurrentPage(p => Math.min(totalUnitPages, p + 1))}
+                                        className="rounded-lg border border-border bg-white px-3 py-1 hover:bg-slate-50 disabled:opacity-50"
+                                    >
+                                        Next
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <div className="space-y-5">
