@@ -353,7 +353,7 @@ export default function AuthenticatedLayout({ children }) {
 
                     {!isProfilePage && (
                         <div
-                            className="fixed inset-x-0 bottom-4 z-50 flex justify-center transition-all duration-300 ease-out md:bottom-6"
+                            className="fixed bottom-4 right-4 z-50 flex h-11 w-11 items-center justify-center transition-all duration-300 ease-out md:bottom-6 md:right-6"
                             onMouseEnter={() => setShowWhatsapp(true)}
                             onMouseLeave={() => setShowWhatsapp(false)}
                             onTouchStart={() => setShowWhatsapp(true)}
