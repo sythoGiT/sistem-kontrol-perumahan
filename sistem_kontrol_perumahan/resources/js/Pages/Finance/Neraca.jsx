@@ -54,7 +54,7 @@ export default function Neraca({ neraca, perTanggal, startDate: initialStartDate
                 {/* Page Header + Controls (satu baris, biar tidak makan tempat vertikal) */}
                 <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 print:hidden">
                     <div>
-                        <h1 className="text-2xl font-bold">Laporan Keuangan</h1>
+                        <h1 className="text-2xl font-bold">Neraca</h1>
                         <p className="text-sm text-muted-foreground">
                             Posisi keuangan proyek pada satu titik waktu tertentu
                         </p>
