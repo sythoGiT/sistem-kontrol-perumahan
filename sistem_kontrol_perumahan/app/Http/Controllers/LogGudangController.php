@@ -88,8 +88,10 @@ class LogGudangController extends Controller
                     ? 'Dihapus'
                     : ($row['row_status'] === 'edited' ? 'Diedit' : null);
                 $row['row_status_by'] = optional($latestHistory?->user)->name;
-                $row['row_status_at'] = optional($latestHistory?->created_at)
-                    ? optional($latestHistory?->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
+                $row['row_status_at'] = $latestHistory?->created_at
+                    ? $latestHistory->created_at instanceof \DateTimeInterface
+                        ? $latestHistory->created_at->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d H:i:s')
+                        : \Illuminate\Support\Carbon::parse($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
                     : null;
                 // Flag: apakah record ini dihapus oleh Super Admin yang sedang login
                 $row['deleted_by_me'] = $log->deleted_at && $deletedByUserId === $currentUserId;
@@ -429,7 +431,11 @@ class LogGudangController extends Controller
                 'action' => $h->action,
                 'summary' => $summary,
                 'details' => $details,
-                'created_at' => $h->created_at->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
+                'created_at' => $h->created_at
+                    ? ($h->created_at instanceof \DateTimeInterface
+                        ? $h->created_at->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d H:i:s')
+                        : \Illuminate\Support\Carbon::parse($h->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s'))
+                    : null,
             ];
         });
 
