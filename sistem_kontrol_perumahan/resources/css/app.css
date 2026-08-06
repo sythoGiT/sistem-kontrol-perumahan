@@ -2,7 +2,7 @@
 @import "tailwindcss";
 
 :root {
-    --background: #eef3f7;
+    --background: #f4f7fa;
     --foreground: #14202b;
     --card: #ffffff;
     --primary: #0f5f7b;
@@ -10,7 +10,7 @@
     --secondary: #e7eef4;
     --secondary-foreground: #030213;
     --muted: #f3f6f9;
-    --muted-foreground: #617181;
+    --muted-foreground: #475569;
     --accent: #d89a2b;
     --accent-foreground: #111827;
     --destructive: #d4183d;

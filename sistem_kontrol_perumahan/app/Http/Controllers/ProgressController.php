@@ -13,6 +13,12 @@ use Inertia\Inertia;
 use App\Services\MaterialConsumptionService;
 use Illuminate\Http\Request;
 
+/**
+ * @OA\Tag(
+ *     name="Progress",
+ *     description="Monitoring dan update progress unit"
+ * )
+ */
 class ProgressController extends Controller
 {
     use LogsActivity;
@@ -21,6 +27,18 @@ class ProgressController extends Controller
     {
     }
 
+    /**
+     * @OA\Get(
+     *     path="/progress",
+     *     tags={"Progress"},
+     *     summary="Monitoring progress seluruh unit",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="per_page", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="status", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="standar", in="query", @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="Halaman monitoring progress")
+     * )
+     */
     public function index(Request $request)
     {
         $perPage = $request->input('per_page', 10);
@@ -82,9 +100,19 @@ class ProgressController extends Controller
         ]);
     }
 
-public function store(StoreProgressUnitRequest $request)
-{
-    $unit = Unit::findOrFail($request->validated('unit_id'));
+    /**
+     * @OA\Post(
+     *     path="/progress",
+     *     tags={"Progress"},
+     *     summary="Update progress unit",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah progress diperbarui")
+     * )
+     */
+    public function store(StoreProgressUnitRequest $request)
+    {
+        $unit = Unit::findOrFail($request->validated('unit_id'));
     $progressPercent = (int) $request->validated('progress_percent');
     $hasil = $this->consumptionService->evaluasiUnit($unit, $progressPercent);
 

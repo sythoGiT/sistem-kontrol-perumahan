@@ -2,13 +2,17 @@ import React, { lazy, Suspense, useMemo, useState } from "react";
 import { Head, router } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import {
-    Building2, Check, ClipboardList, TrendingUp, Search,
+    Building2,
+    Check,
+    ClipboardList,
+    TrendingUp,
+    Search,
     AlertTriangle,
 } from "lucide-react";
 
 // Lazy-loaded chart chunks – recharts tidak ikut di bundle awal halaman
 const OperasionalCharts = lazy(() => import("./OperasionalCharts"));
-const KeuanganCharts    = lazy(() => import("./KeuanganCharts"));
+const KeuanganCharts = lazy(() => import("./KeuanganCharts"));
 
 // Fallback skeleton yang ditampilkan saat chart sedang di-fetch
 function ChartSkeleton() {
@@ -33,7 +37,9 @@ function StatusBadge({ value }) {
         boros: "bg-red-50 text-red-700 ring-red-200",
     };
     return (
-        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${map[status] ?? "bg-slate-100 text-slate-600 ring-slate-200"}`}>
+        <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${map[status] ?? "bg-slate-100 text-slate-600 ring-slate-200"}`}
+        >
             {value}
         </span>
     );
@@ -50,8 +56,10 @@ const STOK_LIMIT = 5;
 function formatRupiah(value) {
     const rounded = Number(value) || 0;
     return rounded.toLocaleString("id-ID", {
-        style: "currency", currency: "IDR",
-        minimumFractionDigits: 0, maximumFractionDigits: 0,
+        style: "currency",
+        currency: "IDR",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
     });
 }
 
@@ -63,9 +71,21 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
     const [stokSortBy, setStokSortBy] = useState("");
     const [stokSortDir, setStokSortDir] = useState("desc");
 
-    const STATUS_COLORS = { Aman: "#10b981", Warning: "#f59e0b", Boros: "#ef4444", Selesai: "#0ea5e9" };
+    const STATUS_COLORS = {
+        Aman: "#10b981",
+        Warning: "#f59e0b",
+        Boros: "#ef4444",
+        Selesai: "#0ea5e9",
+    };
 
-    const statusOptions = ["Semua Status", "Aktif", "Non-aktif", "Aman", "Warning", "Boros"];
+    const statusOptions = [
+        "Semua Status",
+        "Aktif",
+        "Non-aktif",
+        "Aman",
+        "Warning",
+        "Boros",
+    ];
 
     const normalizedStok = (stokGudang ?? []).map((s) => {
         const totalMasuk = Number(s.total_masuk ?? s.totalMasuk ?? 1) || 1;
@@ -83,15 +103,23 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
     });
 
     const filteredStok = normalizedStok
-        .filter((s) => (s.nama || "").toLowerCase().includes(stokQuery.toLowerCase()))
+        .filter((s) =>
+            (s.nama || "").toLowerCase().includes(stokQuery.toLowerCase()),
+        )
         .sort((a, b) => {
             if (!stokSortBy) return 0;
             const dir = stokSortDir === "asc" ? 1 : -1;
             if (stokSortBy === "harga") {
-                return (Number(a.nilai_rupiah ?? a.harga_satuan ?? 0) - Number(b.nilai_rupiah ?? b.harga_satuan ?? 0)) * dir;
+                return (
+                    (Number(a.nilai_rupiah ?? a.harga_satuan ?? 0) -
+                        Number(b.nilai_rupiah ?? b.harga_satuan ?? 0)) *
+                    dir
+                );
             }
             if (stokSortBy === "stok") {
-                return (Number(a.sisa_stok ?? 0) - Number(b.sisa_stok ?? 0)) * dir;
+                return (
+                    (Number(a.sisa_stok ?? 0) - Number(b.sisa_stok ?? 0)) * dir
+                );
             }
             return 0;
         });
@@ -116,7 +144,8 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
     const statusDistribution = useMemo(() => {
         const counts = { Aman: 0, Warning: 0, Boros: 0, Selesai: 0 };
         filteredRows.forEach((r) => {
-            if (counts[r.statusMaterial] !== undefined) counts[r.statusMaterial] += 1;
+            if (counts[r.statusMaterial] !== undefined)
+                counts[r.statusMaterial] += 1;
         });
         return Object.entries(counts)
             .map(([name, value]) => ({ name, value }))
@@ -124,11 +153,38 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
     }, [filteredRows]);
 
     const cards = [
-        { title: "Total Unit", value: `${kpiOperasional.totalUnit ?? 0} Unit`, meta: "Seluruh unit terdaftar", icon: <Building2 size={18} /> },
-        { title: "Unit Sudah Diinput", value: `${kpiOperasional.unitDiinput ?? 0} Unit`, meta: "Sudah memiliki progress terinput", icon: <ClipboardList size={18} /> },
-        { title: "Unit Aktif", value: `${kpiOperasional.unitAktif ?? 0} Unit`, meta: "Status aktif saat ini", icon: <TrendingUp size={18} /> },
-        { title: "Unit Warning", value: `${kpiOperasional.unitWarning ?? 0} Unit`, meta: "Mendekati batas standar", icon: <AlertTriangle size={18} />, tone: "warn" },
-        { title: "Unit Boros Material", value: `${kpiOperasional.unitBoros ?? 0} Unit`, meta: "Pemakaian over standar", icon: <AlertTriangle size={18} />, tone: "down" },
+        {
+            title: "Total Unit",
+            value: `${kpiOperasional.totalUnit ?? 0} Unit`,
+            meta: "Seluruh unit terdaftar",
+            icon: <Building2 size={18} />,
+        },
+        {
+            title: "Unit Sudah Diinput",
+            value: `${kpiOperasional.unitDiinput ?? 0} Unit`,
+            meta: "Sudah memiliki progress terinput",
+            icon: <ClipboardList size={18} />,
+        },
+        {
+            title: "Unit Aktif",
+            value: `${kpiOperasional.unitAktif ?? 0} Unit`,
+            meta: "Status aktif saat ini",
+            icon: <TrendingUp size={18} />,
+        },
+        {
+            title: "Unit Warning",
+            value: `${kpiOperasional.unitWarning ?? 0} Unit`,
+            meta: "Mendekati batas standar",
+            icon: <AlertTriangle size={18} />,
+            tone: "warn",
+        },
+        {
+            title: "Unit Boros Material",
+            value: `${kpiOperasional.unitBoros ?? 0} Unit`,
+            meta: "Pemakaian over standar",
+            icon: <AlertTriangle size={18} />,
+            tone: "down",
+        },
     ];
 
     return (
@@ -153,7 +209,15 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                             </span>
                         </div>
                         <p
-                            className={`mt-3 text-xs ${c.tone === "up" ? "text-emerald-600" : c.tone === "warn" ? "text-amber-500" : c.tone === "down" ? "text-red-500" : "text-muted-foreground"}`}
+                            className={`mt-3 text-xs ${
+                                c.tone === "up"
+                                    ? "text-emerald-700"
+                                    : c.tone === "warn"
+                                      ? "text-amber-700"
+                                      : c.tone === "down"
+                                        ? "text-red-700"
+                                        : "text-muted-foreground"
+                            }`}
                         >
                             {c.meta}
                         </p>
@@ -181,19 +245,29 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                                     className="w-56 rounded-xl border border-border bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-primary"
                                 />
                             </div>
-                            <select
-                                value={statusFilter}
-                                onChange={(e) =>
-                                    setStatusFilter(e.target.value)
-                                }
-                                className="rounded-xl border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
-                            >
-                                {statusOptions.map((s) => (
-                                    <option key={s} value={s}>
-                                        {s}
-                                    </option>
-                                ))}
-                            </select>
+                            <div>
+                                <label
+                                    htmlFor="status-material"
+                                    className="sr-only"
+                                >
+                                    Filter Status Material
+                                </label>
+
+                                <select
+                                    id="status-material"
+                                    value={statusFilter}
+                                    onChange={(e) =>
+                                        setStatusFilter(e.target.value)
+                                    }
+                                    className="rounded-xl border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+                                >
+                                    {statusOptions.map((s) => (
+                                        <option key={s} value={s}>
+                                            {s}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -299,25 +373,51 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                             </div>
                         </div>
                         <div className="mt-4 flex items-center gap-2">
-                            <select
-                                value={stokSortBy}
-                                onChange={(e) => setStokSortBy(e.target.value)}
-                                className="rounded-lg border border-border bg-white py-1 pl-3 pr-2 text-xs focus:outline-none"
-                            >
-                                <option value="" disabled hidden className= "text-gray-400  ">
-                                    Urutkan
-                                </option>
-                                <option value="harga">Harga</option>
-                                <option value="stok">Stok</option>
-                            </select>
-                            <select
-                                value={stokSortDir}
-                                onChange={(e) => setStokSortDir(e.target.value)}
-                                className="rounded-lg border border-border bg-white py-1 pl-3 pr-2 text-xs focus:outline-none"
-                            >
-                                <option value="desc">Terbesar</option>
-                                <option value="asc">Terkecil</option>
-                            </select>
+                            <div>
+                                <label htmlFor="sort-stok" className="sr-only">
+                                    Urutkan Stok Gudang
+                                </label>
+
+                                <select
+                                    id="sort-stok"
+                                    value={stokSortBy}
+                                    onChange={(e) =>
+                                        setStokSortBy(e.target.value)
+                                    }
+                                    className="rounded-lg border border-border bg-white py-1 pl-3 pr-2 text-xs focus:outline-none"
+                                >
+                                    <option
+                                        value=""
+                                        disabled
+                                        hidden
+                                        className="text-gray-400"
+                                    >
+                                        Urutkan
+                                    </option>
+                                    <option value="harga">Harga</option>
+                                    <option value="stok">Stok</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label
+                                    htmlFor="sort-direction"
+                                    className="sr-only"
+                                >
+                                    Urutan Stok Gudang
+                                </label>
+
+                                <select
+                                    id="sort-direction"
+                                    value={stokSortDir}
+                                    onChange={(e) =>
+                                        setStokSortDir(e.target.value)
+                                    }
+                                    className="rounded-lg border border-border bg-white py-1 pl-3 pr-2 text-xs focus:outline-none"
+                                >
+                                    <option value="desc">Terbesar</option>
+                                    <option value="asc">Terkecil</option>
+                                </select>
+                            </div>
                         </div>
                         <div className="mt-5 space-y-3">
                             {visibleStok.map((s) => (
@@ -346,9 +446,15 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                                 </div>
                             ))}
                             <div className="grid gap-2">
-                                    <button type="button" onClick={() => router.visit(route('stok.index'))} className="rounded-2xl border border-border bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                                        Tampilkan Semua
-                                    </button>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        router.visit(route("stok.index"))
+                                    }
+                                    className="rounded-2xl border border-border bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                >
+                                    Tampilkan Semua
+                                </button>
                             </div>
                             {filteredStok.length === 0 && (
                                 <p className="text-xs text-muted-foreground">
@@ -373,34 +479,98 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
     );
 }
 
-function KeuanganContent({ kpiKeuangan, cashflowWeekly = [], topPengeluaran = [] }) {
+function KeuanganContent({
+    kpiKeuangan,
+    cashflowWeekly = [],
+    topPengeluaran = [],
+}) {
     const cards = [
-        { title: "Total Modal Masuk", value: formatRupiah(kpiKeuangan.totalModalMasuk ?? 0), meta: "Total penerimaan kas masuk proyek", icon: <Building2 size={18} /> },
-        { title: "Total Pengeluaran", value: formatRupiah(kpiKeuangan.totalPengeluaran ?? 0), meta: "Total biaya keluar proyek", icon: <TrendingUp size={18} />, tone: "down" },
-        { title: "Saldo Kas", value: formatRupiah(kpiKeuangan.saldoKas ?? 0), meta: "Saldo kas bulan ini", icon: <Check size={18} />, tone: (kpiKeuangan.saldoKas ?? 0) >= 0 ? "up" : "down" },
-        { title: "Nilai Material Masuk", value: formatRupiah(kpiKeuangan.nilaiMaterialMasuk ?? 0), meta: "Nilai pembelian material masuk", icon: <ClipboardList size={18} /> },
-        { title: "Pengeluaran Bulan Ini", value: formatRupiah(kpiKeuangan.pengeluaranBulanIni ?? 0), meta: "Log keluar gudang bulan berjalan", icon: <TrendingUp size={18} />, tone: "down" },
-        { title: "Total Material Keluar", value: formatRupiah(kpiKeuangan.totalMaterialKeluar ?? 0), meta: "Jumlah nominal material yang keluar", icon: <TrendingUp size={18} />, tone: "down" },
-        { title: "Sisa Material Keluar", value: formatRupiah(kpiKeuangan.sisaMaterialKeluar ?? 0), meta: "Nilai sisa material yang tersisa dalam rupiah", icon: <ClipboardList size={18} /> },
+        {
+            title: "Total Modal Masuk",
+            value: formatRupiah(kpiKeuangan.totalModalMasuk ?? 0),
+            meta: "Total penerimaan kas masuk proyek",
+            icon: <Building2 size={18} />,
+        },
+        {
+            title: "Total Pengeluaran",
+            value: formatRupiah(kpiKeuangan.totalPengeluaran ?? 0),
+            meta: "Total biaya keluar proyek",
+            icon: <TrendingUp size={18} />,
+            tone: "down",
+        },
+        {
+            title: "Saldo Kas",
+            value: formatRupiah(kpiKeuangan.saldoKas ?? 0),
+            meta: "Saldo kas bulan ini",
+            icon: <Check size={18} />,
+            tone: (kpiKeuangan.saldoKas ?? 0) >= 0 ? "up" : "down",
+        },
+        {
+            title: "Nilai Material Masuk",
+            value: formatRupiah(kpiKeuangan.nilaiMaterialMasuk ?? 0),
+            meta: "Nilai pembelian material masuk",
+            icon: <ClipboardList size={18} />,
+        },
+        {
+            title: "Pengeluaran Bulan Ini",
+            value: formatRupiah(kpiKeuangan.pengeluaranBulanIni ?? 0),
+            meta: "Log keluar gudang bulan berjalan",
+            icon: <TrendingUp size={18} />,
+            tone: "down",
+        },
+        {
+            title: "Total Material Keluar",
+            value: formatRupiah(kpiKeuangan.totalMaterialKeluar ?? 0),
+            meta: "Jumlah nominal material yang keluar",
+            icon: <TrendingUp size={18} />,
+            tone: "down",
+        },
+        {
+            title: "Sisa Material Keluar",
+            value: formatRupiah(kpiKeuangan.sisaMaterialKeluar ?? 0),
+            meta: "Nilai sisa material yang tersisa dalam rupiah",
+            icon: <ClipboardList size={18} />,
+        },
     ];
 
-    const maxCashflow = Math.max(1, ...(cashflowWeekly || []).flatMap((item) => [item.masuk ?? 0, item.keluar ?? 0]));
+    const maxCashflow = Math.max(
+        1,
+        ...(cashflowWeekly || []).flatMap((item) => [
+            item.masuk ?? 0,
+            item.keluar ?? 0,
+        ]),
+    );
 
     return (
         <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {cards.map((c) => (
-                    <div key={c.title} className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                    <div
+                        key={c.title}
+                        className="rounded-2xl border border-border bg-white p-5 shadow-sm"
+                    >
                         <div className="flex items-start justify-between gap-3">
                             <div>
-                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{c.title}</p>
-                                <p className="mt-4 text-3xl font-extrabold tracking-tight">{c.value}</p>
+                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                    {c.title}
+                                </p>
+                                <p className="mt-4 text-3xl font-extrabold tracking-tight">
+                                    {c.value}
+                                </p>
                             </div>
                             <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-900">
                                 {c.icon}
                             </span>
                         </div>
-                        <p className={`mt-3 text-xs ${c.tone === "up" ? "text-emerald-600" : c.tone === "down" ? "text-red-500" : "text-muted-foreground"}`}>
+                        <p
+                            className={`mt-3 text-xs ${
+                                c.tone === "up"
+                                    ? "text-emerald-700"
+                                    : c.tone === "down"
+                                      ? "text-red-700"
+                                      : "text-muted-foreground"
+                            }`}
+                        >
                             {c.meta}
                         </p>
                     </div>
@@ -419,17 +589,32 @@ function KeuanganContent({ kpiKeuangan, cashflowWeekly = [], topPengeluaran = []
                 <div className="space-y-5">
                     <div className="overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm">
                         <h3 className="font-bold">Akun Pengeluaran Terbesar</h3>
-                        <p className="mt-1 text-sm text-muted-foreground">Ringkasan akun material dengan pengeluaran tertinggi.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Ringkasan akun material dengan pengeluaran
+                            tertinggi.
+                        </p>
                         <div className="mt-5 space-y-4">
                             {topPengeluaran.length ? (
                                 topPengeluaran.map((item) => (
-                                    <div key={item.nama} className="rounded-2xl border border-border bg-white p-4">
+                                    <div
+                                        key={item.nama}
+                                        className="rounded-2xl border border-border bg-white p-4"
+                                    >
                                         <div className="flex items-center justify-between gap-3">
-                                            <p className="font-semibold text-slate-900">{item.nama}</p>
-                                            <p className="text-xs font-semibold text-slate-700">{formatRupiah(item.total)}</p>
+                                            <p className="font-semibold text-slate-900">
+                                                {item.nama}
+                                            </p>
+                                            <p className="text-xs font-semibold text-slate-700">
+                                                {formatRupiah(item.total)}
+                                            </p>
                                         </div>
                                         <div className="mt-3 h-2.5 rounded-full bg-slate-100">
-                                            <div className="h-2.5 rounded-full bg-emerald-500" style={{ width: `${Math.min(100, Math.round((item.total / maxCashflow) * 100))}%` }} />
+                                            <div
+                                                className="h-2.5 rounded-full bg-emerald-500"
+                                                style={{
+                                                    width: `${Math.min(100, Math.round((item.total / maxCashflow) * 100))}%`,
+                                                }}
+                                            />
                                         </div>
                                     </div>
                                 ))
@@ -461,7 +646,11 @@ export default function DashboardIndex(props) {
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div>
                             <h1 className="text-2xl font-bold">
-                                {showTabs ? "Dashboard" : tab === "operasional" ? "Ringkasan Operasional Proyek" : "Ringkasan Keuangan Proyek"}
+                                {showTabs
+                                    ? "Dashboard"
+                                    : tab === "operasional"
+                                      ? "Ringkasan Operasional Proyek"
+                                      : "Ringkasan Keuangan Proyek"}
                             </h1>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 {tab === "operasional"
@@ -490,7 +679,12 @@ export default function DashboardIndex(props) {
                 </div>
 
                 {tab === "operasional" && canOperasional && (
-                    <OperasionalContent kpiOperasional={props.kpiOperasional} rows={props.rows} monitoring={props.monitoring} stokGudang={props.stokGudang} />
+                    <OperasionalContent
+                        kpiOperasional={props.kpiOperasional}
+                        rows={props.rows}
+                        monitoring={props.monitoring}
+                        stokGudang={props.stokGudang}
+                    />
                 )}
                 {tab === "keuangan" && canKeuangan && (
                     <KeuanganContent
