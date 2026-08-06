@@ -389,6 +389,7 @@ export default function LogGudangIndex({
                                         onChange={setSearch}
                                     />
                                     <select
+                                        aria-label="Urutkan berdasarkan"
                                         value={sortBy}
                                         onChange={(e) =>
                                             setSortBy(e.target.value)
@@ -400,6 +401,7 @@ export default function LogGudangIndex({
                                         <option value="total">Total</option>
                                     </select>
                                     <select
+                                        aria-label="Arah pengurutan"
                                         value={sortDir}
                                         onChange={(e) =>
                                             setSortDir(e.target.value)
@@ -418,6 +420,7 @@ export default function LogGudangIndex({
                                         </option>
                                     </select>
                                     <select
+                                        aria-label="Jumlah data per halaman"
                                         value={perPage}
                                         onChange={(e) =>
                                             setPerPage(Number(e.target.value))
@@ -552,19 +555,35 @@ export default function LogGudangIndex({
                                                             <div className="flex gap-2">
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => openEdit(r)}
+                                                                    onClick={() =>
+                                                                        openEdit(
+                                                                            r,
+                                                                        )
+                                                                    }
                                                                     title="Edit"
                                                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
                                                                 >
-                                                                    <Edit3 size={15} />
+                                                                    <Edit3
+                                                                        size={
+                                                                            15
+                                                                        }
+                                                                    />
                                                                 </button>
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => handleDelete(r)}
+                                                                    onClick={() =>
+                                                                        handleDelete(
+                                                                            r,
+                                                                        )
+                                                                    }
                                                                     title="Hapus"
                                                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"
                                                                 >
-                                                                    <Trash2 size={15} />
+                                                                    <Trash2
+                                                                        size={
+                                                                            15
+                                                                        }
+                                                                    />
                                                                 </button>
                                                             </div>
                                                         )}
@@ -607,6 +626,7 @@ export default function LogGudangIndex({
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
+                                        aria-label="Halaman sebelumnya"
                                         onClick={() =>
                                             gotoPage(
                                                 "masuk",
@@ -624,6 +644,7 @@ export default function LogGudangIndex({
                                     </span>
                                     <button
                                         type="button"
+                                        aria-label="Halaman berikutnya"
                                         onClick={() =>
                                             gotoPage(
                                                 "masuk",
@@ -651,6 +672,7 @@ export default function LogGudangIndex({
                                         onChange={setSearch}
                                     />
                                     <select
+                                        aria-label="Urutkan berdasarkan"
                                         value={sortBy}
                                         onChange={(e) =>
                                             setSortBy(e.target.value)
@@ -662,6 +684,7 @@ export default function LogGudangIndex({
                                         <option value="total">Total</option>
                                     </select>
                                     <select
+                                        aria-label="Arah pengurutan"
                                         value={sortDir}
                                         onChange={(e) =>
                                             setSortDir(e.target.value)
@@ -680,6 +703,7 @@ export default function LogGudangIndex({
                                         </option>
                                     </select>
                                     <select
+                                        aria-label="Jumlah data per halaman"
                                         value={perPage}
                                         onChange={(e) =>
                                             setPerPage(Number(e.target.value))
@@ -935,6 +959,7 @@ export default function LogGudangIndex({
 
                         <div className="mt-2 flex items-center gap-2">
                             <select
+                                aria-label="Urutkan stok berdasarkan"
                                 value={stokSortBy}
                                 onChange={(e) => setStokSortBy(e.target.value)}
                                 className="rounded-lg border border-border bg-white py-1 pl-3 pr-2 text-xs focus:outline-none"
@@ -944,6 +969,7 @@ export default function LogGudangIndex({
                                 <option value="stok">Stok</option>
                             </select>
                             <select
+                                aria-label="Arah pengurutan stok"
                                 value={stokSortDir}
                                 onChange={(e) => setStokSortDir(e.target.value)}
                                 className="rounded-lg border border-border bg-white py-1 pl-3 pr-2 text-xs focus:outline-none"

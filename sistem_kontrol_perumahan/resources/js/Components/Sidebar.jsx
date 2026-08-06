@@ -63,7 +63,7 @@ function MenuItem({
                         ${
                             isCurrentlyActive
                                 ? "bg-primary text-white shadow-md"
-                                : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"
+                                : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-white"
                         }`}
                 >
                     <div className="flex items-center gap-3 truncate">
@@ -101,7 +101,7 @@ function MenuItem({
                                         ${
                                             isChildCurrent
                                                 ? "bg-primary/20 text-white font-medium"
-                                                : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-white"
+                                                : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-white"
                                         }
                                         ${!childRouteExists ? "opacity-50 cursor-not-allowed" : ""}`}
                                 >
@@ -140,7 +140,7 @@ function MenuItem({
                 ${
                     isActive
                         ? "bg-primary text-white shadow-md"
-                        : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"
+                        : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-white"
                 }
                 ${!routeExists ? "opacity-50 cursor-not-allowed" : ""}`}
         >
@@ -240,8 +240,14 @@ export default function Sidebar({
             title: "Dashboard",
             route: "dashboard",
             icon: Home,
-            roles: ["Super Admin", "Admin", "Owner", "Admin Keuangan", "Pengguna"],
-        }
+            roles: [
+                "Super Admin",
+                "Admin",
+                "Owner",
+                "Admin Keuangan",
+                "Pengguna",
+            ],
+        },
     ];
 
     const menuGroups = [
@@ -406,6 +412,7 @@ export default function Sidebar({
 
                 <button
                     type="button"
+                    aria-label={collapsed ? "Buka Sidebar" : "Tutup Sidebar"}
                     onClick={onToggle}
                     title={collapsed ? "Buka sidebar" : "Tutup sidebar"}
                     className={`hidden lg:flex h-6 w-6 shrink-0 items-center justify-center rounded-full
@@ -444,7 +451,7 @@ export default function Sidebar({
                             <button
                                 type="button"
                                 onClick={() => toggleGroup(group.key)}
-                                className="flex w-full items-center justify-between px-4 py-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50 transition-colors hover:text-sidebar-foreground"
+                                className="flex w-full items-center justify-between px-4 py-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground transition-colors hover:text-sidebar-foreground"
                             >
                                 <div className="flex items-center gap-2">
                                     <group.icon size={14} />
@@ -497,6 +504,7 @@ export default function Sidebar({
                 <div className="flex items-center justify-between rounded-xl bg-sidebar-accent/60 px-3 py-2.5">
                     <button
                         type="button"
+                        aria-label="Menu Akun"
                         onClick={() =>
                             collapsed && setShowAccountMenu((v) => !v)
                         }
@@ -517,8 +525,9 @@ export default function Sidebar({
                     {!collapsed && (
                         <button
                             type="button"
+                            aria-label="Keluar"
                             onClick={() => setShowLogoutConfirm(true)}
-                            className="cursor-pointer rounded-lg p-1.5 text-sidebar-foreground/50 hover:bg-red-500/20 hover:text-red-300"
+                            className="cursor-pointer rounded-lg p-1.5 text-sidebar-foreground hover:bg-red-500/20 hover:text-red-300"
                             title="Keluar"
                         >
                             <LogOut size={15} />
@@ -535,11 +544,12 @@ export default function Sidebar({
                         </div>
                         <button
                             type="button"
+                            aria-label="Keluar"
                             onClick={() => {
                                 setShowAccountMenu(false);
                                 setShowLogoutConfirm(true);
                             }}
-                            className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs text-sidebar-foreground/80 hover:bg-red-500/20 hover:text-red-300"
+                            className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs text-sidebar-foreground hover:bg-red-500/20 hover:text-red-300"
                         >
                             <LogOut size={14} />
                             Keluar

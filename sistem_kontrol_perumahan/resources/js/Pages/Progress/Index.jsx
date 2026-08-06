@@ -13,7 +13,7 @@ function StatusBadge({ status }) {
     if (!status) return <span className="text-xs text-slate-400">-</span>;
     return (
         <span
-            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${STATUS_COLOR[status] ?? "bg-slate-100 text-slate-500 ring-slate-200"}`}
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${STATUS_COLOR[status] ?? "bg-slate-200 text-slate-700 ring-slate-300"}`}
         >
             {status}
         </span>
@@ -27,7 +27,7 @@ function UnitStatusBadge({ status }) {
             className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${
                 isAktif
                     ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                    : "bg-slate-100 text-slate-500 ring-slate-200"
+                    : "bg-slate-200 text-slate-700 ring-slate-300"
             }`}
         >
             {status ?? "Non-Aktif"}
@@ -37,13 +37,13 @@ function UnitStatusBadge({ status }) {
 
 function UnitStatusPreviewBadge({ status }) {
     const map = {
-        "NOT STARTED": "bg-slate-100 text-slate-500 ring-slate-200",
+        "NOT STARTED": "bg-slate-200 text-slate-700 ring-slate-300",
         "ON PROGRESS": "bg-sky-50 text-sky-700 ring-sky-200",
         DONE: "bg-emerald-50 text-emerald-700 ring-emerald-200",
     };
     return (
         <span
-            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${map[status] ?? "bg-slate-100 text-slate-500 ring-slate-200"}`}
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${map[status] ?? "bg-slate-200 text-slate-700 ring-slate-300"}`}
         >
             {status}
         </span>
@@ -72,7 +72,13 @@ function getOverallStatus(unitId, monitoring) {
     }, null);
 }
 
-export default function ProgressIndex({ units, masterStandars, monitoring, pagination, filters }) {
+export default function ProgressIndex({
+    units,
+    masterStandars,
+    monitoring,
+    pagination,
+    filters,
+}) {
     const [selectedUnit, setSelectedUnit] = useState(null);
     const [expandedUnitId, setExpandedUnitId] = useState(null);
     const [historyUnit, setHistoryUnit] = useState(null);
@@ -128,8 +134,6 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
         });
     }
 
-   
-
     return (
         <AuthenticatedLayout>
             <Head title="Update Progress Unit" />
@@ -140,18 +144,19 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                         <h1 className="text-xl font-bold text-slate-900">
                             Update Progress Unit
                         </h1>
-                        <p className="text-sm text-slate-500">
-                            Input klaim progres lapangan,
-                            membandingkan dengan pemakaian material.
+                        <p className="text-sm text-slate-700">
+                            Input klaim progres lapangan, membandingkan dengan
+                            pemakaian material.
                         </p>
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
                             <div className="flex items-center gap-2">
-                               <h2 className="text-sm font-bold text-slate-900">
+                                <h2 className="text-sm font-bold text-slate-900">
                                     Daftar Unit ({units.length}
-                                    {pagination ? ` / ${pagination.total}` : ""})
+                                    {pagination ? ` / ${pagination.total}` : ""}
+                                    )
                                 </h2>
                                 <div className="flex flex-wrap gap-2 items-center">
                                     <div className="flex gap-1.5">
@@ -162,17 +167,17 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                             className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                                                 filters.status === null
                                                     ? "bg-slate-900 text-white"
-                                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                                    : "bg-slate-200 text-slate-600 hover:bg-slate-200"
                                             }`}
                                         >
                                             Semua Status
                                         </button>
                                         <button
                                             onClick={() =>
-                                                setSelectedStatusFilter('AMAN')
+                                                setSelectedStatusFilter("AMAN")
                                             }
                                             className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
-                                                filters.status === 'AMAN'
+                                                filters.status === "AMAN"
                                                     ? "bg-emerald-600 text-white"
                                                     : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                                             }`}
@@ -181,10 +186,12 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                         </button>
                                         <button
                                             onClick={() =>
-                                                setSelectedStatusFilter('WARNING')
+                                                setSelectedStatusFilter(
+                                                    "WARNING",
+                                                )
                                             }
                                             className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
-                                                filters.status === 'WARNING'
+                                                filters.status === "WARNING"
                                                     ? "bg-amber-500 text-white"
                                                     : "bg-amber-50 text-amber-700 hover:bg-amber-100"
                                             }`}
@@ -193,10 +200,10 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                         </button>
                                         <button
                                             onClick={() =>
-                                                setSelectedStatusFilter('BOROS')
+                                                setSelectedStatusFilter("BOROS")
                                             }
                                             className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
-                                                filters.status === 'BOROS'
+                                                filters.status === "BOROS"
                                                     ? "bg-red-600 text-white"
                                                     : "bg-red-50 text-red-700 hover:bg-red-100"
                                             }`}
@@ -205,12 +212,23 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                         </button>
                                     </div>
                                     <div className="h-4 w-px bg-slate-300 hidden sm:block"></div>
+                                    <label
+                                        htmlFor="filter-standar"
+                                        className="sr-only"
+                                    >
+                                        Filter Standar
+                                    </label>
                                     <select
+                                        id="filter-standar"
+                                        aria-label="Filter Standar"
                                         value={filters.standar || ""}
                                         onChange={(e) =>
-                                            goToServer({ standar: e.target.value || null, page: 1 })
+                                            goToServer({
+                                                standar: e.target.value || null,
+                                                page: 1,
+                                            })
                                         }
-                                        className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none hover:bg-slate-100 focus:border-sky-600"
+                                        className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none hover:bg-slate-200 focus:border-sky-600"
                                     >
                                         <option value="">Semua Standar</option>
                                         {masterStandars.map((std) => (
@@ -221,7 +239,12 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                     </select>
                                 </div>
                             </div>
-                           <select
+                            <label htmlFor="per-page" className="sr-only">
+                                Jumlah Data Per Halaman
+                            </label>
+                            <select
+                                id="per-page"
+                                aria-label="Jumlah Data Per Halaman"
                                 value={filters.per_page}
                                 onChange={(e) =>
                                     setPageSize(
@@ -238,7 +261,7 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                             </select>
                         </div>
                         <table className="w-full text-sm">
-                            <thead className="bg-slate-100 text-xs uppercase tracking-wider text-slate-500">
+                            <thead className="bg-slate-200 text-xs uppercase tracking-wider text-slate-700">
                                 <tr>
                                     <th className="px-4 py-3 text-left font-semibold">
                                         Unit
@@ -267,18 +290,19 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                 {units.map((unit) => (
                                     <React.Fragment key={unit.id}>
                                         <tr className="border-t border-slate-200 hover:bg-slate-50 transition-colors">
-                                            <td className="px-4 py-3 font-mono font-bold text-sky-600">
+                                            <td className="px-4 py-3 font-mono font-bold text-sky-700">
                                                 {unit.nama_unit}
                                             </td>
                                             <td className="px-4 py-3 font-semibold text-slate-700">
-                                                {unit.master_standar?.nama_standar ?? "-"}
+                                                {unit.master_standar
+                                                    ?.nama_standar ?? "-"}
                                             </td>
                                             <td className="px-4 py-3">
                                                 {unit.latest_progress
                                                     ? `${unit.latest_progress.progress_percent}%`
                                                     : "-"}
                                             </td>
-                                            <td className="px-4 py-3 text-slate-500">
+                                            <td className="px-4 py-3 text-slate-700">
                                                 {unit.latest_progress
                                                     ?.tanggal_update ?? "-"}
                                             </td>
@@ -301,7 +325,7 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                                         onClick={() =>
                                                             openUpdate(unit)
                                                         }
-                                                        className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-sky-600 hover:border-sky-600"
+                                                        className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-sky-800 hover:border-sky-600"
                                                     >
                                                         Update Progress
                                                     </button>
@@ -373,17 +397,17 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                                                             row.nama_material
                                                                         }
                                                                     </td>
-                                                                    <td className="py-2 text-slate-500">
+                                                                    <td className="py-2 text-slate-700">
                                                                         {
                                                                             row.standar
                                                                         }
                                                                     </td>
-                                                                    <td className="py-2 text-slate-500">
+                                                                    <td className="py-2 text-slate-700">
                                                                         {
                                                                             row.aktual
                                                                         }
                                                                     </td>
-                                                                    <td className="py-2 text-slate-500">
+                                                                    <td className="py-2 text-slate-700">
                                                                         {Math.max(
                                                                             row.sisa,
                                                                             0,
@@ -412,7 +436,10 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                 <button
                                     onClick={() =>
                                         goToServer({
-                                            page: Math.max(1, pagination.current_page - 1),
+                                            page: Math.max(
+                                                1,
+                                                pagination.current_page - 1,
+                                            ),
                                         })
                                     }
                                     disabled={pagination.current_page === 1}
@@ -421,16 +448,23 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                 >
                                     <ChevronLeft size={15} />
                                 </button>
-                                <span className="text-slate-500">
-                                    Halaman {pagination.current_page} / {pagination.last_page}
+                                <span className="text-slate-700">
+                                    Halaman {pagination.current_page} /{" "}
+                                    {pagination.last_page}
                                 </span>
                                 <button
                                     onClick={() =>
                                         goToServer({
-                                            page: Math.min(pagination.last_page, pagination.current_page + 1),
+                                            page: Math.min(
+                                                pagination.last_page,
+                                                pagination.current_page + 1,
+                                            ),
                                         })
                                     }
-                                    disabled={pagination.current_page === pagination.last_page}
+                                    disabled={
+                                        pagination.current_page ===
+                                        pagination.last_page
+                                    }
                                     title="Selanjutnya"
                                     className="cursor-pointer inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40"
                                 >
@@ -452,7 +486,7 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                 <h2 className="mb-1 text-lg font-bold text-slate-900">
                                     Update Progress — {selectedUnit.nama_unit}
                                 </h2>
-                                <p className="mb-5 text-sm text-slate-500">
+                                <p className="mb-5 text-sm text-slate-700">
                                     Progress terakhir:{" "}
                                     {selectedUnit.latest_progress
                                         ?.progress_percent ?? 0}
@@ -461,7 +495,7 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
 
                                 <form onSubmit={submit} className="space-y-4">
                                     <div>
-                                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
                                             Progress (%)
                                         </label>
                                         <input
@@ -486,7 +520,7 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                     </div>
 
                                     <div>
-                                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
                                             Tanggal Update
                                         </label>
                                         <input
@@ -508,14 +542,14 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                     </div>
 
                                     <div>
-                                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
                                             Status
                                         </label>
                                         <div className="flex items-center gap-2">
                                             <UnitStatusPreviewBadge
                                                 status={data.status}
                                             />
-                                            <span className="text-xs text-slate-500">
+                                            <span className="text-xs text-slate-700">
                                                 Otomatis mengikuti progress (%)
                                             </span>
                                         </div>
@@ -557,14 +591,14 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                 <h2 className="mb-1 text-lg font-bold text-slate-900">
                                     Riwayat Progress - {historyUnit.nama_unit}
                                 </h2>
-                                <p className="mb-4 text-sm text-slate-500">
+                                <p className="mb-4 text-sm text-slate-700">
                                     Seluruh histori update progress unit ini,
                                     terbaru di atas.
                                 </p>
 
                                 <div className="max-h-96 overflow-y-auto">
                                     <table className="w-full text-sm">
-                                        <thead className="sticky top-0 bg-slate-100 text-xs uppercase tracking-wider text-slate-500">
+                                        <thead className="sticky top-0 bg-slate-200 text-xs uppercase tracking-wider text-slate-700">
                                             <tr>
                                                 <th className="px-3 py-2 text-left font-semibold">
                                                     Tanggal
@@ -601,14 +635,14 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                                         key={h.id}
                                                         className="border-t border-slate-200"
                                                     >
-                                                        <td className="px-3 py-2 text-slate-500">
+                                                        <td className="px-3 py-2 text-slate-700">
                                                             {h.tanggal_update}
                                                         </td>
                                                         <td className="px-3 py-2 font-semibold text-slate-700">
                                                             {h.progress_percent}
                                                             %
                                                         </td>
-                                                        <td className="px-3 py-2 text-slate-500">
+                                                        <td className="px-3 py-2 text-slate-700">
                                                             {h.status}
                                                         </td>
                                                         <td className="px-3 py-2">
@@ -618,7 +652,7 @@ export default function ProgressIndex({ units, masterStandars, monitoring, pagin
                                                                 }
                                                             />
                                                         </td>
-                                                        <td className="px-3 py-2 text-slate-500">
+                                                        <td className="px-3 py-2 text-slate-700">
                                                             {h.updated_by
                                                                 ?.name ?? "-"}
                                                         </td>
