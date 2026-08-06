@@ -89,7 +89,7 @@ class LogGudangController extends Controller
                     : ($row['row_status'] === 'edited' ? 'Diedit' : null);
                 $row['row_status_by'] = optional($latestHistory?->user)->name;
                 $row['row_status_at'] = optional($latestHistory?->created_at)
-                    ? optional($latestHistory?->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
+                    ? ($latestHistory?->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
                     : null;
                 // Flag: apakah record ini dihapus oleh Super Admin yang sedang login
                 $row['deleted_by_me'] = $log->deleted_at && $deletedByUserId === $currentUserId;
