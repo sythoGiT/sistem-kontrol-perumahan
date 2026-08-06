@@ -7,7 +7,8 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 
 const KATEGORI_OPTIONS = [
     { value: "HPP", label: "HPP" },
-    { value: "Operasional", label: "Operasional" },
+    { value: "OPEX", label: "OPEX" },
+    { value: "CAPEX", label: "CAPEX" },
 ];
 
 const TIPE_NERACA_OPTIONS = [
@@ -795,7 +796,9 @@ export default function Index({
                                                     <div className="flex gap-2">
                                                         <button
                                                             type="button"
-                                                            onClick={() => openEdit(akun)}
+                                                            onClick={() =>
+                                                                openEdit(akun)
+                                                            }
                                                             title="Edit"
                                                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
                                                         >
@@ -803,7 +806,9 @@ export default function Index({
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => openDelete(akun)}
+                                                            onClick={() =>
+                                                                openDelete(akun)
+                                                            }
                                                             title="Hapus"
                                                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"
                                                         >

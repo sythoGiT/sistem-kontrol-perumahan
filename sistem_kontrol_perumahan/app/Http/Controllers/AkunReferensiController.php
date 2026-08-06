@@ -9,8 +9,23 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
+/**
+ * @OA\Tag(
+ *     name="Keuangan - Akun Referensi",
+ *     description="Manajemen akun referensi untuk laporan dan jurnal"
+ * )
+ */
 class AkunReferensiController extends Controller
 {
+    /**
+     * @OA\Get(
+     *     path="/finance/akun-referensi",
+     *     tags={"Keuangan - Akun Referensi"},
+     *     summary="List akun referensi",
+     *     security={{"sanctum": {}}},
+     *     @OA\Response(response=200, description="Halaman daftar akun referensi")
+     * )
+     */
     public function index()
     {
         $user = Auth::user();
@@ -142,6 +157,16 @@ class AkunReferensiController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/finance/akun-referensi",
+     *     tags={"Keuangan - Akun Referensi"},
+     *     summary="Tambah akun referensi",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah akun referensi dibuat")
+     * )
+     */
     public function store(StoreAkunReferensiRequest $request)
     {
         $akun = AkunReferensi::create([
@@ -162,6 +187,17 @@ class AkunReferensiController extends Controller
         return to_route('finance.akun-referensi')->with('success', 'Akun berhasil ditambahkan.');
     }
 
+    /**
+     * @OA\Put(
+     *     path="/finance/akun-referensi/{akunReferensi}",
+     *     tags={"Keuangan - Akun Referensi"},
+     *     summary="Update akun referensi",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="akunReferensi", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah akun referensi diperbarui")
+     * )
+     */
     public function update(StoreAkunReferensiRequest $request, $akunReferensi)
     {
         $akunReferensi = AkunReferensi::withTrashed()->findOrFail($akunReferensi);
@@ -198,39 +234,16 @@ class AkunReferensiController extends Controller
         return to_route('finance.akun-referensi')->with('success', 'Akun berhasil diperbarui.');
     }
 
-    private function syncChildren(AkunReferensi $parent, array $newChildrenIds)
-    {
-        $currentChildrenIds = $parent->children()->pluck('id')->toArray();
-        
-        $toRemove = array_diff($currentChildrenIds, $newChildrenIds);
-        $toAdd = array_diff($newChildrenIds, $currentChildrenIds);
-
-        if (!empty($toRemove)) {
-            $childrenToRemove = AkunReferensi::whereIn('id', $toRemove)->get();
-            foreach ($childrenToRemove as $child) {
-                $suffix = str_replace($parent->kode_akun . '-', '', $child->kode_akun);
-                $child->update([
-                    'parent_id' => null,
-                    'kode_akun' => $suffix
-                ]);
-            }
-        }
-
-        if (!empty($toAdd)) {
-            $childrenToAdd = AkunReferensi::whereIn('id', $toAdd)->get();
-            foreach ($childrenToAdd as $child) {
-                $suffix = $child->kode_akun;
-                if ($child->parent) {
-                    $suffix = str_replace($child->parent->kode_akun . '-', '', $child->kode_akun);
-                }
-                $child->update([
-                    'parent_id' => $parent->id,
-                    'kode_akun' => $parent->kode_akun . '-' . $suffix
-                ]);
-            }
-        }
-    }
-
+    /**
+     * @OA\Delete(
+     *     path="/finance/akun-referensi/{akunReferensi}",
+     *     tags={"Keuangan - Akun Referensi"},
+     *     summary="Hapus akun referensi",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="akunReferensi", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=302, description="Redirect setelah akun referensi dihapus")
+     * )
+     */
     public function destroy($akunReferensi)
     {
         $akunReferensi = AkunReferensi::withTrashed()->findOrFail($akunReferensi);
@@ -286,5 +299,35 @@ class AkunReferensiController extends Controller
         $akunReferensi->forceDelete();
 
         return to_route('finance.akun-referensi')->with('success', 'Akun berhasil dihapus permanen.');
+    }
+
+    private function syncChildren(AkunReferensi $parent, array $childrenIds)
+    {
+        // Lepas parent_id dari sub-akun yang sudah tidak dipilih
+        $oldChildren = AkunReferensi::where('parent_id', $parent->id)
+            ->whereNotIn('id', $childrenIds)
+            ->get();
+            
+        foreach ($oldChildren as $child) {
+            $child->update([
+                'parent_id' => null,
+                'kode_akun' => str_replace($parent->kode_akun . '-', '', $child->kode_akun)
+            ]);
+        }
+
+        // Pasang parent_id dan update kode_akun untuk sub-akun yang dipilih
+        if (!empty($childrenIds)) {
+            $newChildren = AkunReferensi::whereIn('id', $childrenIds)->get();
+            foreach ($newChildren as $child) {
+                $newKode = str_starts_with($child->kode_akun, $parent->kode_akun . '-') 
+                            ? $child->kode_akun 
+                            : $parent->kode_akun . '-' . $child->kode_akun;
+
+                $child->update([
+                    'parent_id' => $parent->id,
+                    'kode_akun' => $newKode
+                ]);
+            }
+        }
     }
 }

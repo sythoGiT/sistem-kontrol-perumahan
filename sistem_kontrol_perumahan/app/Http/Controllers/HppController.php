@@ -9,8 +9,24 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
+/**
+ * @OA\Tag(
+ *     name="Keuangan - HPP",
+ *     description="Laporan HPP per unit"
+ * )
+ */
 class HppController extends Controller
 {
+    /**
+     * @OA\Get(
+     *     path="/finance/hpp-per-unit",
+     *     tags={"Keuangan - HPP"},
+     *     summary="Halaman HPP per unit",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="pageSize", in="query", @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="Halaman HPP per unit")
+     * )
+     */
     public function index(Request $request)
     {
         $pageSize = (int) $request->query('pageSize', 10);

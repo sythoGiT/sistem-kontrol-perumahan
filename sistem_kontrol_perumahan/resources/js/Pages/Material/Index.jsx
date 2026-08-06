@@ -274,6 +274,8 @@ export default function MaterialIndex({
                                 ))}
                             </select>
                             <button
+                                type="button"
+                                aria-label="Tambah material baru"
                                 onClick={openAdd}
                                 className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
                             >
@@ -364,6 +366,8 @@ export default function MaterialIndex({
                                         </td>
                                         <td className="px-4 py-3 text-right">
                                             <button
+                                                type="button"
+                                                aria-label={`Edit material ${m.nama_material}`}
                                                 onClick={() => openEdit(m)}
                                                 title="Edit"
                                                 className="mr-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-sky-600 hover:bg-sky-50 transition-colors"
@@ -371,6 +375,8 @@ export default function MaterialIndex({
                                                 <Pencil size={16} />
                                             </button>
                                             <button
+                                                type="button"
+                                                aria-label={`Hapus material ${m.nama_material}`}
                                                 onClick={() => handleDelete(m)}
                                                 title="Hapus"
                                                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition-colors"

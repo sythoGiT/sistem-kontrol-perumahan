@@ -18,8 +18,28 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 
+/**
+ * @OA\Tag(
+ *     name="Gudang",
+ *     description="Manajemen log dan stok gudang"
+ * )
+ */
 class LogGudangController extends Controller
 {
+    /**
+     * @OA\Get(
+     *     path="/log-gudang",
+     *     tags={"Gudang"},
+     *     summary="Halaman log masuk/keluar gudang",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="tab", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="search", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="sort_by", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="sort_dir", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="per_page", in="query", @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="Halaman log gudang")
+     * )
+     */
     public function index(Request $request)
     {
         Log::info('Bootstrap to controller: ' . round((microtime(true) - LARAVEL_START) * 1000, 2) . 'ms');
@@ -68,8 +88,14 @@ class LogGudangController extends Controller
                     ? 'Dihapus'
                     : ($row['row_status'] === 'edited' ? 'Diedit' : null);
                 $row['row_status_by'] = optional($latestHistory?->user)->name;
-                $row['row_status_at'] = optional($latestHistory?->created_at)
-                    ? optional($latestHistory?->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
+                $row['row_status_at'] = $latestHistory?->created_at
+<<<<<<< HEAD
+                    ? $latestHistory->created_at instanceof \DateTimeInterface
+                        ? $latestHistory->created_at->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d H:i:s')
+                        : \Illuminate\Support\Carbon::parse($latestHistory->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
+=======
+                    ? $latestHistory->created_at->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s')
+>>>>>>> aded0f17b8ec97a8161e4c2bdb72ebe4fbf8936e
                     : null;
                 // Flag: apakah record ini dihapus oleh Super Admin yang sedang login
                 $row['deleted_by_me'] = $log->deleted_at && $deletedByUserId === $currentUserId;
@@ -200,6 +226,19 @@ class LogGudangController extends Controller
     /**
      * Halaman stok gudang (paginated) dengan search & sorting.
      */
+    /**
+     * @OA\Get(
+     *     path="/stok-gudang",
+     *     tags={"Gudang"},
+     *     summary="Stok gudang paginated",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="q", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="sortBy", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="sortDir", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="perPage", in="query", @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="Halaman stok gudang")
+     * )
+     */
     public function stokIndex(Request $request)
     {
         $perPage = $request->integer('perPage', 15);
@@ -263,6 +302,15 @@ class LogGudangController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/log-gudang/history",
+     *     tags={"Gudang"},
+     *     summary="Riwayat perubahan log gudang",
+     *     security={{"sanctum": {}}},
+     *     @OA\Response(response=200, description="Riwayat log gudang")
+     * )
+     */
     public function history()
     {
         $histories = \App\Models\LogGudangHistory::with('user.roles')
@@ -387,13 +435,27 @@ class LogGudangController extends Controller
                 'action' => $h->action,
                 'summary' => $summary,
                 'details' => $details,
-                'created_at' => $h->created_at->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
+                'created_at' => $h->created_at
+                    ? ($h->created_at instanceof \DateTimeInterface
+                        ? $h->created_at->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d H:i:s')
+                        : \Illuminate\Support\Carbon::parse($h->created_at)->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s'))
+                    : null,
             ];
         });
 
         return response()->json($formatted);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/log-gudang/masuk",
+     *     tags={"Gudang"},
+     *     summary="Tambah log masuk gudang",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah log masuk dibuat")
+     * )
+     */
     public function storeMasuk(StoreLogMasukRequest $request)
     {
         $data = $request->validated();
@@ -423,13 +485,36 @@ class LogGudangController extends Controller
         return back()->with('success', 'Log masuk berhasil ditambahkan.');
     }
 
+    /**
+     * @OA\Put(
+     *     path="/log-gudang/masuk/{logMasuk}",
+     *     tags={"Gudang"},
+     *     summary="Update log masuk gudang",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="logMasuk", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah log masuk diperbarui")
+     * )
+     */
     public function updateMasuk(StoreLogMasukRequest $request, LogMasukGudang $logMasuk)
     {
-        $logMasuk->update($request->validated());
+        $data = $request->validated();
+
+        $logMasuk->update($data);
 
         return back()->with('success', 'Log masuk berhasil diperbarui.');
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/log-gudang/masuk/{logMasuk}",
+     *     tags={"Gudang"},
+     *     summary="Soft-delete log masuk gudang",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="logMasuk", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=302, description="Redirect setelah log masuk dihapus")
+     * )
+     */
     public function destroyMasuk(LogMasukGudang $logMasuk)
     {
         $logMasuk->delete();
@@ -440,6 +525,16 @@ class LogGudangController extends Controller
     /**
      * Hapus permanen (force delete) — hanya untuk Super Admin lain yang mengonfirmasi
      * penghapusan data yang sebelumnya di-soft-delete oleh Super Admin lain.
+     */
+    /**
+     * @OA\Delete(
+     *     path="/log-gudang/masuk/{id}/force",
+     *     tags={"Gudang"},
+     *     summary="Force-delete log masuk gudang",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=302, description="Redirect setelah log masuk dihapus permanen")
+     * )
      */
     public function forceDestroyMasuk(int $id)
     {
@@ -453,6 +548,16 @@ class LogGudangController extends Controller
         return back()->with('success', 'Data berhasil dihapus permanen.');
     }
 
+    /**
+     * @OA\Post(
+     *     path="/log-gudang/keluar",
+     *     tags={"Gudang"},
+     *     summary="Tambah log keluar gudang (multi-unit)",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah log keluar dibuat")
+     * )
+     */
     public function storeKeluar(StoreLogKeluarRequest $request)
     {
         $data = $request->validated();
@@ -487,6 +592,17 @@ class LogGudangController extends Controller
         return back()->with('success', $pesan);
     }
 
+    /**
+     * @OA\Put(
+     *     path="/log-gudang/keluar/{logKeluar}",
+     *     tags={"Gudang"},
+     *     summary="Update log keluar gudang",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="logKeluar", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah log keluar diperbarui")
+     * )
+     */
     public function updateKeluar(UpdateLogKeluarRequest $request, LogKeluarHarian $logKeluar)
     {
         $data = $request->validated();
@@ -498,6 +614,16 @@ class LogGudangController extends Controller
         return back()->with('success', 'Log keluar berhasil diperbarui.');
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/log-gudang/keluar/{logKeluar}",
+     *     tags={"Gudang"},
+     *     summary="Soft-delete log keluar gudang",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="logKeluar", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=302, description="Redirect setelah log keluar dihapus")
+     * )
+     */
     public function destroyKeluar(LogKeluarHarian $logKeluar)
     {
         $unitId = $logKeluar->unit_id;
@@ -512,6 +638,16 @@ class LogGudangController extends Controller
     /**
      * Hapus permanen (force delete) — hanya untuk Super Admin lain yang mengonfirmasi
      * penghapusan data yang sebelumnya di-soft-delete oleh Super Admin lain.
+     */
+    /**
+     * @OA\Delete(
+     *     path="/log-gudang/keluar/{id}/force",
+     *     tags={"Gudang"},
+     *     summary="Force-delete log keluar gudang",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=302, description="Redirect setelah log keluar dihapus permanen")
+     * )
      */
     public function forceDestroyKeluar(int $id)
     {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\OtpService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class RegisteredUserController extends Controller
      *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, OtpService $otpService): RedirectResponse
     {
         $request->validate([
             'name' => 'required|string|max:255',
@@ -51,21 +52,89 @@ class RegisteredUserController extends Controller
             }
         }
 
-        $user = User::create([
+        $request->session()->put('register.pending', [
             'name' => $request->name,
             'username' => $username,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'is_active' => false, // tetap butuh aktivasi Super Admin
         ]);
 
-        $user->assignRole('Pengguna');      
+        $otpService->generate($request->email, 'register', [
+            'email' => $request->email,
+        ]);
+
+        return back()->with(
+            'status',
+            'Kode OTP telah dikirim ke email Anda. Silakan cek inbox atau folder spam.'
+        );
+    }
+
+    public function showOtpVerification(Request $request): Response
+    {
+        $pending = $request->session()->get('register.pending');
+
+        if (!$pending) {
+            return redirect()->route('register');
+        }
+
+        return Inertia::render('Auth/RegisterOtpVerify', [
+            'email' => $pending['email'],
+        ]);
+    }
+
+    public function verifyOtp(Request $request, OtpService $otpService): RedirectResponse
+    {
+        $pending = $request->session()->get('register.pending');
+
+        if (!$pending) {
+            return redirect()->route('register')->withErrors([
+                'otp' => 'Sesi pendaftaran telah kadaluwarsa. Silakan ulangi proses pendaftaran.',
+            ]);
+        }
+
+        $request->validate([
+            'otp' => ['required', 'digits:6'],
+        ]);
+
+        $otpCode = $otpService->verify($pending['email'], 'register', $request->input('otp'));
+
+        if (!$otpCode) {
+            return back()->withErrors([
+                'otp' => 'Kode OTP salah atau sudah kedaluwarsa.',
+            ]);
+        }
+
+        $user = User::create([
+            'name' => $pending['name'],
+            'username' => $pending['username'],
+            'email' => $pending['email'],
+            'password' => $pending['password'],
+            'is_active' => false,
+        ]);
+
+        $user->assignRole('Pengguna');
+        $request->session()->forget('register.pending');
 
         event(new Registered($user));
 
         return redirect()->route('login')->with(
-        'info',
-        'Registrasi berhasil! Akun Anda akan diaktifkan oleh administrator sebelum bisa digunakan.'
+            'info',
+            'Registrasi berhasil! Akun Anda akan diaktifkan oleh administrator sebelum bisa digunakan.'
         );
+    }
+
+    public function resendOtp(Request $request, OtpService $otpService): RedirectResponse
+    {
+        $pending = $request->session()->get('register.pending');
+
+        if (!$pending) {
+            return redirect()->route('register');
+        }
+
+        $otpService->generate($pending['email'], 'register', [
+            'email' => $pending['email'],
+        ]);
+
+        return back()->with('status', 'Kode OTP telah dikirim ulang ke email Anda.');
     }
 }
