@@ -11,6 +11,12 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
 
+/**
+ * @OA\Tag(
+ *     name="Admin - User Role",
+ *     description="Manajemen user roles, status, dan menu override"
+ * )
+ */
 class UserRoleController extends Controller
 {
     private const ROLE_PRIORITY = [
@@ -20,6 +26,18 @@ class UserRoleController extends Controller
         'Admin Keuangan' => 4,
     ];
 
+    /**
+     * @OA\Get(
+     *     path="/user-role",
+     *     tags={"Admin - User Role"},
+     *     summary="Daftar user role",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="role", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="status", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="search", in="query", @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="Halaman daftar pengguna")
+     * )
+     */
     public function index(Request $request)
     {
         $currentUserId = $request->user()->id;
@@ -89,6 +107,16 @@ class UserRoleController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/user-role",
+     *     tags={"Admin - User Role"},
+     *     summary="Tambah user baru",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah user dibuat")
+     * )
+     */
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -113,6 +141,17 @@ class UserRoleController extends Controller
         return back()->with('success', 'Pengaturan akses menu berhasil disimpan.');
     }
 
+    /**
+     * @OA\Put(
+     *     path="/user-role/{user}",
+     *     tags={"Admin - User Role"},
+     *     summary="Update user",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="user", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object")),
+     *     @OA\Response(response=302, description="Redirect setelah user diperbarui")
+     * )
+     */
     public function update(Request $request, User $user)
     {
         if ($user->id === $request->user()->id) {
@@ -157,6 +196,16 @@ class UserRoleController extends Controller
         return back();
     }
 
+    /**
+     * @OA\Patch(
+     *     path="/users/{user}/toggle",
+     *     tags={"Admin - User Role"},
+     *     summary="Toggle status user",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="user", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=302, description="Redirect setelah status user diubah")
+     * )
+     */
     public function toggleStatus(Request $request, User $user)
     {
         if ($user->id === $request->user()->id) {

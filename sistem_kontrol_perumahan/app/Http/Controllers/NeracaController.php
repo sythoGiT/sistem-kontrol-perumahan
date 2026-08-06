@@ -8,10 +8,24 @@ use Inertia\Inertia;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
+/**
+ * @OA\Tag(
+ *     name="Keuangan - Neraca",
+ *     description="Laporan neraca dan ekspor PDF"
+ * )
+ */
 class NeracaController extends Controller
 {
     /**
-     * Display the neraca (balance sheet) page.
+     * @OA\Get(
+     *     path="/finance/neraca",
+     *     tags={"Keuangan - Neraca"},
+     *     summary="Halaman neraca",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="start_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Response(response=200, description="Halaman neraca")
+     * )
      */
     public function index(Request $request, NeracaService $service)
     {
@@ -27,6 +41,17 @@ class NeracaController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/finance/neraca/export",
+     *     tags={"Keuangan - Neraca"},
+     *     summary="Export PDF neraca",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="start_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Response(response=200, description="PDF neraca ditampilkan")
+     * )
+     */
     public function export(Request $request, NeracaService $service)
     {
         $startDate = $request->get('start_date', now()->format('Y-m-d'));

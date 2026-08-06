@@ -5,10 +5,27 @@ use Inertia\Inertia;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+/**
+ * @OA\Tag(
+ *     name="Keuangan - SPJ",
+ *     description="Laporan kas flow dan ekspor SPJ"
+ * )
+ */
 class SpjController extends Controller
 {
     public function __construct(protected SpjService $service) {}
 
+    /**
+     * @OA\Get(
+     *     path="/finance/kas-flow",
+     *     tags={"Keuangan - SPJ"},
+     *     summary="Halaman kas flow SPJ",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="start_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", @OA\Schema(type="string", format="date")),
+     *     @OA\Response(response=200, description="Halaman kas flow")
+     * )
+     */
     public function index(Request $request)
     {
         $startDate = $request->get('start_date');
@@ -25,6 +42,17 @@ class SpjController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/finance/kas-flow/export",
+     *     tags={"Keuangan - SPJ"},
+     *     summary="Export PDF kas flow SPJ",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="bulan", in="query", @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="tahun", in="query", @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="PDF kas flow ditampilkan")
+     * )
+     */
     public function export(Request $request)
     {
         $request->validate([

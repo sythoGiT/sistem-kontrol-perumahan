@@ -8,6 +8,12 @@ use App\Models\Material;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * @OA\Tag(
+ *     name="Material",
+ *     description="Manajemen material"
+ * )
+ */
 class MaterialController extends Controller
 {
     private const KATEGORI_OPTIONS = [
@@ -19,6 +25,20 @@ class MaterialController extends Controller
         'Zak', 'Sak', 'Rit', 'M3', 'Bh', 'Btg', 'Kg', 'Lbr', 'Ltr', 'Dus', 'Set', 'Kaleng', 'Roll', 'Pail',
     ];
 
+    /**
+     * @OA\Get(
+     *     path="/material",
+     *     tags={"Material"},
+     *     summary="List material",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="q", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="kategori", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="sortBy", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="sortDir", in="query", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="pageSize", in="query", @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="Halaman daftar material")
+     * )
+     */
     public function index(\Illuminate\Http\Request $request): Response
     {
         $query = Material::query();
@@ -75,6 +95,19 @@ class MaterialController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/material",
+     *     tags={"Material"},
+     *     summary="Tambah material baru",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(type="object", description="Payload material baru")
+     *     ),
+     *     @OA\Response(response=302, description="Redirect setelah material dibuat")
+     * )
+     */
     public function store(StoreMaterialRequest $request)
     {
         Material::create($request->validated());
@@ -82,6 +115,17 @@ class MaterialController extends Controller
         return back()->with('success', 'Material baru berhasil ditambahkan.');
     }
 
+    /**
+     * @OA\Put(
+     *     path="/material/{material}",
+     *     tags={"Material"},
+     *     summary="Update material",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="material", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(type="object", description="Data update material")),
+     *     @OA\Response(response=302, description="Redirect setelah material diperbarui")
+     * )
+     */
     public function update(UpdateMaterialRequest $request, Material $material)
     {
         $material->update($request->validated());
@@ -89,6 +133,16 @@ class MaterialController extends Controller
         return back()->with('success', 'Material berhasil diperbarui.');
     }
 
+    /**
+     * @OA\Delete(
+     *     path="/material/{material}",
+     *     tags={"Material"},
+     *     summary="Hapus material",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="material", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=302, description="Redirect setelah material dihapus")
+     * )
+     */
     public function destroy(Material $material)
     {
         if ($material->logMasuk()->exists() || $material->logKeluar()->exists()) {
