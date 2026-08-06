@@ -156,27 +156,6 @@ docker compose exec node npm run dev
 
 ---
 
-## Perintah yang Sering Dipakai
-
-### Jalankan test
-
-```bash
-docker compose exec app php artisan test
-```
-
-### Build frontend untuk produksi
-
-```bash
-docker compose exec node npm run build
-```
-
-### Lihat log container
-
-```bash
-docker compose logs -f app
-```
-
----
 
 ## Alur Pengembangan yang Disarankan
 
@@ -197,16 +176,6 @@ route -> controller -> request -> model/service -> page
 
 ---
 
-## Konvensi yang Disarankan untuk Developer Selanjutnya
-
-- tetap konsisten dengan arsitektur yang sudah ada
-- jaga kompatibilitas auth dan role-based access
-- untuk perubahan database, cek migration dan model sebelum mengubah schema
-- perubahan yang sensitif seperti auth, route, atau relasi database harus dilakukan hati-hati
-- gunakan perubahan minimal dan aman
-- sebelum mengirim perubahan, jalankan test dan build
-
----
 
 ## Troubleshooting Singkat
 
