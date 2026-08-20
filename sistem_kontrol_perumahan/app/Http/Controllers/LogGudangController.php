@@ -461,24 +461,31 @@ class LogGudangController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($data) {
-            LogMasukGudang::create([...$data, 'created_by' => Auth::id()]);
+            $logMasuk = LogMasukGudang::create([...$data, 'created_by' => Auth::id()]);
 
-            // Auto-journal: catat pembelian material ke kas keluar
-            // hanya jika akun referensi '104' (Pembelian Aset/Material) sudah dikonfigurasi.
-            $akunPembelianAset = \App\Models\AkunReferensi::where('kode_akun', '104')->value('id');
+            // Auto-journal: catat pembelian material ke kas keluar HANYA JIKA LUNAS
+            if (($data['status_pembayaran'] ?? 'belum_lunas') === 'lunas') {
+                $akunPembelianAset = \App\Models\AkunReferensi::where('kode_akun', '2001')->value('id');
+                $rekeningId = \App\Models\AkunReferensi::where('tipe_akun', 'kas_dan_setara_kas')->value('id');
 
-            if ($akunPembelianAset) {
-                \App\Models\KasKeluar::create([
-                    'tanggal'           => $data['tanggal'],
-                    'akun_referensi_id' => $akunPembelianAset,
-                    'keterangan'        => 'Pembelian material: ' . ($data['supplier'] ?? '-'),
-                    'qty'               => $data['qty'],
-                    'nominal_per_unit'  => $data['harga_satuan'],
-                    'total'             => $data['total_harga'],
-                    'penerima'          => $data['supplier'] ?? null,
-                    'metode_bayar'      => 'transfer',
-                    'created_by'        => Auth::id(),
-                ]);
+                if ($akunPembelianAset) {
+                    $kasKeluar = \App\Models\KasKeluar::create([
+                        'tanggal'           => $data['tanggal'],
+                        'akun_referensi_id' => $akunPembelianAset,
+                        'keterangan'        => 'Pembelian material: ' . ($data['supplier'] ?? '-'),
+                        'qty'               => $data['qty'],
+                        'nominal_per_unit'  => $data['harga_satuan'],
+                        'total'             => $data['total_harga'],
+                        'penerima'          => $data['supplier'] ?? null,
+                        'metode_bayar'      => 'transfer',
+                        'is_pembelian_material' => true,
+                        'material_id'       => $data['material_id'],
+                        'rekening_id'       => $rekeningId,
+                        'created_by'        => Auth::id(),
+                    ]);
+                    
+                    $logMasuk->update(['kas_keluar_id' => $kasKeluar->id]);
+                }
             }
         });
 
@@ -496,6 +503,52 @@ class LogGudangController extends Controller
      *     @OA\Response(response=302, description="Redirect setelah log masuk diperbarui")
      * )
      */
+    
+    /**
+     * @OA\Patch(
+     *     path="/log-gudang/masuk/{logMasuk}/status-pembayaran",
+     *     tags={"Gudang"},
+     *     summary="Update status pembayaran log masuk",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="logMasuk", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response=302, description="Redirect setelah status diperbarui")
+     * )
+     */
+    public function updateStatusPembayaran(LogMasukGudang $logMasuk)
+    {
+        abort_unless($logMasuk->status_pembayaran === 'belum_lunas', 400, 'Status sudah lunas.');
+
+        DB::transaction(function () use ($logMasuk) {
+            $logMasuk->update(['status_pembayaran' => 'lunas']);
+
+            if (!$logMasuk->kas_keluar_id) {
+                $akunPembelianAset = \App\Models\AkunReferensi::where('kode_akun', '2001')->value('id');
+                $rekeningId = \App\Models\AkunReferensi::where('tipe_akun', 'kas_dan_setara_kas')->value('id');
+
+                if ($akunPembelianAset) {
+                    $kasKeluar = \App\Models\KasKeluar::create([
+                        'tanggal'           => $logMasuk->tanggal,
+                        'akun_referensi_id' => $akunPembelianAset,
+                        'keterangan'        => 'Pembelian material: ' . ($logMasuk->supplier ?? '-'),
+                        'qty'               => $logMasuk->qty,
+                        'nominal_per_unit'  => $logMasuk->harga_satuan,
+                        'total'             => $logMasuk->total_harga,
+                        'penerima'          => $logMasuk->supplier ?? null,
+                        'metode_bayar'      => 'transfer',
+                        'is_pembelian_material' => true,
+                        'material_id'       => $logMasuk->material_id,
+                        'rekening_id'       => $rekeningId,
+                        'created_by'        => Auth::id(),
+                    ]);
+                    
+                    $logMasuk->update(['kas_keluar_id' => $kasKeluar->id]);
+                }
+            }
+        });
+
+        return back()->with('success', 'Status pembayaran berhasil dilunasi.');
+    }
+
     public function updateMasuk(StoreLogMasukRequest $request, LogMasukGudang $logMasuk)
     {
         $data = $request->validated();

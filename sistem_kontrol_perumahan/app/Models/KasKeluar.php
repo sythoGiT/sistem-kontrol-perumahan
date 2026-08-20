@@ -25,6 +25,7 @@ class KasKeluar extends Model
         'is_pembelian_material',
         'material_id',
         'created_by',
+        'rekening_id',
     ];
 
     protected $casts = [

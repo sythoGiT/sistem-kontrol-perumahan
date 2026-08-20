@@ -20,6 +20,7 @@ class LogMasukGudang extends Model
         'harga_satuan',
         'total_harga',
         'keterangan',
+        'status_pembayaran',
         'created_by',
         'kas_keluar_id',
     ];

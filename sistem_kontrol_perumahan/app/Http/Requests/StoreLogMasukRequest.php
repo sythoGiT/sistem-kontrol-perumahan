@@ -21,6 +21,7 @@ class StoreLogMasukRequest extends FormRequest
             'harga_satuan' => ['required', 'numeric', 'min:0'],
             'total_harga'  => ['required', 'numeric', 'min:0'],
             'keterangan'   => ['nullable', 'string'],
+            'status_pembayaran' => ['required', 'in:lunas,belum_lunas'],
         ];
     }
 }
