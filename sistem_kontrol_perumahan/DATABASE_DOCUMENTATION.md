@@ -231,8 +231,8 @@
 | `nama_akun` | string | Nama akun (contoh: "Kas Masuk", "Kas Keluar") |
 | `kategori` | string | Kategori (Assets, Liabilities, Equity, Revenue, Expense) |
 | `parent_id` | bigint | **FK** Akun parent (untuk struktur hirarki) |
-| `tipe_neraca` | string | Tipe neraca (Debet/Kredit) |
-| `tipe_akun` | string | Tipe akun (Real/Nominal) |
+| `tipe_akun` | string | Tipe neraca (Debet/Kredit) |
+| `level_akun` | string | Tipe akun (Real/Nominal) |
 | `jenis` | string | Jenis akun (Cash, Bank, Expense, Income, dll) |
 | `created_by` | bigint | **FK** User yang membuat |
 | `updated_by` | bigint | **FK** User yang edit terakhir |

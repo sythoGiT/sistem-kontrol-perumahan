@@ -39,12 +39,25 @@ class StoreAkunReferensiRequest extends FormRequest
                 Rule::unique('akun_referensis', 'kode_akun')->ignore($akunReferensiId),
             ],
             'nama_akun' => ['required', 'string', 'max:255'],
-            'kategori' => ['required', Rule::in(['HPP', 'Operasional'])],
-            'tipe_akun' => ['required', Rule::in(['induk', 'sub'])],
-            'parent_id' => ['nullable', 'required_if:tipe_akun,sub', 'exists:akun_referensis,id'],
+            'kategori' => ['required', Rule::in(['HPP', 'OPEX', 'CAPEX'])],
+            'level_akun' => ['required', Rule::in(['induk', 'sub'])],
+            'parent_id' => ['nullable', 'required_if:level_akun,sub', 'exists:akun_referensis,id'],
             'children_ids' => ['nullable', 'array'],
             'children_ids.*' => ['exists:akun_referensis,id'],
-            'tipe_neraca' => ['required', Rule::in(['modal', 'pendapatan', 'beban', 'pembelian_aset', 'liabilitas'])],
+            'tipe_akun' => ['required', Rule::in([
+                'kas_dan_setara_kas', 
+                'piutang_usaha', 
+                'piutang_karyawan', 
+                'persediaan', 
+                'asset_lancar', 
+                'asset_tetap', 
+                'utang_usaha', 
+                'utang_karyawan', 
+                'modal', 
+                'pendapatan', 
+                'beban_operasional', 
+                'beban_non_operasional'
+            ])],
         ];
     }
 
@@ -58,11 +71,11 @@ class StoreAkunReferensiRequest extends FormRequest
             'kategori.in' => 'Kategori tidak valid.',
             'parent_id.exists' => 'Akun induk yang dipilih tidak valid.',
             'parent_id.required_if' => 'Akun induk wajib dipilih untuk sub akun.',
-            'tipe_akun.required' => 'Jenis akun wajib dipilih.',
+            'level_akun.required' => 'Jenis akun wajib dipilih.',
             'children_ids.array' => 'Daftar sub akun tidak valid.',
             'children_ids.*.exists' => 'Salah satu sub akun yang dipilih tidak valid.',
-            'tipe_neraca.required' => 'Tipe neraca wajib dipilih.',
-            'tipe_neraca.in' => 'Tipe neraca tidak valid.',
+            'tipe_akun.required' => 'Tipe akun wajib dipilih.',
+            'tipe_akun.in' => 'Tipe akun tidak valid.',
         ];
     }
 }

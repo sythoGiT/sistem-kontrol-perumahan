@@ -16,6 +16,7 @@ class StoreKasKeluarRequest extends FormRequest
         return [
             'tanggal' => ['required', 'date'],
             'akun_referensi_id' => ['required', 'exists:akun_referensis,id'],
+            'rekening_id' => ['required', 'exists:akun_referensis,id'],
             'unit' => ['nullable', 'string', 'max:255'],
             'keterangan' => ['nullable', 'string', 'max:500'],
             'nominal_per_unit' => ['required', 'numeric', 'min:0'],

@@ -16,9 +16,9 @@ class AkunReferensi extends Model
         'nama_akun',
         'kategori',
         'jenis',
-        'tipe_akun',
+        'level_akun',
         'parent_id',
-        'tipe_neraca',
+        'tipe_akun',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -34,14 +34,14 @@ class AkunReferensi extends Model
      *
      * Ini menentukan otomatis field `jenis`, supaya user tidak perlu
      * memilihnya manual dan tidak mungkin salah/tidak konsisten dengan
-     * tipe_neraca-nya sendiri.
+     * tipe_akun-nya sendiri.
      */
-    public const TIPE_NERACA_MASUK = ['modal', 'pendapatan', 'liabilitas'];
+    public const TIPE_AKUN_MASUK = ['modal', 'pendapatan', 'utang_usaha', 'utang_karyawan'];
 
     protected static function booted()
     {
         static::saving(function (AkunReferensi $akun) {
-            $akun->jenis = in_array($akun->tipe_neraca, self::TIPE_NERACA_MASUK, true)
+            $akun->jenis = in_array($akun->tipe_akun, self::TIPE_AKUN_MASUK, true)
                 ? 'masuk'
                 : 'keluar';
         });

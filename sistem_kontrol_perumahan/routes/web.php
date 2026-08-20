@@ -137,6 +137,10 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
     Route::put('kas-masuk/{kasMasuk}', [KasMasukController::class, 'update'])->name('kas-masuk.update');
     Route::delete('kas-masuk/{kasMasuk}', [KasMasukController::class, 'destroy'])->name('kas-masuk.destroy');
 
+    Route::get('mutasi-kas', [\App\Http\Controllers\MutasiKasController::class, 'index'])->name('mutasi-kas');
+    Route::post('mutasi-kas', [\App\Http\Controllers\MutasiKasController::class, 'store'])->name('mutasi-kas.store');
+    Route::delete('mutasi-kas/{mutasiKas}', [\App\Http\Controllers\MutasiKasController::class, 'destroy'])->name('mutasi-kas.destroy');
+
     Route::get('akun-referensi', [AkunReferensiController::class, 'index'])
         ->name('akun-referensi');
     Route::post('akun-referensi', [AkunReferensiController::class, 'store'])

@@ -35,8 +35,8 @@ class FinanceController extends Controller
         $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
         $endDate = $request->get('end_date', now()->endOfMonth()->toDateString());
 
-        $pendapatanAkunIds = AkunReferensi::where('tipe_neraca', 'pendapatan')->pluck('id');
-        $bebanAkunIds = AkunReferensi::where('tipe_neraca', 'beban')->pluck('id');
+        $pendapatanAkunIds = AkunReferensi::where('tipe_akun', 'pendapatan')->pluck('id');
+        $bebanAkunIds = AkunReferensi::where('tipe_akun', 'beban')->pluck('id');
 
         $pendapatanKas = KasMasuk::with('akunReferensi')
             ->whereBetween('tanggal', [$startDate, $endDate])
@@ -134,8 +134,8 @@ class FinanceController extends Controller
         $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
         $endDate = $request->get('end_date', now()->endOfMonth()->toDateString());
 
-        $pendapatanAkunIds = AkunReferensi::where('tipe_neraca', 'pendapatan')->pluck('id');
-        $bebanAkunIds = AkunReferensi::where('tipe_neraca', 'beban')->pluck('id');
+        $pendapatanAkunIds = AkunReferensi::where('tipe_akun', 'pendapatan')->pluck('id');
+        $bebanAkunIds = AkunReferensi::where('tipe_akun', 'beban')->pluck('id');
 
         $pendapatanKas = KasMasuk::with('akunReferensi')
             ->whereBetween('tanggal', [$startDate, $endDate])

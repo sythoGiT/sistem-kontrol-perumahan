@@ -7,62 +7,80 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 
 const KATEGORI_OPTIONS = [
     { value: "HPP", label: "HPP" },
-    { value: "Operasional", label: "Operasional" },
+    { value: "OPEX", label: "OPEX" },
+    { value: "CAPEX", label: "CAPEX" },
 ];
 
-const TIPE_NERACA_OPTIONS = [
-    { value: "modal", label: "Modal (setoran owner)" },
-    { value: "pendapatan", label: "Pendapatan (termin klien, dll)" },
-    { value: "beban", label: "Beban (upah, sewa, operasional)" },
-    { value: "pembelian_aset", label: "Pembelian Aset (beli material)" },
-    { value: "liabilitas", label: "Liabilitas (utang ke pihak ketiga)" },
+const TIPE_AKUN_OPTIONS = [
+    { value: "kas_dan_setara_kas", label: "Kas dan Setara Kas" },
+    { value: "piutang_usaha", label: "Piutang Usaha" },
+    { value: "piutang_karyawan", label: "Piutang Karyawan" },
+    { value: "persediaan", label: "Persediaan" },
+    { value: "asset_lancar", label: "Asset Lancar" },
+    { value: "asset_tetap", label: "Asset Tetap" },
+    { value: "utang_usaha", label: "Utang Usaha" },
+    { value: "utang_karyawan", label: "Utang Karyawan" },
+    { value: "modal", label: "Modal" },
+    { value: "pendapatan", label: "Pendapatan" },
+    { value: "beban_operasional", label: "Beban Operasional" },
+    { value: "beban_non_operasional", label: "Beban Non Operasional" },
 ];
 
-// Tipe neraca yang otomatis dianggap "jenis = masuk" (harus sama persis
-// dengan App\Models\AkunReferensi::TIPE_NERACA_MASUK di backend).
-const TIPE_NERACA_MASUK = ["modal", "pendapatan", "liabilitas"];
+// Tipe akun yang otomatis dianggap "jenis = masuk" (harus sama persis
+// dengan backend AkunReferensi::TIPE_AKUN_MASUK)
+const TIPE_AKUN_MASUK = ["modal", "pendapatan", "utang_usaha", "utang_karyawan"];
 
-const TIPE_NERACA_LABELS = Object.fromEntries(
-    TIPE_NERACA_OPTIONS.map((opt) => [opt.value, opt.label]),
+const TIPE_AKUN_LABELS = Object.fromEntries(
+    TIPE_AKUN_OPTIONS.map((opt) => [opt.value, opt.label]),
 );
 
 function KategoriBadge({ kategori }) {
-    const isHpp = kategori === "HPP";
+    let colorClass = "bg-slate-100 text-slate-600 border-slate-200";
+    if (kategori === "HPP") colorClass = "bg-teal-50 text-teal-700 border-teal-200";
+    else if (kategori === "OPEX") colorClass = "bg-amber-50 text-amber-700 border-amber-200";
+    else if (kategori === "CAPEX") colorClass = "bg-sky-50 text-sky-700 border-sky-200";
+
     return (
         <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                isHpp
-                    ? "bg-teal-50 text-teal-700 border-teal-200"
-                    : "bg-slate-100 text-slate-600 border-slate-200"
-            }`}
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${colorClass}`}
         >
             {kategori}
         </span>
     );
 }
 
-function TipeNeracaBadge({ tipeNeraca }) {
-    const styles = {
-        modal: "bg-violet-50 text-violet-700 border-violet-200",
-        pendapatan: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        beban: "bg-amber-50 text-amber-700 border-amber-200",
-        pembelian_aset: "bg-sky-50 text-sky-700 border-sky-200",
-        liabilitas: "bg-rose-50 text-rose-700 border-rose-200",
+function TipeNeracaBadge({ tipeAkun }) {
+    const config = {
+        kas_dan_setara_kas: { label: "Kas dan Setara Kas", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+        piutang_usaha: { label: "Piutang Usaha", color: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+        piutang_karyawan: { label: "Piutang Karyawan", color: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+        persediaan: { label: "Persediaan", color: "bg-orange-50 text-orange-700 border-orange-200" },
+        asset_lancar: { label: "Asset Lancar", color: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+        asset_tetap: { label: "Asset Tetap", color: "bg-blue-50 text-blue-700 border-blue-200" },
+        utang_usaha: { label: "Utang Usaha", color: "bg-rose-50 text-rose-700 border-rose-200" },
+        utang_karyawan: { label: "Utang Karyawan", color: "bg-rose-50 text-rose-700 border-rose-200" },
+        modal: { label: "Modal", color: "bg-purple-50 text-purple-700 border-purple-200" },
+        pendapatan: { label: "Pendapatan", color: "bg-green-50 text-green-700 border-green-200" },
+        beban_operasional: { label: "Beban Operasional", color: "bg-red-50 text-red-700 border-red-200" },
+        beban_non_operasional: { label: "Beban Non Operasional", color: "bg-red-50 text-red-700 border-red-200" },
     };
+
+    const item = config[tipeAkun] || {
+        label: tipeAkun,
+        color: "bg-slate-100 text-slate-700 border-slate-200",
+    };
+
     return (
         <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                styles[tipeNeraca] ??
-                "bg-slate-100 text-slate-600 border-slate-200"
-            }`}
+            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${item.color}`}
         >
-            {TIPE_NERACA_LABELS[tipeNeraca] ?? tipeNeraca ?? "-"}
+            {item.label}
         </span>
     );
 }
 
-function JenisBadge({ tipeNeraca }) {
-    const jenis = TIPE_NERACA_MASUK.includes(tipeNeraca) ? "masuk" : "keluar";
+function JenisBadge({ tipeAkun }) {
+    const jenis = TIPE_AKUN_MASUK.includes(tipeAkun) ? "masuk" : "keluar";
     return (
         <span
             className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
@@ -89,8 +107,8 @@ function AkunModal({
             kode_akun: "",
             nama_akun: "",
             kategori: "HPP",
-            tipe_neraca: "beban",
-            tipe_akun: "induk",
+            tipe_akun: "beban_operasional",
+            level_akun: "induk",
             parent_id: "",
             children_ids: [],
         });
@@ -125,12 +143,12 @@ function AkunModal({
                 kode_akun: kode,
                 nama_akun: editingAkun?.nama_akun ?? "",
                 kategori: editingAkun?.kategori ?? "HPP",
-                tipe_neraca: editingAkun?.tipe_neraca ?? "beban",
-                tipe_akun: editingAkun?.tipe_akun ?? "induk",
+                tipe_akun: editingAkun?.tipe_akun ?? "beban_operasional",
+                level_akun: editingAkun?.level_akun ?? "induk",
                 parent_id: editingAkun?.parent_id ?? "",
                 children_ids: children,
             });
-            setAkunType(editingAkun?.tipe_akun ?? "induk");
+            setAkunType(editingAkun?.level_akun ?? "induk");
             clearErrors();
         }
     }, [open, editingAkun]);
@@ -144,7 +162,7 @@ function AkunModal({
 
         // Akun yang sudah "berjenis" induk tidak boleh dijadikan sub akun,
         // walaupun belum punya sub akun sama sekali.
-        if (a.tipe_akun === "induk") return false;
+        if (a.level_akun === "induk") return false;
 
         if (a.parent_id) {
             return editingAkun && a.parent_id === editingAkun.id;
@@ -158,7 +176,7 @@ function AkunModal({
     );
     const parentPrefix = selectedParent ? `${selectedParent.kode_akun}-` : "";
 
-    const [akunType, setAkunType] = useState(editingAkun?.tipe_akun ?? "induk");
+    const [akunType, setAkunType] = useState(editingAkun?.level_akun ?? "induk");
     const [subAkunOpen, setSubAkunOpen] = useState(false);
     const subAkunRef = useRef(null);
 
@@ -215,7 +233,7 @@ function AkunModal({
 
     if (!open) return null;
 
-    const previewJenis = TIPE_NERACA_MASUK.includes(data.tipe_neraca)
+    const previewJenis = TIPE_AKUN_MASUK.includes(data.tipe_akun)
         ? "masuk"
         : "keluar";
 
@@ -237,8 +255,8 @@ function AkunModal({
                             {isEdit ? "Edit Akun" : "Tambah Akun"}
                         </h2>
                         <p className="mt-1 text-sm text-slate-500">
-                            Akun ini otomatis tersedia di jurnal Kas Masuk atau
-                            Kas Keluar sesuai Tipe Neraca yang dipilih.
+                            Akun ini otomatis ter-assign ke Kas Masuk atau
+                            Kas Keluar sesuai Tipe Akun yang dipilih.
                         </p>
                     </div>
                     <button
@@ -339,29 +357,28 @@ function AkunModal({
                             </p>
                         )}
                         <p className="mt-1 text-xs text-slate-500">
-                            Pilih <strong>HPP</strong> apabila akun kas keluar
-                            ini termasuk biaya upah yang akan masuk ke HPP per
-                            unit. Akun dengan kategori selain HPP akan dianggap
-                            biaya operasional.
+                            Pilih <strong>HPP</strong> untuk biaya upah per unit, 
+                            <strong>OPEX</strong> untuk biaya operasional proyek/kantor, atau 
+                            <strong>CAPEX</strong> untuk pengeluaran infrastruktur/aset.
                         </p>
                     </div>
 
                     <div>
                         <label
-                            htmlFor="tipe_neraca"
+                            htmlFor="tipe_akun"
                             className="block text-sm font-medium text-slate-700 mb-1.5"
                         >
-                            Tipe Neraca
+                            Tipe Akun
                         </label>
                         <select
-                            id="tipe_neraca"
-                            value={data.tipe_neraca}
+                            id="tipe_akun"
+                            value={data.tipe_akun}
                             onChange={(e) =>
-                                setData("tipe_neraca", e.target.value)
+                                setData("tipe_akun", e.target.value)
                             }
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                         >
-                            {TIPE_NERACA_OPTIONS.map((opt) => (
+                            {TIPE_AKUN_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
                                     {opt.label}
                                 </option>
@@ -385,9 +402,9 @@ function AkunModal({
                                     : "Kas Keluar"}
                             </span>
                         </div>
-                        {errors.tipe_neraca && (
+                        {errors.tipe_akun && (
                             <p className="mt-1 text-xs text-red-600">
-                                {errors.tipe_neraca}
+                                {errors.tipe_akun}
                             </p>
                         )}
                     </div>
@@ -402,7 +419,7 @@ function AkunModal({
                                     type="button"
                                     onClick={() => {
                                         setAkunType("induk");
-                                        setData("tipe_akun", "induk");
+                                        setData("level_akun", "induk");
                                         setData("parent_id", "");
                                     }}
                                     className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
@@ -417,7 +434,7 @@ function AkunModal({
                                     type="button"
                                     onClick={() => {
                                         setAkunType("sub");
-                                        setData("tipe_akun", "sub");
+                                        setData("level_akun", "sub");
                                         setData("children_ids", []);
                                     }}
                                     className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
@@ -717,11 +734,11 @@ export default function Index({
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="text-left text-xs font-medium uppercase tracking-wide text-slate-400 bg-slate-50">
-                                <th className="px-6 py-3">Kode Akun</th>
+                            <tr className="border-b border-slate-200 dark:border-slate-700/50">
+                                <th className="px-6 py-3">Kode</th>
                                 <th className="px-6 py-3">Nama Akun</th>
                                 <th className="px-6 py-3">Kategori</th>
-                                <th className="px-6 py-3">Tipe Neraca</th>
+                                <th className="px-6 py-3">Tipe Akun</th>
                                 <th className="px-6 py-3">Jenis</th>
                                 <th className="px-6 py-3 text-right">Aksi</th>
                             </tr>
@@ -781,12 +798,12 @@ export default function Index({
                                         </td>
                                         <td className="px-6 py-4">
                                             <TipeNeracaBadge
-                                                tipeNeraca={akun.tipe_neraca}
+                                                tipeAkun={akun.tipe_akun}
                                             />
                                         </td>
                                         <td className="px-6 py-4">
                                             <JenisBadge
-                                                tipeNeraca={akun.tipe_neraca}
+                                                tipeAkun={akun.tipe_akun}
                                             />
                                         </td>
                                         <td className="px-6 py-4">

@@ -31,7 +31,7 @@ class KasKeluarController extends Controller
      */
     public function index()
     {
-        $kasKeluar = KasKeluar::with('akunReferensi')
+        $kasKeluar = KasKeluar::with(['akunReferensi', 'rekening'])
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->get()
@@ -44,6 +44,7 @@ class KasKeluarController extends Controller
             'kasKeluar' => $kasKeluar,
             'akunOptions' => AkunReferensi::keluar()->orderBy('kode_akun')->get(['id', 'kode_akun', 'nama_akun']),
             'unitOptions' => Unit::orderBy('nama_unit')->get(['id', 'nama_unit']),
+            'rekeningOptions' => AkunReferensi::where('tipe_akun', 'kas_dan_setara_kas')->get(['id', 'nama_akun']),
         ]);
     }
 

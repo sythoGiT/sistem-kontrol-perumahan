@@ -29,7 +29,7 @@ class KasMasukController extends Controller
      */
     public function index()
     {
-        $kasMasuk = KasMasuk::with('akunReferensi')
+        $kasMasuk = KasMasuk::with(['akunReferensi', 'rekening'])
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->get();
@@ -42,6 +42,7 @@ class KasMasukController extends Controller
             'kasMasuk' => $kasMasuk,
             'totalBulanIni' => $totalBulanIni,
             'akunOptions' => AkunReferensi::masuk()->get(['id', 'nama_akun']),
+            'rekeningOptions' => AkunReferensi::where('tipe_akun', 'kas_dan_setara_kas')->get(['id', 'nama_akun']),
         ]);
     }
 
