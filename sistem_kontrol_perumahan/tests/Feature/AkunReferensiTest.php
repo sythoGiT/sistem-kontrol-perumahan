@@ -53,8 +53,8 @@ class AkunReferensiTest extends TestCase
             'nama_akun'   => 'Bank',
             'kategori'    => 'HPP',
             'jenis'       => 'masuk',
-            'tipe_akun'   => 'induk',
-            'tipe_neraca' => 'modal',
+            'level_akun'   => 'induk',
+            'tipe_akun' => 'modal',
             'created_by'  => $user->id,
         ]);
 
@@ -63,8 +63,8 @@ class AkunReferensiTest extends TestCase
                 'kode_akun'   => '1001',
                 'nama_akun'   => 'Bank BCA',
                 'kategori'    => 'HPP',
-                'tipe_akun'   => 'sub',
-                'tipe_neraca' => 'modal',
+                'level_akun'   => 'sub',
+                'tipe_akun' => 'modal',
                 'parent_id'   => $parent->id,
             ])
             ->assertRedirect();

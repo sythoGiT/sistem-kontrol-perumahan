@@ -102,12 +102,12 @@ class AkunReferensiController extends Controller
                     'kode_akun' => $akun->kode_akun,
                     'nama_akun' => $akun->nama_akun,
                     'kategori' => $akun->kategori,
-                    'tipe_akun' => $akun->tipe_akun,
+                    'level_akun' => $akun->level_akun,
                     'parent_id' => $akun->parent_id,
                     'parent_name' => $akun->parent?->nama_akun,
                     'parent_code' => $akun->parent?->kode_akun,
                     'jenis' => $akun->jenis,
-                    'tipe_neraca' => $akun->tipe_neraca,
+                    'tipe_akun' => $akun->tipe_akun,
                     'is_deleted' => $akun->trashed(),
                     'indicator' => $indicator,
                     'can_delete' => !$hasChildren && !$hasTransaction && !$akun->trashed(),
@@ -137,7 +137,7 @@ class AkunReferensiController extends Controller
             $parentOptions = AkunReferensi::query()
                 ->whereNull('deleted_at')
                 ->whereNull('parent_id')
-                ->where('tipe_akun', 'induk')
+                ->where('level_akun', 'induk')
                 ->orderBy('kode_akun')
                 ->get(['id', 'kode_akun', 'nama_akun'])
                 ->map(fn (AkunReferensi $akun) => [
@@ -201,7 +201,7 @@ class AkunReferensiController extends Controller
     public function update(StoreAkunReferensiRequest $request, $akunReferensi)
     {
         $akunReferensi = AkunReferensi::withTrashed()->findOrFail($akunReferensi);
-        $before = $akunReferensi->only(['kode_akun', 'nama_akun', 'kategori', 'tipe_neraca']);
+        $before = $akunReferensi->only(['kode_akun', 'nama_akun', 'kategori', 'tipe_akun']);
 
         $akunReferensi->update([
             ...$request->except('children_ids'),
@@ -227,7 +227,7 @@ class AkunReferensiController extends Controller
             'aksi' => 'diedit',
             'detail' => [
                 'sebelum' => $before,
-                'sesudah' => $akunReferensi->only(['kode_akun', 'nama_akun', 'kategori', 'tipe_neraca']),
+                'sesudah' => $akunReferensi->only(['kode_akun', 'nama_akun', 'kategori', 'tipe_akun']),
             ],
         ]);
 
@@ -303,31 +303,25 @@ class AkunReferensiController extends Controller
 
     private function syncChildren(AkunReferensi $parent, array $childrenIds)
     {
-        // Lepas parent_id dari sub-akun yang sudah tidak dipilih
-        $oldChildren = AkunReferensi::where('parent_id', $parent->id)
+        // Lepas anak yang tidak dipilih
+        AkunReferensi::where('parent_id', $parent->id)
             ->whereNotIn('id', $childrenIds)
-            ->get();
+            ->update(['parent_id' => null, 'level_akun' => 'induk']);
+
+        // Pasang anak baru
+        $children = AkunReferensi::whereIn('id', $childrenIds)->get();
+        foreach ($children as $child) {
+            $child->parent_id = $parent->id;
+            $child->level_akun = 'sub';
             
-        foreach ($oldChildren as $child) {
-            $child->update([
-                'parent_id' => null,
-                'kode_akun' => str_replace($parent->kode_akun . '-', '', $child->kode_akun)
-            ]);
-        }
-
-        // Pasang parent_id dan update kode_akun untuk sub-akun yang dipilih
-        if (!empty($childrenIds)) {
-            $newChildren = AkunReferensi::whereIn('id', $childrenIds)->get();
-            foreach ($newChildren as $child) {
-                $newKode = str_starts_with($child->kode_akun, $parent->kode_akun . '-') 
-                            ? $child->kode_akun 
-                            : $parent->kode_akun . '-' . $child->kode_akun;
-
-                $child->update([
-                    'parent_id' => $parent->id,
-                    'kode_akun' => $newKode
-                ]);
+            if (!str_starts_with($child->kode_akun, $parent->kode_akun . '-')) {
+                $suffix = str_contains($child->kode_akun, '-') 
+                    ? substr($child->kode_akun, strpos($child->kode_akun, '-') + 1)
+                    : $child->kode_akun;
+                $child->kode_akun = $parent->kode_akun . '-' . $suffix;
             }
+            
+            $child->save();
         }
     }
 }

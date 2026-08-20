@@ -23,9 +23,9 @@ function parseRibuan(value) {
     return String(Math.min(numeric, MAX_NOMINAL));
 }
 
-// Harus persis sama dengan App\Models\AkunReferensi::TIPE_NERACA_MASUK /
+// Harus persis sama dengan App\Models\AkunReferensi::TIPE_AKUN_MASUK /
 // StoreAkunReferensiRequest, supaya label & warnanya konsisten di semua halaman.
-const TIPE_NERACA_LABELS = {
+const TIPE_AKUN_LABELS = {
     modal: "Modal (setoran owner)",
     pendapatan: "Pendapatan (termin klien, dll)",
     beban: "Beban (upah, sewa, operasional)",
@@ -33,7 +33,7 @@ const TIPE_NERACA_LABELS = {
     liabilitas: "Liabilitas (utang ke pihak ketiga)",
 };
 
-const TIPE_NERACA_STYLES = {
+const TIPE_AKUN_STYLES = {
     modal: "bg-violet-50 text-violet-700 border-violet-200",
     pendapatan: "bg-emerald-50 text-emerald-700 border-emerald-200",
     beban: "bg-amber-50 text-amber-700 border-amber-200",
@@ -41,16 +41,16 @@ const TIPE_NERACA_STYLES = {
     liabilitas: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
-function TipeNeracaBadge({ tipeNeraca }) {
-    if (!tipeNeraca) return null;
+function TipeNeracaBadge({ tipeAkun }) {
+    if (!tipeAkun) return null;
     return (
         <span
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                TIPE_NERACA_STYLES[tipeNeraca] ??
+                TIPE_AKUN_STYLES[tipeAkun] ??
                 "bg-slate-100 text-slate-600 border-slate-200"
             }`}
         >
-            {TIPE_NERACA_LABELS[tipeNeraca] ?? tipeNeraca}
+            {TIPE_AKUN_LABELS[tipeAkun] ?? tipeAkun}
         </span>
     );
 }
@@ -59,6 +59,7 @@ export default function KasMasuk({
     kasMasuk = [],
     totalBulanIni = 0,
     akunOptions = [],
+    rekeningOptions = [],
 }) {
     const [showForm, setShowForm] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
@@ -68,6 +69,7 @@ export default function KasMasuk({
         useForm({
             tanggal: "",
             akun_referensi_id: "",
+            rekening_id: "",
             keterangan: "",
             nominal: "",
             dari: "",
@@ -87,6 +89,7 @@ export default function KasMasuk({
         setData({
             tanggal: item.tanggal ? item.tanggal.substring(0, 10) : "",
             akun_referensi_id: item.akun_referensi_id || "",
+            rekening_id: item.rekening_id || "",
             keterangan: item.keterangan || "",
             nominal: item.nominal || "",
             dari: item.dari || "",
@@ -162,7 +165,8 @@ export default function KasMasuk({
                             <thead>
                                 <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
                                     <th className="px-6 py-3">Tanggal</th>
-                                    <th className="px-6 py-3">Akun</th>
+                                    <th className="px-6 py-3">Rekening Masuk</th>
+                                    <th className="px-6 py-3">Sumber Dana (Akun)</th>
                                     <th className="px-6 py-3">Keterangan</th>
                                     <th className="px-6 py-3">Nominal</th>
                                     <th className="px-6 py-3">Dari</th>
@@ -187,6 +191,9 @@ export default function KasMasuk({
                                                 month: "long",
                                                 year: "numeric",
                                             })}
+                                        </td>
+                                        <td className="px-6 py-4 font-medium whitespace-nowrap">
+                                            {item.rekening?.nama_akun || "-"}
                                         </td>
                                         <td className="px-6 py-4 font-medium whitespace-nowrap">
                                             {item.akun_referensi?.nama_akun}
@@ -295,7 +302,7 @@ export default function KasMasuk({
 
                             <div>
                                 <label htmlFor="akun-referensi-select" className="text-sm font-medium">
-                                    Akun
+                                    Sumber Dana (Akun)
                                 </label>
                                 <select
                                     id="akun-referensi-select"
@@ -323,22 +330,48 @@ export default function KasMasuk({
                                     </p>
                                 )}
                                 {data.akun_referensi_id && (
-                                    <div className="mt-2 flex items-center gap-2">
-                                        <span className="text-xs text-muted-foreground">
-                                            Tipe Neraca:
+                                    <div className="flex justify-between items-center px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg mt-2">
+                                        <span className="text-sm text-slate-500 dark:text-slate-400">
+                                            Tipe Akun:
                                         </span>
                                         <TipeNeracaBadge
-                                            tipeNeraca={
+                                            tipeAkun={
                                                 akunOptions.find(
                                                     (a) =>
                                                         String(a.id) ===
                                                         String(
                                                             data.akun_referensi_id,
                                                         ),
-                                                )?.tipe_neraca
+                                                )?.tipe_akun
                                             }
                                         />
                                     </div>
+                                )}
+                            </div>
+
+                            <div>
+                                <label htmlFor="rekening-select" className="text-sm font-medium">
+                                    Masuk ke Rekening / Kas
+                                </label>
+                                <select
+                                    id="rekening-select"
+                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                                    value={data.rekening_id}
+                                    onChange={(e) =>
+                                        setData("rekening_id", e.target.value)
+                                    }
+                                >
+                                    <option value="">Pilih rekening tujuan</option>
+                                    {rekeningOptions.map((rek) => (
+                                        <option key={rek.id} value={rek.id}>
+                                            {rek.nama_akun}
+                                        </option>
+                                    ))}
+                                </select>
+                                {errors.rekening_id && (
+                                    <p className="text-xs text-red-500 mt-1">
+                                        {errors.rekening_id}
+                                    </p>
                                 )}
                             </div>
 

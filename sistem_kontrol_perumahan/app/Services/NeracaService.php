@@ -9,63 +9,110 @@ use Illuminate\Support\Facades\DB;
 
 class NeracaService
 {
-    /**
-     * Calculate neraca (balance sheet) for a given date.
-     *
-     * Returns a structured array matching the standard accounting balance sheet:
-     * - Aset: Kas & Setara Kas, Persediaan Material
-     * - Liabilitas: from journal_entries
-     * - Modal: Modal Disetor Owner + Laba/Rugi Berjalan
-     */
-    public function calculate(?string $perTanggal = null): array
+    private function getAccountBalance($akun, $perTanggal, $startDate = null)
     {
-        $perTanggal = $perTanggal ?? now()->format('Y-m-d');
+        // Tentukan normal balance
+        $isDebitNormal = in_array($akun->tipe_akun, [
+            'kas_dan_setara_kas', 'piutang_usaha', 'piutang_karyawan',
+            'persediaan', 'asset_lancar', 'asset_tetap',
+            'beban_operasional', 'beban_non_operasional'
+        ]);
 
-        // ===== ASET =====
+        $qKasMasuk = DB::table('kas_masuks')->where('akun_referensi_id', $akun->id);
+        $qKasKeluar = DB::table('kas_keluars')->where('akun_referensi_id', $akun->id);
+        $qJurnal = JournalEntry::where('account_id', $akun->id);
 
-        // 1. Kas & Setara Kas = total kas masuk - total kas keluar (up to date)
-        $totalKasMasuk = (float) DB::table('kas_masuks')
-            ->where('tanggal', '<=', $perTanggal)
-            ->sum('nominal');
+        if ($startDate) {
+            $qKasMasuk->whereBetween('tanggal', [$startDate, $perTanggal]);
+            $qKasKeluar->whereBetween('tanggal', [$startDate, $perTanggal]);
+            $qJurnal->whereBetween('tanggal', [$startDate, $perTanggal]);
+        } else {
+            $qKasMasuk->where('tanggal', '<=', $perTanggal);
+            $qKasKeluar->where('tanggal', '<=', $perTanggal);
+            $qJurnal->where('tanggal', '<=', $perTanggal);
+        }
 
-        $totalKasKeluar = (float) DB::table('kas_keluars')
-            ->where('tanggal', '<=', $perTanggal)
-            ->sum('total');
+        $totalKasMasuk = (float) $qKasMasuk->sum('nominal'); // Kas masuk -> akun di Kredit
+        $totalKasKeluar = (float) $qKasKeluar->sum('total'); // Kas keluar -> akun di Debit
+        
+        $jurnalDebit = (float) $qJurnal->sum('debit');
+        $jurnalCredit = (float) $qJurnal->sum('credit');
 
-        $kasSetaraKas = $totalKasMasuk - $totalKasKeluar;
+        $totalDebit = $totalKasKeluar + $jurnalDebit;
+        $totalCredit = $totalKasMasuk + $jurnalCredit;
 
-        // 2. Persediaan Material = net inventory value from gudang logs
-        $totalMasukGudang = (float) DB::table('log_masuk_gudang')
-            ->where('tanggal', '<=', $perTanggal)
-            ->sum(DB::raw('qty * harga_satuan'));
+        return $isDebitNormal ? ($totalDebit - $totalCredit) : ($totalCredit - $totalDebit);
+    }
 
-        $totalKeluarGudang = (float) DB::table('log_keluar_harian')
-            ->where('tanggal', '<=', $perTanggal)
-            ->sum(DB::raw('qty * harga'));
+    private function generateReport(string $endDate, ?string $startDate = null): array
+    {
+        // ===== KAS & SETARA KAS =====
+        $kasAccounts = AkunReferensi::where('tipe_akun', 'kas_dan_setara_kas')->get();
+        $kasSetaraKasDetails = [];
+        $kasSetaraKas = 0;
 
-        $persediaanMaterial = $totalMasukGudang - $totalKeluarGudang;
+        foreach ($kasAccounts as $akun) {
+            $qKasMasuk = DB::table('kas_masuks')->where('rekening_id', $akun->id);
+            $qKasKeluar = DB::table('kas_keluars')->where('rekening_id', $akun->id);
+            $qMutasiMasuk = DB::table('mutasi_kas')->where('rekening_tujuan_id', $akun->id);
+            $qMutasiKeluar = DB::table('mutasi_kas')->where('rekening_asal_id', $akun->id);
 
-        $totalAset = $kasSetaraKas + $persediaanMaterial;
+            if ($startDate) {
+                $qKasMasuk->whereBetween('tanggal', [$startDate, $endDate]);
+                $qKasKeluar->whereBetween('tanggal', [$startDate, $endDate]);
+                $qMutasiMasuk->whereBetween('tanggal', [$startDate, $endDate]);
+                $qMutasiKeluar->whereBetween('tanggal', [$startDate, $endDate]);
+            } else {
+                $qKasMasuk->where('tanggal', '<=', $endDate);
+                $qKasKeluar->where('tanggal', '<=', $endDate);
+                $qMutasiMasuk->where('tanggal', '<=', $endDate);
+                $qMutasiKeluar->where('tanggal', '<=', $endDate);
+            }
+
+            $saldo = (float) $qKasMasuk->sum('nominal') 
+                   - (float) $qKasKeluar->sum('total') 
+                   + (float) $qMutasiMasuk->sum('nominal') 
+                   - (float) $qMutasiKeluar->sum('nominal');
+
+            if ($saldo != 0 || true) { // Always show Kas accounts even if 0, or just if != 0. Let's do if != 0
+                if (abs($saldo) > 0.001) {
+                    $kasSetaraKasDetails[] = [
+                        'kode_akun' => $akun->kode_akun,
+                        'nama_akun' => $akun->nama_akun,
+                        'saldo' => $saldo,
+                    ];
+                }
+            }
+            $kasSetaraKas += $saldo;
+        }
+
+        // ===== PERSEDIAAN MATERIAL (Gudang) =====
+        $qGudangMasuk = DB::table('log_masuk_gudang');
+        $qGudangKeluar = DB::table('log_keluar_harian');
+        if ($startDate) {
+            $qGudangMasuk->whereBetween('tanggal', [$startDate, $endDate]);
+            $qGudangKeluar->whereBetween('tanggal', [$startDate, $endDate]);
+        } else {
+            $qGudangMasuk->where('tanggal', '<=', $endDate);
+            $qGudangKeluar->where('tanggal', '<=', $endDate);
+        }
+        $persediaanMaterial = (float) $qGudangMasuk->sum(DB::raw('qty * harga_satuan')) - (float) $qGudangKeluar->sum(DB::raw('qty * harga'));
+
+        // ===== ASET LAINNYA =====
+        $asetLainnya = 0;
+        $asetAccounts = AkunReferensi::whereIn('tipe_akun', ['piutang_usaha', 'piutang_karyawan', 'asset_lancar', 'asset_tetap'])->get();
+        foreach ($asetAccounts as $akun) {
+            $asetLainnya += $this->getAccountBalance($akun, $endDate, $startDate);
+        }
+
+        $totalAset = $kasSetaraKas + $persediaanMaterial + $asetLainnya;
 
         // ===== LIABILITAS =====
-        // Sum journal entries for accounts with tipe_neraca that represent liabilities
-        // For now, we check journal_entries grouped by akun with matching tipe
-        $liabilitasAccounts = AkunReferensi::where('tipe_neraca', 'liabilitas')->get();
-
+        $liabilitasAccounts = AkunReferensi::whereIn('tipe_akun', ['utang_usaha', 'utang_karyawan'])->get();
         $liabilitasDetails = [];
         $totalLiabilitas = 0;
         foreach ($liabilitasAccounts as $akun) {
-            $dariKas = (float) DB::table('kas_masuks')
-                ->where('akun_referensi_id', $akun->id)
-                ->where('tanggal', '<=', $perTanggal)
-                ->sum('nominal');
-
-            $agg = JournalEntry::where('account_id', $akun->id)
-                ->where('tanggal', '<=', $perTanggal)
-                ->selectRaw('COALESCE(SUM(credit),0) - COALESCE(SUM(debit),0) as saldo')
-                ->value('saldo');
-
-            $saldo = $dariKas + (float) ($agg ?? 0);
+            $saldo = $this->getAccountBalance($akun, $endDate, $startDate);
             if ($saldo != 0) {
                 $liabilitasDetails[] = [
                     'kode_akun' => $akun->kode_akun,
@@ -77,74 +124,43 @@ class NeracaService
         }
 
         // ===== MODAL =====
-
-        // Modal Disetor Owner = sum of kas masuk where akun has tipe_neraca = 'modal'
-        $modalAkunIds = AkunReferensi::where('tipe_neraca', 'modal')->pluck('id');
-        $modalDisetor = (float) DB::table('kas_masuks')
-            ->whereIn('akun_referensi_id', $modalAkunIds)
-            ->where('tanggal', '<=', $perTanggal)
-            ->sum('nominal');
-
-        // Also add any journal-based modal entries
-        $modalFromJournal = 0;
-        foreach ($modalAkunIds as $akunId) {
-            $agg = JournalEntry::where('account_id', $akunId)
-                ->where('tanggal', '<=', $perTanggal)
-                ->selectRaw('COALESCE(SUM(credit),0) - COALESCE(SUM(debit),0) as saldo')
-                ->value('saldo');
-            $modalFromJournal += (float) ($agg ?? 0);
-        }
-        $modalDisetor += $modalFromJournal;
-
-        // Laba/Rugi Berjalan = Pendapatan - Beban
-        $pendapatanAkunIds = AkunReferensi::where('tipe_neraca', 'pendapatan')->pluck('id');
-        $totalPendapatan = (float) DB::table('kas_masuks')
-            ->whereIn('akun_referensi_id', $pendapatanAkunIds)
-            ->where('tanggal', '<=', $perTanggal)
-            ->sum('nominal');
-
-        // Also add journal-based pendapatan
-        foreach ($pendapatanAkunIds as $akunId) {
-            $agg = JournalEntry::where('account_id', $akunId)
-                ->where('tanggal', '<=', $perTanggal)
-                ->selectRaw('COALESCE(SUM(credit),0) - COALESCE(SUM(debit),0) as saldo')
-                ->value('saldo');
-            $totalPendapatan += (float) ($agg ?? 0);
+        $modalAccounts = AkunReferensi::where('tipe_akun', 'modal')->get();
+        $modalDisetor = 0;
+        foreach ($modalAccounts as $akun) {
+            $modalDisetor += $this->getAccountBalance($akun, $endDate, $startDate);
         }
 
-        // Beban from kas_keluar
-        $bebanAkunIds = AkunReferensi::where('tipe_neraca', 'beban')->pluck('id');
+        // ===== LABA/RUGI =====
+        $pendapatanAccounts = AkunReferensi::where('tipe_akun', 'pendapatan')->get();
+        $totalPendapatan = 0;
+        foreach ($pendapatanAccounts as $akun) {
+            $totalPendapatan += $this->getAccountBalance($akun, $endDate, $startDate);
+        }
 
-        $totalBeban = (float) DB::table('kas_keluars')
-            ->whereIn('akun_referensi_id', $bebanAkunIds)
-            ->where('tanggal', '<=', $perTanggal)
-            ->sum('total');
-
-        // Also add journal-based beban
-        foreach ($bebanAkunIds as $akunId) {
-            $agg = JournalEntry::where('account_id', $akunId)
-                ->where('tanggal', '<=', $perTanggal)
-                ->selectRaw('COALESCE(SUM(debit),0) - COALESCE(SUM(credit),0) as saldo')
-                ->value('saldo');
-            $totalBeban += (float) ($agg ?? 0);
+        $bebanAccounts = AkunReferensi::whereIn('tipe_akun', ['beban_operasional', 'beban_non_operasional'])->get();
+        $totalBeban = 0;
+        foreach ($bebanAccounts as $akun) {
+            $totalBeban += $this->getAccountBalance($akun, $endDate, $startDate);
         }
 
         $labaRugiBerjalan = $totalPendapatan - $totalBeban;
-
         $totalModal = $modalDisetor + $labaRugiBerjalan;
-
         $totalLiabilitasModal = $totalLiabilitas + $totalModal;
 
         // Balance check
         $isBalanced = abs($totalAset - $totalLiabilitasModal) < 0.01;
 
         return [
-            'per_tanggal' => $perTanggal,
+            'per_tanggal' => $endDate,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
             'is_balanced' => $isBalanced,
 
             'aset' => [
                 'kas_setara_kas' => $kasSetaraKas,
+                'kas_setara_kas_details' => $kasSetaraKasDetails,
                 'persediaan_material' => $persediaanMaterial,
+                'aset_lainnya' => $asetLainnya,
                 'total' => $totalAset,
             ],
 
@@ -163,136 +179,16 @@ class NeracaService
         ];
     }
 
+    public function calculate(?string $perTanggal = null): array
+    {
+        $perTanggal = $perTanggal ?? now()->format('Y-m-d');
+        return $this->generateReport($perTanggal, null);
+    }
+
     public function calculateRange(string $startDate, string $endDate): array
     {
         $startDate = $startDate ?: now()->format('Y-m-d');
         $endDate = $endDate ?: now()->format('Y-m-d');
-
-        // ===== ASET =====
-        $totalKasMasuk = (float) DB::table('kas_masuks')
-            ->whereBetween('tanggal', [$startDate, $endDate])
-            ->sum('nominal');
-
-        $totalKasKeluar = (float) DB::table('kas_keluars')
-            ->whereBetween('tanggal', [$startDate, $endDate])
-            ->sum('total');
-
-        $kasSetaraKas = $totalKasMasuk - $totalKasKeluar;
-
-        $totalMasukGudang = (float) DB::table('log_masuk_gudang')
-            ->whereBetween('tanggal', [$startDate, $endDate])
-            ->sum(DB::raw('qty * harga_satuan'));
-
-        $totalKeluarGudang = (float) DB::table('log_keluar_harian')
-            ->whereBetween('tanggal', [$startDate, $endDate])
-            ->sum(DB::raw('qty * harga'));
-
-        $persediaanMaterial = $totalMasukGudang - $totalKeluarGudang;
-
-        $totalAset = $kasSetaraKas + $persediaanMaterial;
-
-        // ===== LIABILITAS =====
-        $liabilitasAccounts = AkunReferensi::where('tipe_neraca', 'liabilitas')->get();
-
-        $liabilitasDetails = [];
-        $totalLiabilitas = 0;
-        foreach ($liabilitasAccounts as $akun) {
-            $dariKas = (float) DB::table('kas_masuks')
-                ->where('akun_referensi_id', $akun->id)
-                ->whereBetween('tanggal', [$startDate, $endDate])
-                ->sum('nominal');
-
-            $agg = JournalEntry::where('account_id', $akun->id)
-                ->whereBetween('tanggal', [$startDate, $endDate])
-                ->selectRaw('COALESCE(SUM(credit),0) - COALESCE(SUM(debit),0) as saldo')
-                ->value('saldo');
-
-            $saldo = $dariKas + (float) ($agg ?? 0);
-            if ($saldo != 0) {
-                $liabilitasDetails[] = [
-                    'kode_akun' => $akun->kode_akun,
-                    'nama_akun' => $akun->nama_akun,
-                    'saldo' => $saldo,
-                ];
-                $totalLiabilitas += $saldo;
-            }
-        }
-
-        // ===== MODAL =====
-        $modalAkunIds = AkunReferensi::where('tipe_neraca', 'modal')->pluck('id');
-        $modalDisetor = (float) DB::table('kas_masuks')
-            ->whereIn('akun_referensi_id', $modalAkunIds)
-            ->whereBetween('tanggal', [$startDate, $endDate])
-            ->sum('nominal');
-
-        $modalFromJournal = 0;
-        foreach ($modalAkunIds as $akunId) {
-            $agg = JournalEntry::where('account_id', $akunId)
-                ->whereBetween('tanggal', [$startDate, $endDate])
-                ->selectRaw('COALESCE(SUM(credit),0) - COALESCE(SUM(debit),0) as saldo')
-                ->value('saldo');
-            $modalFromJournal += (float) ($agg ?? 0);
-        }
-        $modalDisetor += $modalFromJournal;
-
-        $pendapatanAkunIds = AkunReferensi::where('tipe_neraca', 'pendapatan')->pluck('id');
-        $totalPendapatan = (float) DB::table('kas_masuks')
-            ->whereIn('akun_referensi_id', $pendapatanAkunIds)
-            ->whereBetween('tanggal', [$startDate, $endDate])
-            ->sum('nominal');
-
-        foreach ($pendapatanAkunIds as $akunId) {
-            $agg = JournalEntry::where('account_id', $akunId)
-                ->whereBetween('tanggal', [$startDate, $endDate])
-                ->selectRaw('COALESCE(SUM(credit),0) - COALESCE(SUM(debit),0) as saldo')
-                ->value('saldo');
-            $totalPendapatan += (float) ($agg ?? 0);
-        }
-
-        $bebanAkunIds = AkunReferensi::where('tipe_neraca', 'beban')->pluck('id');
-        $totalBeban = (float) DB::table('kas_keluars')
-            ->whereIn('akun_referensi_id', $bebanAkunIds)
-            ->whereBetween('tanggal', [$startDate, $endDate])
-            ->sum('total');
-
-        foreach ($bebanAkunIds as $akunId) {
-            $agg = JournalEntry::where('account_id', $akunId)
-                ->whereBetween('tanggal', [$startDate, $endDate])
-                ->selectRaw('COALESCE(SUM(debit),0) - COALESCE(SUM(credit),0) as saldo')
-                ->value('saldo');
-            $totalBeban += (float) ($agg ?? 0);
-        }
-
-        $labaRugiBerjalan = $totalPendapatan - $totalBeban;
-        $totalModal = $modalDisetor + $labaRugiBerjalan;
-        $totalLiabilitasModal = $totalLiabilitas + $totalModal;
-
-        $isBalanced = abs($totalAset - $totalLiabilitasModal) < 0.01;
-
-        return [
-            'per_tanggal' => $endDate,
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-            'is_balanced' => $isBalanced,
-
-            'aset' => [
-                'kas_setara_kas' => $kasSetaraKas,
-                'persediaan_material' => $persediaanMaterial,
-                'total' => $totalAset,
-            ],
-
-            'liabilitas' => [
-                'details' => $liabilitasDetails,
-                'total' => $totalLiabilitas,
-            ],
-
-            'modal' => [
-                'modal_disetor' => $modalDisetor,
-                'laba_rugi_berjalan' => $labaRugiBerjalan,
-                'total' => $totalModal,
-            ],
-
-            'total_liabilitas_modal' => $totalLiabilitasModal,
-        ];
+        return $this->generateReport($endDate, $startDate);
     }
 }
