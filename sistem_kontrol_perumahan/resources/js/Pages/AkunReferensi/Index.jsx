@@ -227,7 +227,7 @@ function AkunModal({
             role="dialog"
         >
             <div
-                className="absolute inset-0 bg-slate-900/40"
+                className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
                 onClick={handleClose}
             />
 
