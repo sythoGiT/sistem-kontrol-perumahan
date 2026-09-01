@@ -7,7 +7,7 @@ function formatRupiah(value) {
     return "Rp " + new Intl.NumberFormat("id-ID").format(value ?? 0);
 }
 
-export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOptions = [] }) {
+export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOptions = [], rekeningOptions = [] }) {
     const [showForm, setShowForm] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
     const [deletingItem, setDeletingItem] = useState(null);
@@ -15,6 +15,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         tanggal: "",
         akun_referensi_id: "",
+        rekening_id: "",
         unit: "",
         keterangan: "",
         nominal_per_unit: "",
@@ -40,6 +41,7 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
         setData({
             tanggal: item.tanggal ? item.tanggal.substring(0, 10) : "",
             akun_referensi_id: item.akun_referensi_id || "",
+            rekening_id: item.rekening_id || "",
             unit: item.unit || "",
             keterangan: item.keterangan || "",
             nominal_per_unit: item.nominal_per_unit || "",
@@ -113,7 +115,8 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                             <thead>
                                 <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
                                     <th className="px-6 py-3">Tanggal</th>
-                                    <th className="px-6 py-3">Nama Akun</th>
+                                    <th className="px-6 py-3">Rekening Keluar</th>
+                                    <th className="px-6 py-3">Nama Akun (Tujuan)</th>
                                     <th className="px-6 py-3">Unit</th>
                                     <th className="px-6 py-3">Keterangan</th>
                                     <th className="px-6 py-3">Nominal</th>
@@ -138,6 +141,9 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                                                 month: "long",
                                                 year: "numeric",
                                             })}
+                                        </td>
+                                        <td className="px-6 py-4 font-medium whitespace-nowrap">
+                                            {item.rekening?.nama_akun || "-"}
                                         </td>
                                         <td className="px-6 py-4 font-medium whitespace-nowrap">
                                             {item.akun_referensi?.nama_akun}
@@ -294,6 +300,32 @@ export default function KasKeluar({ kasKeluar = [], akunOptions = [], unitOption
                                 {errors.akun_referensi_id && (
                                     <p className="text-xs text-red-500 mt-1">
                                         {errors.akun_referensi_id}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div>
+                                <label htmlFor="rekening-select" className="text-sm font-medium">
+                                    Keluar dari Rekening / Kas
+                                </label>
+                                <select
+                                    id="rekening-select"
+                                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                                    value={data.rekening_id}
+                                    onChange={(e) =>
+                                        setData("rekening_id", e.target.value)
+                                    }
+                                >
+                                    <option value="">Pilih rekening sumber</option>
+                                    {rekeningOptions.map((rek) => (
+                                        <option key={rek.id} value={rek.id}>
+                                            {rek.nama_akun}
+                                        </option>
+                                    ))}
+                                </select>
+                                {errors.rekening_id && (
+                                    <p className="text-xs text-red-500 mt-1">
+                                        {errors.rekening_id}
                                     </p>
                                 )}
                             </div>

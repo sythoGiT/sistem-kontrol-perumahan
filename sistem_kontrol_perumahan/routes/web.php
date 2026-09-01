@@ -72,6 +72,7 @@ Route::middleware(['auth', 'role:Super Admin|Admin|Admin Keuangan', 'check.menu'
 Route::middleware(['auth', 'role:Super Admin|Admin'])->prefix('log-gudang')->name('log-gudang.')->group(function () {
     Route::post('/masuk', [LogGudangController::class, 'storeMasuk'])->name('masuk.store');
     Route::put('/masuk/{logMasuk}', [LogGudangController::class, 'updateMasuk'])->name('masuk.update');
+    Route::patch('/masuk/{logMasuk}/status-pembayaran', [LogGudangController::class, 'updateStatusPembayaran'])->name('masuk.update-status');
     Route::delete('/masuk/{logMasuk}', [LogGudangController::class, 'destroyMasuk'])->name('masuk.destroy');
     Route::post('/keluar', [LogGudangController::class, 'storeKeluar'])->name('keluar.store');
     Route::put('/keluar/{logKeluar}', [LogGudangController::class, 'updateKeluar'])->name('keluar.update');
@@ -136,6 +137,10 @@ Route::middleware(['auth', 'role:Super Admin|Admin Keuangan', 'check.menu'])->pr
     Route::post('kas-masuk', [KasMasukController::class, 'store'])->name('kas-masuk.store');
     Route::put('kas-masuk/{kasMasuk}', [KasMasukController::class, 'update'])->name('kas-masuk.update');
     Route::delete('kas-masuk/{kasMasuk}', [KasMasukController::class, 'destroy'])->name('kas-masuk.destroy');
+
+    Route::get('mutasi-kas', [\App\Http\Controllers\MutasiKasController::class, 'index'])->name('mutasi-kas');
+    Route::post('mutasi-kas', [\App\Http\Controllers\MutasiKasController::class, 'store'])->name('mutasi-kas.store');
+    Route::delete('mutasi-kas/{mutasiKas}', [\App\Http\Controllers\MutasiKasController::class, 'destroy'])->name('mutasi-kas.destroy');
 
     Route::get('akun-referensi', [AkunReferensiController::class, 'index'])
         ->name('akun-referensi');

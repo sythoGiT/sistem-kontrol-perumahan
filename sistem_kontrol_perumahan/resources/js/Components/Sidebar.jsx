@@ -26,6 +26,7 @@ import {
     FileCheck,
     ChartColumn,
     Wallet,
+    ArrowLeftRight,
 } from "lucide-react";
 import RoleBadge from "@/Components/RoleBadge";
 import ConfirmDialog from "@/Components/ConfirmDialog";
@@ -465,6 +466,13 @@ export default function Sidebar({
                     title: "Kas Keluar",
                     route: "finance.kas-keluar",
                     icon: BanknoteArrowDown,
+                    roles: ["Super Admin", "Admin Keuangan"],
+                },
+                {
+                    key: "finance.mutasi-kas",
+                    title: "Mutasi Kas",
+                    route: "finance.mutasi-kas",
+                    icon: ArrowLeftRight,
                     roles: ["Super Admin", "Admin Keuangan"],
                 },
                 {

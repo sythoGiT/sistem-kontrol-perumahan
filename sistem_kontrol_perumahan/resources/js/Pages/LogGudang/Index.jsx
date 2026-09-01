@@ -59,6 +59,7 @@ export default function LogGudangIndex({
     const [modalOpen, setModalOpen] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [lunasiTarget, setLunasiTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
     const [qtyMode, setQtyMode] = useState("total"); // "total" | "per_unit"
@@ -137,6 +138,7 @@ export default function LogGudangIndex({
         harga_satuan: "",
         total_harga: "",
         keterangan: "",
+        status_pembayaran: "belum_lunas",
     });
 
     const keluarForm = useForm({
@@ -148,6 +150,7 @@ export default function LogGudangIndex({
         harga: "",
         total: "",
         keterangan: "",
+        status_pembayaran: "belum_lunas",
     });
 
     const form = tab === "masuk" ? masukForm : keluarForm;
@@ -256,6 +259,7 @@ export default function LogGudangIndex({
                 harga_satuan: row.harga_satuan,
                 total_harga: row.total_harga,
                 keterangan: row.keterangan ?? "",
+                status_pembayaran: row.status_pembayaran ?? "belum_lunas",
             });
         } else {
             keluarForm.setData({
@@ -266,9 +270,28 @@ export default function LogGudangIndex({
                 harga: row.harga,
                 total: row.total,
                 keterangan: row.keterangan ?? "",
+                status_pembayaran: row.status_pembayaran ?? "belum_lunas",
             });
         }
         setModalOpen(true);
+    }
+
+    
+    function handleLunasi(row) {
+        setLunasiTarget(row);
+    }
+
+    function confirmLunasi() {
+        if (!lunasiTarget) return;
+        router.patch(
+            route("log-gudang.masuk.update-status", lunasiTarget.id),
+            {},
+            { 
+                preserveScroll: true, 
+                preserveState: true,
+                onSuccess: () => setLunasiTarget(null)
+            }
+        );
     }
 
     function handleSave(e) {
@@ -463,6 +486,7 @@ export default function LogGudangIndex({
                                                 "Harga Satuan",
                                                 "Total",
                                                 "Keterangan",
+                                                "Status Bayar",
                                                 "",
                                             ].map((h) => (
                                                 <th
@@ -548,6 +572,28 @@ export default function LogGudangIndex({
                                                 </td>
                                                 <td className="px-4 py-3 text-xs text-muted-foreground">
                                                     {r.keterangan}
+                                                </td>
+                                                <td className="px-4 py-3 text-xs">
+                                                    <div className="flex items-center gap-2">
+                                                        {r.status_pembayaran === 'lunas' ? (
+                                                            <span className="inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
+                                                                Lunas
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center rounded-md bg-yellow-50 px-2 py-1 text-xs font-medium text-yellow-800 ring-1 ring-inset ring-yellow-600/20">
+                                                                Belum Lunas
+                                                            </span>
+                                                        )}
+                                                        {r.status_pembayaran === 'belum_lunas' && canEdit && !r.deleted_at && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleLunasi(r)}
+                                                                className="rounded bg-sky-100 px-2 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-200 transition-colors"
+                                                            >
+                                                                Lunasi
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     {canEdit &&
@@ -746,6 +792,7 @@ export default function LogGudangIndex({
                                                 "Harga satuan",
                                                 "Total",
                                                 "Keterangan",
+                                                "Status Bayar",
                                                 "",
                                             ].map((h) => (
                                                 <th
@@ -836,6 +883,28 @@ export default function LogGudangIndex({
                                                 </td>
                                                 <td className="px-4 py-3 text-xs text-muted-foreground">
                                                     {r.keterangan}
+                                                </td>
+                                                <td className="px-4 py-3 text-xs">
+                                                    <div className="flex items-center gap-2">
+                                                        {r.status_pembayaran === 'lunas' ? (
+                                                            <span className="inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
+                                                                Lunas
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center rounded-md bg-yellow-50 px-2 py-1 text-xs font-medium text-yellow-800 ring-1 ring-inset ring-yellow-600/20">
+                                                                Belum Lunas
+                                                            </span>
+                                                        )}
+                                                        {r.status_pembayaran === 'belum_lunas' && canEdit && !r.deleted_at && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleLunasi(r)}
+                                                                className="rounded bg-sky-100 px-2 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-200 transition-colors"
+                                                            >
+                                                                Lunasi
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     {canEdit &&
@@ -1456,6 +1525,25 @@ export default function LogGudangIndex({
                                     placeholder="opsional"
                                     error={form.errors.keterangan}
                                 />
+                                {tab === "masuk" && (
+                                    <div className="mt-4">
+                                        <label className="block mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Status Pembayaran
+                                        </label>
+                                        <select
+                                            value={form.data.status_pembayaran}
+                                            onChange={(e) => form.setData("status_pembayaran", e.target.value)}
+                                            className="w-full rounded-xl border border-border py-2.5 px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 bg-input-background"
+                                        >
+                                            <option value="belum_lunas">Belum Lunas</option>
+                                            <option value="lunas">Lunas</option>
+                                        </select>
+                                        {form.errors.status_pembayaran && (
+                                            <span className="mt-1 block text-xs text-red-500">{form.errors.status_pembayaran}</span>
+                                        )}
+                                    </div>
+                                )}
+
                             </div>
 
                             <div className="mt-6 flex gap-2">
@@ -1482,6 +1570,16 @@ export default function LogGudangIndex({
                         </form>
                     </div>
                 )}
+
+                <ConfirmDialog
+                    open={!!lunasiTarget}
+                    title="Tandai sebagai Lunas?"
+                    message={`Tandai pembayaran material ${lunasiTarget?.material?.nama_material ?? ''} sebagai Lunas? Ini akan membuat pencatatan Kas Keluar secara otomatis.`}
+                    confirmText="Ya, Lunasi"
+                    cancelText="Batal"
+                    onConfirm={confirmLunasi}
+                    onCancel={() => setLunasiTarget(null)}
+                />
 
                 <ConfirmDialog
                     open={!!deleteTarget}

@@ -28,10 +28,20 @@ class FinanceTransactionTest extends TestCase
             'created_by' => $user->id,
         ]);
 
+        $rekening = AkunReferensi::create([
+            'kode_akun' => '1000',
+            'nama_akun' => 'Kas Utama',
+            'kategori' => 'Kas',
+            'tipe_akun' => 'kas_dan_setara_kas',
+            'jenis' => 'masuk',
+            'created_by' => $user->id,
+        ]);
+
         $this->actingAs($user)
             ->post(route('finance.kas-masuk.store'), [
                 'tanggal' => '2026-07-22',
                 'akun_id' => $akun->id,
+                'rekening_id' => $rekening->id,
                 'nominal' => '120000',
                 'keterangan' => 'Uang muka',
                 'dari' => 'Developer',
@@ -40,6 +50,7 @@ class FinanceTransactionTest extends TestCase
 
         $this->assertDatabaseHas(KasMasuk::class, [
             'akun_referensi_id' => $akun->id,
+            'rekening_id' => $rekening->id,
             'nominal' => '120000.00',
             'dari' => 'Developer',
         ]);
@@ -59,10 +70,20 @@ class FinanceTransactionTest extends TestCase
             'created_by' => $user->id,
         ]);
 
+        $rekening = AkunReferensi::create([
+            'kode_akun' => '1000',
+            'nama_akun' => 'Kas Utama',
+            'kategori' => 'Kas',
+            'tipe_akun' => 'kas_dan_setara_kas',
+            'jenis' => 'masuk',
+            'created_by' => $user->id,
+        ]);
+
         $this->actingAs($user)
             ->post(route('finance.kas-keluar.store'), [
                 'tanggal'          => '2026-07-22',
                 'akun_referensi_id' => $akun->id,
+                'rekening_id' => $rekening->id,
                 'unit'             => 'A1',
                 'nominal_per_unit' => '75000',
                 'penerima'         => 'SPJ-001',
@@ -73,6 +94,7 @@ class FinanceTransactionTest extends TestCase
 
         $this->assertDatabaseHas(KasKeluar::class, [
             'akun_referensi_id' => $akun->id,
+            'rekening_id' => $rekening->id,
             'unit'              => 'A1',
             'penerima'          => 'SPJ-001',
             'total'             => '75000.00',

@@ -17,6 +17,7 @@ class KasMasukService
             return KasMasuk::create([
                 'tanggal' => $tanggal,
                 'akun_referensi_id' => $data['akun_referensi_id'],
+                'rekening_id' => $data['rekening_id'],
                 'keterangan' => $data['keterangan'] ?? null,
                 'nominal' => $data['nominal'],
                 'dari' => $data['dari'] ?? 'Tidak disebutkan',
@@ -35,6 +36,7 @@ class KasMasukService
             $kasMasuk->update([
                 'tanggal' => $tanggal,
                 'akun_referensi_id' => $data['akun_referensi_id'],
+                'rekening_id' => $data['rekening_id'],
                 'keterangan' => $data['keterangan'] ?? null,
                 'nominal' => $data['nominal'],
                 'dari' => $data['dari'] ?? 'Tidak disebutkan',

@@ -24,6 +24,7 @@ class KasKeluarService
             return KasKeluar::create([
                 'tanggal' => $data['tanggal'],
                 'akun_referensi_id' => $data['akun_referensi_id'],
+                'rekening_id' => $data['rekening_id'],
                 'unit' => $data['unit'] ?? null,
                 'keterangan' => $data['keterangan'] ?? null,
                 'qty' => 1,
@@ -46,6 +47,7 @@ class KasKeluarService
             $updateData = [
                 'tanggal' => $data['tanggal'],
                 'akun_referensi_id' => $data['akun_referensi_id'],
+                'rekening_id' => $data['rekening_id'],
                 'unit' => $data['unit'] ?? null,
                 'keterangan' => $data['keterangan'] ?? null,
                 'nominal_per_unit' => $nominalPerUnit,

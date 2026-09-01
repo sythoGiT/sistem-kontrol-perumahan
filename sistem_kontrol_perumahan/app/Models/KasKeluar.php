@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class KasKeluar extends Model
 {
@@ -24,6 +25,7 @@ class KasKeluar extends Model
         'is_pembelian_material',
         'material_id',
         'created_by',
+        'rekening_id',
     ];
 
     protected $casts = [
@@ -47,6 +49,11 @@ class KasKeluar extends Model
     public function logMasukGudang()
     {
         return $this->hasOne(LogMasukGudang::class, 'kas_keluar_id');
+    }
+
+    public function rekening(): BelongsTo
+    {
+        return $this->belongsTo(AkunReferensi::class, 'rekening_id');
     }
 
     public function creator()
