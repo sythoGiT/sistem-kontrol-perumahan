@@ -447,7 +447,7 @@ function OperasionalContent({ kpiOperasional, rows, monitoring, stokGudang }) {
                                     >
                                         Urutkan
                                     </option>
-                                    <option value="harga">Harga</option>
+                                    <option value="harga">Price</option>
                                     <option value="stok">Stok</option>
                                 </select>
                             </div>
